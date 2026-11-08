@@ -1,0 +1,21 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Local machine-specific Nix / Home Manager overrides
+local/
+local.nix
+
+# Nix local build artifacts
+result
+result-*
+
+# Editor and temporary files
+*.swp
+*.swo
+*~
+.DS_Store
