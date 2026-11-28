@@ -143,6 +143,35 @@ class PolicyGuardEvalTests(unittest.TestCase):
             _, reason = guard.evaluate_payload(payload)
             self.assertIsNone(reason, f"Unexpected deny for safe command {cmd!r}: {reason}")
 
+    def test_agy_allow_response_contains_required_decision(self) -> None:
+        payload = {
+            "toolCall": {
+                "name": "run_command",
+                "args": {"CommandLine": "git status -sb"},
+            }
+        }
+        harness, reason = guard.evaluate_payload(payload)
+        self.assertEqual(harness, "agy")
+        self.assertIsNone(reason)
+
+        output, code = guard.format_output(harness, reason)
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(output), {"decision": "allow"})
+
+    def test_agy_safe_file_read_returns_explicit_allow(self) -> None:
+        payload = {
+            "toolCall": {
+                "name": "read_file",
+                "args": {"Path": "/tmp/safe-example.txt"},
+            }
+        }
+        harness, reason = guard.evaluate_payload(payload)
+        self.assertEqual(harness, "agy")
+        self.assertIsNone(reason)
+        output, code = guard.format_output(harness, reason)
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(output).get("decision"), "allow")
+
     def test_unknown_and_malformed_hook_schemas_fail_closed(self) -> None:
         cases = (
             {},
