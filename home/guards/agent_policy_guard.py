@@ -183,6 +183,15 @@ def _consume_wrapper_options(
         option = token.split("=", 1)[0]
         if option in value_options:
             idx += 2 if "=" not in token else 1
+        elif token.startswith("-") and not token.startswith("--"):
+            # Handle combined sudo/doas short options where a value-taking
+            # option appears last (for example, sudo -iu root).
+            needs_value = {"u", "g", "h", "p", "C", "D", "R", "T", "r", "t"}
+            cluster = token[1:]
+            if cluster and cluster[-1] in needs_value and len(cluster) > 1:
+                idx += 2
+            else:
+                idx += 1
         else:
             idx += 1
     return idx
@@ -209,7 +218,30 @@ def _unwrap_cmd_tokens(tokens: list[str]) -> list[str]:
             continue
         base = posixpath.basename(tok)
         if base in value_options:
+            if base == "env":
+                # env -S parses its argument as a command plus arguments.
+                split_at = next((i for i in range(idx + 1, len(tokens))
+                                 if tokens[i] in {"-S", "--split-string"}), None)
+                split_equals = next((i for i in range(idx + 1, len(tokens))
+                                     if tokens[i].startswith("--split-string=")), None)
+                if split_at is not None and split_at + 1 < len(tokens):
+                    try:
+                        expanded = shlex.split(tokens[split_at + 1])
+                    except ValueError:
+                        return []
+                    tokens = tokens[:idx] + expanded + tokens[split_at + 2:]
+                    continue
+                if split_equals is not None:
+                    try:
+                        expanded = shlex.split(tokens[split_equals].split("=", 1)[1])
+                    except ValueError:
+                        return []
+                    tokens = tokens[:idx] + expanded + tokens[split_equals + 1:]
+                    continue
+
             idx = _consume_wrapper_options(tokens, idx + 1, value_options[base])
+            if base == "timeout" and idx < len(tokens) and re.match(r"^\d+(?:\.\d+)?[smhd]?$", tokens[idx]):
+                idx += 1
             if base == "env":
                 while idx < len(tokens) and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=.*", tokens[idx]):
                     idx += 1
