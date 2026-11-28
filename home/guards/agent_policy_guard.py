@@ -225,11 +225,28 @@ def check_shell_segment(raw_tokens: list[str]) -> str | None:
         sub = args[i] if i < len(args) else ""
         sub_args = args[i + 1 :]
         if sub == "push":
-            if any(
-                a in {"--force", "-f", "--force-with-lease", "--mirror", "--delete"}
-                or (not a.startswith("-") and a.startswith("+"))
-                for a in sub_args
-            ):
+            dangerous_push_options = {
+                "--force",
+                "--force-with-lease",
+                "--mirror",
+                "--delete",
+                "--prune",
+                "-f",
+                "-d",
+            }
+            has_dangerous_option = any(
+                token in dangerous_push_options
+                or token.startswith("--force-with-lease=")
+                or token.startswith("--delete=")
+                or (token.startswith("-") and not token.startswith("--") and "f" in token[1:])
+                for token in sub_args
+            )
+            # A leading '+' force-updates a ref; a leading ':' deletes a remote ref.
+            has_dangerous_refspec = any(
+                not token.startswith("-") and token[:1] in {"+", ":"} and len(token) > 1
+                for token in sub_args
+            )
+            if has_dangerous_option or has_dangerous_refspec:
                 return "Blocked: force-push or ref-deleting git push requires explicit out-of-band human action."
         elif sub == "reset" and "--hard" in sub_args:
             return "Blocked: `git reset --hard` destroys uncommitted work."
@@ -333,47 +350,73 @@ def evaluate_command(command: str) -> str | None:
 
 
 def extract_tool_action(payload: dict[str, Any]) -> tuple[str, str, dict[str, Any]]:
-    """Normalize harness payload into (harness_kind, tool_name, args_dict)."""
-    if "toolCall" in payload and isinstance(payload["toolCall"], dict):
-        tc = payload["toolCall"]
-        return "agy", str(tc.get("name", "")), dict(tc.get("args") or {})
+    """Normalize a hook payload; malformed recognized envelopes carry an explicit error."""
+    if "toolCall" in payload:
+        tc = payload.get("toolCall")
+        if not isinstance(tc, dict):
+            return "agy", "", {"__policy_error__": "Antigravity toolCall must be an object."}
+        name = tc.get("name")
+        raw_args = tc.get("args", {})
+        if not isinstance(name, str) or not name.strip():
+            return "agy", "", {"__policy_error__": "Antigravity payload has no valid tool name."}
+        if raw_args is None:
+            raw_args = {}
+        if not isinstance(raw_args, dict):
+            return "agy", name, {"__policy_error__": "Antigravity tool args must be an object."}
+        return "agy", name, raw_args
 
     if "toolName" in payload or "toolArgs" in payload:
+        name = payload.get("toolName")
         raw_args = payload.get("toolArgs", {})
+        if not isinstance(name, str) or not name.strip():
+            return "copilot", "", {"__policy_error__": "Copilot payload has no valid toolName."}
+        if raw_args is None:
+            raw_args = {}
         if isinstance(raw_args, str):
             try:
-                parsed = json.loads(raw_args)
-                raw_args = parsed if isinstance(parsed, dict) else {"command": raw_args}
-            except json.JSONDecodeError:
-                raw_args = {"command": raw_args}
-        return "copilot", str(payload.get("toolName", "")), dict(raw_args or {})
+                raw_args = json.loads(raw_args)
+            except json.JSONDecodeError as exc:
+                return "copilot", name, {"__policy_error__": f"Malformed Copilot toolArgs JSON: {exc}"}
+        if not isinstance(raw_args, dict):
+            return "copilot", name, {"__policy_error__": "Copilot toolArgs must decode to an object."}
+        return "copilot", name, raw_args
 
     if "tool_name" in payload or "tool_input" in payload:
-        raw_in = payload.get("tool_input", {})
-        if not isinstance(raw_in, dict):
-            raw_in = {}
-        # Distinguish Claude/Copilot alias payload vs Codex payload cleanly
-        harness = "copilot" if ("hook_event_name" not in payload and "permissionDecision" in str(payload)) else "codex"
-        return harness, str(payload.get("tool_name", "")), dict(raw_in)
+        name = payload.get("tool_name")
+        raw_input = payload.get("tool_input")
+        if not isinstance(name, str) or not name.strip():
+            return "codex", "", {"__policy_error__": "Codex hook payload has no valid tool_name."}
+        if not isinstance(raw_input, dict):
+            return "codex", name, {"__policy_error__": "Codex tool_input must be an object for guarded tool execution."}
+        return "codex", name, raw_input
 
-    return "unknown", "", {}
-
+    return "unknown", "", {"__policy_error__": "Unrecognized PreToolUse payload schema; blocked fail-closed."}
 
 def evaluate_payload(payload: dict[str, Any], harness_override: str | None = None) -> tuple[str, str | None]:
     """Evaluate a normalized harness hook payload and return (harness, deny_reason_or_None)."""
     detected_harness, tool_name, args = extract_tool_action(payload)
     harness = harness_override or detected_harness
+    if harness == "unknown":
+        harness = harness_override or "agy"
+    if not isinstance(args, dict):
+        return harness, "Hook tool arguments are not an object; blocked fail-closed."
+    schema_error = args.get("__policy_error__")
+    if schema_error:
+        return harness, str(schema_error)
+    if not tool_name.strip():
+        return harness, "Hook payload is missing a tool name; blocked fail-closed."
+
     low_tool = tool_name.lower()
 
     if low_tool in {"run_command", "bash", "shell", "powershell"}:
         cmd = (
             args.get("CommandLine")
-            or args.get("command")
-            or args.get("cmd")
-            or args.get("script")
-            or ""
+            if "CommandLine" in args
+            else args.get("command", args.get("cmd", args.get("script")))
         )
-        return harness, evaluate_command(str(cmd))
+        if not isinstance(cmd, str) or not cmd.strip():
+            return harness, f"{tool_name} payload is missing a non-empty string command; blocked fail-closed."
+        return harness, evaluate_command(cmd)
 
     write_tools = {
         "write_file",
@@ -388,25 +431,26 @@ def evaluate_payload(payload: dict[str, Any], harness_override: str | None = Non
     read_tools = {"read_file", "view_file", "view", "read", "list_dir"}
 
     path_keys = ("Path", "path", "AbsolutePath", "TargetFile", "file_path", "filePath")
-    paths = [str(args[k]) for k in path_keys if k in args and args[k]]
+    paths = [args[k] for k in path_keys if k in args and args[k] is not None]
+    if any(not isinstance(path, str) or not path.strip() for path in paths):
+        return harness, f"{tool_name} payload contains an invalid path argument; blocked fail-closed."
 
     if low_tool in write_tools:
-        for p in paths:
-            reason = is_write_protected_path(p, "write")
+        if not paths:
+            return harness, f"{tool_name} payload has no path to validate; blocked fail-closed."
+        for path in paths:
+            reason = is_write_protected_path(path, "write")
             if reason:
                 return harness, reason
     elif low_tool in read_tools:
-        for p in paths:
-            reason = is_sensitive_path(p)
+        for path in paths:
+            reason = is_sensitive_path(path)
             if reason:
-                # Allow reading /usr/share/omarchy or /etc/mise for diagnostics?
-                # User rules forbid modifying them; reading secrets (~/.ssh, .env) is always blocked.
-                norm = normalize_path(p)
+                norm = normalize_path(path)
                 if not any(norm == s or norm.startswith(s + "/") for s in PROTECTED_SYSTEM_PREFIXES):
                     return harness, reason
 
     return harness, None
-
 
 def format_output(harness: str, reason: str | None) -> tuple[str, int]:
     """Format harness-specific stdout JSON and exit code."""
