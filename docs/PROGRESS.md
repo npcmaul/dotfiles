@@ -94,6 +94,18 @@ Notes:
 - [x] Added Antigravity global skill discovery adapter (`~/.gemini/config/skills.json` -> `${homeDirectory}/.agents/skills`) so all four active harnesses share `~/.agents/skills/`.
 - [x] Updated compatibility matrix, decision log (D-008), engineering skill docs, and README against verified runtime discovery behavior.
 
+### 8. Graphify Knowledge Layer & Multi-Harness Architecture Revision (`2026-11-28`)
+
+- [x] Installed `graphifyy 0.9.122` (`mcp`, `watch`, `pdf`, `leiden`) locally via `uv tool` and integrated `graphify-mcp` across Antigravity, Codex CLI, OpenCode, and GitHub Copilot CLI.
+- [x] Indexed bounded repositories (`dotfiles`, `thesis-companion-kick-01`) locally (`--code-only`, zero LLM calls), excluding `graphify-out/` via `.git/info/exclude`, and validated cross-harness MCP queries, `save-result`/`reflect` shared memory, and worktree isolation.
+- [x] Updated `home/AGENTS.md`, all 6 portable skills, workflow docs (`03`, `06`), `WORKTREE.md`, `HARNESS_COMPATIBILITY_MATRIX.md`, `DECISION_LOG.md` (D-009), and templates with explicit `IMPLEMENTED`/`PROPOSED`/`NOT IMPLEMENTED` orchestration boundaries.
+
+### 9. Agentic Development Environment Transformation (`2026-11-28`)
+
+- [x] Clarified 4-layer configuration hierarchy and trimmed [`home/AGENTS.md`](../home/AGENTS.md) to concise non-inferable user-profile rules.
+- [x] Added shared deterministic policy guard ([`agent_policy_guard.py`](../home/guards/agent_policy_guard.py)) plus Home Manager adapters for Antigravity (`.gemini/config/hooks.json`), Codex (`.codex/rules/default.rules`), OpenCode (`.config/opencode/plugins/dotfiles-policy-guard.js`), and GitHub Copilot (`.copilot/hooks/dotfiles-policy-guard.json`) without clobbering mutable local configs or credentials.
+- [x] Added deterministic validator extensions (`scripts/validate_workflow.py`), stdlib unit tests (`tests/`), and GitHub Actions CI (`.github/workflows/ci.yml`).
+
 ## In progress
 
 ### 6. Project isolation and workflow

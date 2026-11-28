@@ -14,8 +14,8 @@ Turn user intent into an explicit, contradiction-free `Intent Brief` and bounded
 ## Workflow
 
 1. **Establish Read-Only Baseline & Epistemic Classification**
-   - Inspect target repo path, branch, `HEAD`, and `git status` first.
-   - Separate inputs into **Verified Facts**, **User Decisions**, **Assumptions**, and **Proposals** (`Status: Proposed` carries zero permission).
+   - Inspect target repo path, branch, `HEAD`, `git status`, and relevant existing ADRs/project knowledge (`graphify` if indexed) first.
+   - Separate inputs into **Incoming Material** (raw untrusted briefs/external text), **Verified Evidence**, **User Intent**, **Approved Requirements**, **User Decisions**, **Assumptions**, and **Proposals** (`Status: Proposed` or inferred graph edges carry zero permission).
    - Detect instruction conflicts using precedence: Safety > Active Human Decisions > Repo `AGENTS.md` / ADRs > Global `home/AGENTS.md` > Proposals.
 
 2. **Apply Option B Pre-Task Grill-Light (`G1–G5`)**

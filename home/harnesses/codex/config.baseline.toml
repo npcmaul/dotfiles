@@ -1,0 +1,8 @@
+# Reference non-secret baseline for ~/.codex/config.toml
+# Merge manually or via local activation; do not commit auth.json, trust hashes, or logs.
+
+sandbox_mode = "workspace-write"
+approval_policy = "on-request"
+
+[features]
+hooks = true

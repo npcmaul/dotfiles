@@ -1,10 +1,10 @@
 # Traceability Matrix, Validation, and Adversarial Audit
 
 - **Purpose:** Connect every mandate requirement and knowledge domain (A–J) to concrete artifacts, record validation evidence, and document adversarial review & privacy sanitization results.
-- **Scope:** `npcmaul/dotfiles` Workflow System v1.1 + Multi-Harness Integration (`PUBLIC` repository; 6 canonical skills, Option B Grill-Light & Checkpoint, Trust Stack, active harness adapters).
-- **Status:** Validated (Home Manager generation 4 active on host `2026-11-28`)
-- **Version:** `1.3.0`
-- **Source / Provenance:** Deterministic checks, pure/impure Nix builds, live Home Manager activation, runtime harness discovery probes, and sequential independent Codex read-only review (`2026-11-28`).
+- **Scope:** `npcmaul/dotfiles` Workflow System v1.3 + Agentic Harness Guardrails, 4-Layer Architecture & CI (`PUBLIC` repository; 6 canonical skills, Option B Grill-Light & Checkpoint, Trust Stack, cross-harness deterministic guards, Graphify local MCP knowledge layer).
+- **Status:** Validated (Home Manager pure/impure builds, unit tests & validator verified `2026-11-28`)
+- **Version:** `1.5.0`
+- **Source / Provenance:** Deterministic checks, unit test suite (`tests/`), pure/impure Nix builds, live harness config/policy probes, Phase 1 Graphify MCP/CLI runtime tests, and sequential independent Codex read-only review (`2026-11-28`).
 - **Related Documents:** [`docs/workflow/00-INDEX.md`](../workflow/00-INDEX.md), [`docs/decisions/DECISION_LOG.md`](../decisions/DECISION_LOG.md), [`skills/publication-gate/SKILL.md`](../../skills/publication-gate/SKILL.md).
 - **Maintenance:** Update whenever new requirements, skills, or audit cycles occur.
 
@@ -48,13 +48,16 @@
 
 | Check | Scope | Result | Notes |
 |---|---|---|---|
-| **Structural Validator (`scripts/validate_workflow.py`)** | 29 Markdown files, 6 expected `SKILL.md` manifests, `home/AGENTS.md` (105 lines <= 120), metadata headers, repo-contained links & anchors, `home.nix` exposure | **PASS** | Enforces per-skill `SKILL.md` presence and repo-root link containment |
-| **Hygiene Script** (`audit_repo_hygiene.sh`) | Unstaged/staged `git diff --check`, sensitive file patterns, token regexes, full-history `gitleaks` | **PASS** | 3 commits scanned by Gitleaks, 0 leaks; 0 trailing whitespace errors |
+| **Structural Validator (`scripts/validate_workflow.py`)** | 29 Markdown files, 6 expected `SKILL.md` manifests, 10 harness/guard files, `home/AGENTS.md` (49 lines <= 120), metadata headers, repo-contained links & anchors, `home.nix` exposure | **PASS** | Enforces per-skill `SKILL.md` presence, harness JSON/rules/JS/sh checks, line/path hygiene, and repo-root link containment |
+| **Policy Guard & Harness Unit Tests (`tests/`)** | 11 stdlib unit tests (`test_agent_policy_guard.py`, `test_validate_workflow.py`) + OpenCode JS plugin + real `codex execpolicy check` binary validation | **PASS** | Verifies AGY/Codex/Copilot JSON deny/block enforcement, `.env`/Omarchy/`pacman`/force-push blocks, safe allowlists, and leak rejection |
+| **Hygiene Script** (`audit_repo_hygiene.sh`) | Unstaged/staged `git diff --check`, sensitive file patterns, token regexes, full-history `gitleaks` | **PASS** | 6 pre-commit commits scanned by Gitleaks, 0 leaks; 0 trailing whitespace errors (re-run after final commit checks all commits) |
 | **Full-History Privacy Audit** | `git log -p --all` regex & manual inspection of commit objects and author/committer metadata | **PASS** | Zero personal emails, local usernames, absolute `/home/<user>` paths, hardware models, or provider quota notes. *Note:* Codex flagged sibling reference name `agent-workspace` (already present in committed `5b2cfe0`) as `UNRESOLVED` for public visibility confirmation; kept intact without history rewrite. |
-| **Nix / Home Manager Build & Activation** | Pure & `--impure` `.#homeConfigurations.default.activationPackage` builds + live `home-manager switch --impure` (generation `4`) | **PASS** | Exited `0`; removed managed `~/.pi/agent/AGENTS.md` symlink while preserving `~/.pi/`, `~/.claude/`, and `~/.gemini/` state |
+| **Nix / Home Manager Build & Check** | `nix flake check --no-build`, `nix build --no-link .#homeConfigurations.default.activationPackage`, and `home-manager build --impure --no-out-link --flake .#default` | **PASS** | Verified pure and `--impure` generation builds cleanly after adding guard/harness symlinks without running `home-manager switch` prematurely |
 | **Runtime Harness Discovery Probes (Neutral Dir)** | `agy -p` (`~/.gemini/AGENTS.md` + `skills.json`), `codex debug prompt-input`, `opencode run --standalone`, `copilot instruction list` / `skill list` | **PASS** | All 4 active CLI harnesses confirmed loading `# Personal Agent Instructions` and all 6 canonical workflow skills outside `~` and repo roots (GUI Antigravity App/IDE not separately probed) |
 | **Independent Codex Review (`task-988`)** | Sequential read-only review (`codex exec --sandbox read-only`) of v1.1 diff & untracked artifacts | **REMEDIATED** | Surfaced 2 `scripts/validate_workflow.py` hardening fixes (implemented), stale table timestamps (updated), and 1 `UNRESOLVED` sibling-name note (recorded above) |
 | **Independent Codex Review (`task-151`, `task-172`)** | Sequential read-only reviews (`codex exec -s read-only`) of multi-harness integration & Pi cleanup | **REMEDIATED** | `task-151` narrowed App/CLI/IDE `skills.json` wording and privacy scope; `task-172` aligned `DECISION_LOG.md` D-008 with CLI-verified vs documented surface scope |
+| **Phase 1 Graphify Integration & Cross-Harness MCP/Memory Probes** | `uv tool` `graphifyy 0.9.122`, AST-only local graphs (`dotfiles`, `thesis-companion-kick-01`), MCP queries across AGY/Codex/OpenCode/Copilot, `save-result`/`reflect`, and worktree isolation | **PASS (WITH KNOWN GAPS)** | Interactive AGY, Codex, OpenCode, and Copilot verified reading shared `learning=tentative` memory; `--code-only` skips Markdown/Nix; headless `agy -p` timed out at 60s |
+| **Phase 2 Independent Codex Review (`task-412`)** | Sequential read-only review (`codex exec -s read-only`) of Phase 2 architecture & Graphify documentation diff | **REMEDIATED** | Narrowed `.graphify_learning.json` cache-invalidation wording (`06`), scoped manual CLI launch claim (`03`), and refreshed `home/AGENTS.md` (`93` lines) & Gitleaks (`6` commits) counts |
 
 ---
 

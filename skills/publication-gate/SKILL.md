@@ -23,6 +23,7 @@ Prevent accidental exposure of credentials, tokens, private host data, or unattr
 
 3. **Check Non-Credential Privacy & Attribution**
    - Inspect tracked/staged files for private API endpoints, internal hostnames, absolute personal paths outside standard dotfiles conventions, local DBs, or unignored `.env` files.
+   - Verify derived graph/generated artifacts (`graphify-out/`, `graph.json`, `graph.html`, `memory/`, `reflections/LESSONS.md`, `.graphify_learning.json`, or query-log paths) are excluded via `.gitignore` / `.git/info/exclude` and not staged unintentionally.
    - Verify third-party skills/code carry explicit open-source licenses and attribution.
 
 4. **Stop Condition on Historical Secrets**

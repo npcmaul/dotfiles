@@ -15,15 +15,16 @@ Bridge the gap between a bounded `Execution Contract` and real codebase changes 
 
 1. **Inspect Live Repository Baseline**
    - Verify working directory, branch, `HEAD`, and `git status` (never modify or discard pre-existing unrelated user work).
-   - Locate target modules, configs, conventions, and tests using targeted searches and slice reads rather than broad filesystem scans.
+   - Use `graphify` (`query_graph` / `affected` MCP or `graphify query`) alongside targeted searches (`rg`) and slice reads to locate modules and dependencies. Check `built_at_commit` against `HEAD` and note AST-only scope (Markdown/Nix files are skipped unless an explicit semantic pass ran).
    - If live codebase reality contradicts the `Execution Contract`, **stop and escalate** rather than silently expanding scope.
 
 2. **Author Executor Execution Plan (`EXECUTOR_PLAN.md`)**
-   - Separate implementation mechanics from user intent: list discovered files (`Modify`/`Create`/`Retain`), minimal design fit, deterministic tests/checks to run, and rollback strategy.
+   - Separate implementation mechanics from user intent: list discovered files (`Modify`/`Create`/`Retain`), minimal design fit, worktree/branch scope, deterministic tests/checks to run, and rollback strategy.
    - On `YELLOW`/`RED` tasks requiring a plan gate, obtain approval before modifying files. On simple `GREEN` tasks, keep the plan concise inline.
 
 3. **Execute Within Bounds**
-   - Modify **only** authorized `write_paths`; respect forbidden paths (`/usr/share/omarchy`, `/etc/mise`, sibling repos, credentials).
+   - Modify **only** authorized `write_paths`; respect forbidden paths (`/usr/share/omarchy`, `/etc/mise`, sibling repos, credentials). Use a shared checkout for sequential work and a dedicated sibling Git worktree per parallel writer (uncommitted changes in one worktree are invisible to others).
+   - Refresh only the active worktree's graph (`graphify update .`) after meaningful code changes; avoid concurrent graph writers in the same worktree.
    - Keep `scout` tasks strictly read-only; never convert `scout` into `ship` without explicit human approval.
    - For destructive or `RED` operations, ensure the backup/recovery strategy is verified before executing.
    - Stop immediately on unexpected dirty state, missing tools blocking required checks, or retry budget exhaustion (max 3 attempts).

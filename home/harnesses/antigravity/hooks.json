@@ -1,0 +1,16 @@
+{
+  "dotfiles-policy-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command|write_file|write_to_file|edit_file|replace_file_content|multi_replace_file_content|read_file|view_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.config/agent-workflow/guards/policy-check.sh --harness agy",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

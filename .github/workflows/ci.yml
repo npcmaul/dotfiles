@@ -1,0 +1,48 @@
+name: Dotfiles & Agent Workflow CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (full history for secret scan)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check diff & whitespace hygiene
+        run: git diff --check
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Setup Node (for OpenCode plugin syntax & bridge test)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run deterministic workflow & schema validator
+        run: python3 scripts/validate_workflow.py
+
+      - name: Run policy guard & validator unit tests
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Check shell syntax
+        run: bash -n home/guards/policy-check.sh skills/publication-gate/scripts/audit_repo_hygiene.sh
+
+      - name: Install Nix & check Home Manager flake + run full-history gitleaks
+        uses: DeterminateSystems/nix-installer-action@v17
+
+      - name: Check & dry-build Nix Home Manager configuration
+        run: |
+          nix flake check --no-build
+          nix build --no-link .#homeConfigurations.default.activationPackage
+
+      - name: Run full-history publication hygiene & gitleaks secret scan
+        run: nix shell nixpkgs#gitleaks -c bash skills/publication-gate/scripts/audit_repo_hygiene.sh

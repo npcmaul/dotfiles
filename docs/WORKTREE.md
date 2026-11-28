@@ -3,8 +3,8 @@
 - **Purpose:** Practical guide for isolating parallel branches using linked Git worktrees while clarifying OS security boundaries.
 - **Scope:** All project repositories under `~/Projects/github/npcmaul/` (never store project worktrees inside `dotfiles`).
 - **Status:** Accepted
-- **Version:** `1.0.0`
-- **Source / Provenance:** Baseline milestone documentation (`2026-11-10`), preserved with metadata header and explicit commit/push approval notes.
+- **Version:** `1.1.0`
+- **Source / Provenance:** Baseline milestone documentation (`2026-11-10`), preserved with metadata header, explicit commit/push approval notes, and Graphify worktree isolation verification (`2026-11-28`).
 - **Related Documents:** [`docs/workflow/06-KNOWLEDGE-GIT-AND-IMPROVEMENT.md`](workflow/06-KNOWLEDGE-GIT-AND-IMPROVEMENT.md), [`docs/workflow/04-AUTHORITY-AND-SECURITY.md`](workflow/04-AUTHORITY-AND-SECURITY.md).
 - **Maintenance:** Update if worktree directory conventions or removal safeguards change.
 
@@ -93,3 +93,11 @@ been preserved or merged.
 A linked worktree separates working directories and branches.
 It does not provide security isolation. Use OS-level sandboxing or
 a container when process and filesystem restrictions are required.
+
+Uncommitted changes in one worktree are **not** automatically visible in another worktree; use a shared checkout for sequential single-writer execution and separate sibling worktrees for parallel writers.
+
+## Worktree-scoped Graphify knowledge (`graphify-out/`)
+
+- Each worktree maintains its own derived `<worktree>/graphify-out/` directory and `built_at_commit` stamp; never assume a graph from `main` reflects a feature worktree or vice versa.
+- Exclude `graphify-out/` via local `.git/info/exclude` (shared across linked worktrees in `.git`) or `.gitignore` so derived artifacts never appear as untracked source files.
+- Refresh only the active worktree after code edits (`graphify update .`), and pass that exact worktree path as `project_path` when querying via `graphify-mcp`.

@@ -27,8 +27,9 @@ Keep multi-step work aligned with human intent (`C1–C5`), enforce strict verif
 ## Session Handoff Procedure (`HANDOFF.md`)
 
 Write a concise handoff whenever stopping, switching harnesses, or resetting long/noisy context:
-1. Record exact repo root, branch, `HEAD`, modified files, and post-edit verification results.
+1. Record exact repo root, worktree path, branch, `HEAD`, graph `built_at_commit` (if Graphify is present), task state (`COMPLETED`/`BLOCKED`/`FAILED`), modified/produced artifacts, unresolved blockers, and post-edit verification results.
 2. Separate **Verified Claims** (citing exact unchanged source path, hash, or URL) from **Unverified / Missing** items so the next session re-checks only what changed instead of re-reading or hallucinating memory.
+3. Persist durable, non-sensitive engineering findings via `graphify save-result` and `graphify reflect` when appropriate (never raw chat logs, secrets, or unapproved proposals).
 
 ## References & Templates
 

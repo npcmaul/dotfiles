@@ -28,6 +28,7 @@ This repository is the **declarative user configuration and personal agent workf
 
 Before claiming changes in this repository are complete:
 1. Run `python3 scripts/validate_workflow.py`.
-2. Run `bash skills/publication-gate/scripts/audit_repo_hygiene.sh`.
-3. Validate Nix/Home Manager configuration (`nix build --no-link`) if `flake.nix` or `home.nix` was modified (do not run `home-manager switch` without authorization).
-4. Confirm `git status` shows only intended changes and no untracked secrets or build artifacts (`result`, `result-*`).
+2. Run `python3 -m unittest discover -s tests -v`.
+3. Run `bash skills/publication-gate/scripts/audit_repo_hygiene.sh`.
+4. Validate Nix/Home Manager configuration (`nix flake check` and `home-manager build --impure --no-out-link --flake .#default` or `nix build --no-link`) whenever `flake.nix`, `home.nix`, or managed `home/` sources change (do not run `home-manager switch` without authorization).
+5. Confirm `git status` shows only intended changes and no untracked secrets or build artifacts (`result`, `result-*`).

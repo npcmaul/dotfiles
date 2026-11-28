@@ -9,9 +9,9 @@
 
 ## 1. Repository State
 - **Worktree Path:**
-- **Branch & HEAD:**
+- **Branch, HEAD & Graph `built_at_commit`:**
 - **Files Inspected:**
-- **Files Modified / Created:**
+- **Files Modified / Created / Artifacts:**
 
 ## 2. Commands & Verification Run After Final Edit
 | Command | Exit Code | Observed Output Summary | Disposition (`PASS`/`FAIL`/`INCONCLUSIVE`) |

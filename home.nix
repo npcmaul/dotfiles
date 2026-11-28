@@ -32,12 +32,28 @@
     ".copilot/copilot-instructions.md".source = ./home/AGENTS.md;
     ".gemini/AGENTS.md".source = ./home/AGENTS.md;
 
-    # Antigravity global skill discovery adapter referencing ~/.agents/skills
+    # Antigravity global skill discovery adapter & global PreToolUse safety hook
     ".gemini/config/skills.json".text = builtins.toJSON {
       entries = [
         { path = "${homeDirectory}/.agents/skills"; }
       ];
     };
+    ".gemini/config/hooks.json".source = ./home/harnesses/antigravity/hooks.json;
+
+    # Deterministic shared PreToolUse policy guard (~/.config/agent-workflow/guards)
+    ".config/agent-workflow/guards/agent_policy_guard.py" = {
+      source = ./home/guards/agent_policy_guard.py;
+      executable = true;
+    };
+    ".config/agent-workflow/guards/policy-check.sh" = {
+      source = ./home/guards/policy-check.sh;
+      executable = true;
+    };
+
+    # Harness-specific native guardrails (non-secret additive drop-ins)
+    ".codex/rules/default.rules".source = ./home/harnesses/codex/default.rules;
+    ".config/opencode/plugins/dotfiles-policy-guard.js".source = ./home/harnesses/opencode/dotfiles-policy-guard.js;
+    ".copilot/hooks/dotfiles-policy-guard.json".source = ./home/harnesses/copilot/dotfiles-policy-guard.json;
 
     # Cross-harness workflow skills (~/.agents/skills/<name>)
     ".agents/skills/intent-and-contract".source = ./skills/intent-and-contract;

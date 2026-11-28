@@ -22,6 +22,8 @@
 | **D-006** | Separate public Home Manager config from private host identity and rewrite history cleanly | ACCEPTED | Eliminates local usernames, home paths, hardware models, and personal email from public Git history while keeping Home Manager functional |
 | **D-007** | Integrate Option B workflow, 6 portable skills, GREEN/YELLOW/RED autonomy, and deterministic validator | ACCEPTED | Operationalizes Intent/Contract/Executor-Plan split, Option B Grill-Light & Checkpoint safeguards, Trust Stack, and stdlib validator without installing tools or activating Home Manager automatically |
 | **D-008** | Align active harness native entry points (AGY, Codex, OpenCode, Copilot), add AGY `skills.json` adapter, and retire Pi | ACCEPTED | Closes verified Antigravity and Copilot discovery gaps while preserving Claude, Antigravity `.gemini` state, and personal `~/.pi/` data |
+| **D-009** | Integrate Graphify `0.9.122` local-first knowledge layer & multi-harness orchestration architecture | ACCEPTED | Establishes shared read-only MCP + CLI memory (`save-result`/`reflect`), worktree-scoped `graphify-out/`, and explicit `IMPLEMENTED`/`PROPOSED`/`NOT IMPLEMENTED` orchestration boundary |
+| **D-010** | Operationalize 4-layer configuration, deterministic cross-harness policy guards, unit tests, and CI | ACCEPTED | Replaces prose-only guardrails with Home Manager-exposed `PreToolUse` hooks, Codex `execpolicy` rules, OpenCode v2 plugin guard, tightened `home/AGENTS.md`, unittest suite, and GitHub Actions CI |
 
 ---
 
@@ -128,3 +130,33 @@
 - **Alternatives Considered:** Duplicating 6 skill symlinks into `~/.gemini/config/skills/` (rejected: unnecessary duplication when `skills.json` bridges `~/.agents/skills` cleanly—runtime-verified on `agy` CLI `1.5.19` and documented for Antigravity App, while Antigravity IDE was not separately probed at runtime); deleting `~/.pi/` (rejected: violates preservation of personal user data).
 - **Consequences:** All four active CLI harnesses (Antigravity CLI `agy`, Codex CLI, OpenCode, GitHub Copilot CLI) share one canonical `home/AGENTS.md` and one shared `~/.agents/skills/` directory via minimal native adapters (GUI Antigravity App/IDE rely on documented `~/.gemini/` support without separate runtime probes); Claude and personal Pi/Antigravity state remain intact.
 - **Provenance:** Live host inventory, official docs (`antigravity.google/docs/`, `opencode.ai/docs/`, `developers.openai.com/codex/`, `copilot help`), and owner integration mandate (`2026-11-28`).
+
+---
+
+### D-009 — Integrate Graphify `0.9.122` Local-First Knowledge Layer and Multi-Harness Orchestration Architecture
+
+- **Date:** 2026-11-28
+- **Status:** ACCEPTED
+- **Context:** Phase 1 installed `graphifyy 0.9.122` via `uv tool`, wired `graphify-mcp` into Antigravity, Codex CLI, OpenCode, and GitHub Copilot CLI, and verified AST-only indexing, worktree-scoped `graphify-out/`, and `save-result`/`reflect` memory sharing without external LLM calls or Graphify Cloud uploads.
+- **Decision:**
+  1. Treat Graphify (`graphify-out/`) strictly as a **derived, worktree-specific knowledge and experiential memory layer** excluded from Git via `.git/info/exclude` (or `.gitignore`)—never as an orchestrator or authoritative source of truth over source code, ADRs, or Git history.
+  2. Document the multi-harness operating model (`Human -> AGY Primary Lead -> AGY Workers / OpenCode / Copilot CLI / Codex Read-Only Validator -> Integration & Acceptance`) with evidence-based capability routing and explicit `IMPLEMENTED` / `PROPOSED` / `NOT IMPLEMENTED` boundaries in [`03-EXECUTION-AND-COLLABORATION.md`](../workflow/03-EXECUTION-AND-COLLABORATION.md).
+  3. Keep `home/AGENTS.md` concise (`<= 120` lines) while updating the 6 existing portable skills and [`06-KNOWLEDGE-GIT-AND-IMPROVEMENT.md`](../workflow/06-KNOWLEDGE-GIT-AND-IMPROVEMENT.md) to reflect actual `0.9.122` CLI/MCP capabilities (12 read-only MCP tools, CLI `save-result`/`reflect` writes, `--code-only` skipping Markdown/Nix, interactive AGY verified vs headless `agy -p` timeout).
+- **Alternatives Considered:** Treating Graphify or `tmux` as an autonomous orchestrator (rejected: confuses knowledge retrieval/terminal multiplexing with runtime lifecycle management); enabling external LLM doc extraction or Graphify Cloud (rejected: violates local-first privacy posture without separate authorization); creating new skills or parallel documentation trees (rejected: violates minimal skill-first architecture).
+- **Consequences:** Active harnesses share consistent retrieval, provenance, memory, and worktree guidance grounded in verified `0.9.122` behavior, creating a clean foundation for future autonomous orchestration without prematurely implementing a runtime daemon.
+- **Provenance:** Phase 1 implementation evidence, `graphifyy 0.9.122` inspection (`serve.py`, `reflect.py`, `ingest.py`, `cli.py`), and Phase 2 documentation mandate (`2026-11-28`).
+
+---
+
+### D-010 — Operationalize 4-Layer Configuration Architecture, Cross-Harness Deterministic Guards, Unit Tests, and CI
+
+- **Date:** 2026-11-28
+- **Status:** ACCEPTED
+- **Context:** Keeping workflow rules only in Markdown leaves irreversible Git operations, secret reads, and OS-managed directory edits protected by model compliance rather than deterministic enforcement, while overwriting mutable harness configs (`~/.codex/config.toml`, `~/.gemini/antigravity-cli/settings.json`, `~/.config/opencode/opencode.json`, `~/.copilot/config.json`) via read-only Nix symlinks breaks runtime session state and risks exposing API keys.
+- **Decision:**
+  1. Codify the four configuration layers (Security/Authority > Workspace/Runtime > Project > User Profile) and trim [`home/AGENTS.md`](../../home/AGENTS.md) to concise, non-inferable user-profile defaults.
+  2. Add shared stdlib policy guard [`agent_policy_guard.py`](../../home/guards/agent_policy_guard.py) + [`policy-check.sh`](../../home/guards/policy-check.sh) exposed via `home.nix` (`~/.config/agent-workflow/guards/`) and wire non-secret additive adapters (`~/.gemini/config/hooks.json`, `~/.codex/rules/default.rules`, `~/.config/opencode/plugins/dotfiles-policy-guard.js`, `~/.copilot/hooks/dotfiles-policy-guard.json`) without overwriting mutable local state or credentials; keep [`hooks.json`](../../home/harnesses/codex/hooks.json) and [`config.baseline.toml`](../../home/harnesses/codex/config.baseline.toml) as opt-in baselines rather than clobbering existing Codex trust hashes.
+  3. Extend [`scripts/validate_workflow.py`](../../scripts/validate_workflow.py) to verify harness artifacts and `home.nix` exposure, add stdlib unit tests under `tests/`, and add `.github/workflows/ci.yml` for deterministic CI verification.
+- **Alternatives Considered:** Symlinking full harness settings files containing live auth/trust state into `/nix/store` (rejected: breaks interactive harness writes and credential isolation); copying Claude-only permission syntax into incompatible harnesses (rejected: violates harness parity).
+- **Consequences:** Destructive Git/package/filesystem boundaries and secret access are checked deterministically via `PreToolUse` / `tool.execute.before` hooks on AGY, OpenCode, and Copilot, while Codex `execpolicy` (`default.rules`) deterministically guards shell prefixes (`default.rules` covers shell commands, whereas Codex file read/edit sandboxing relies on `sandbox_mode` + opt-in [`hooks.json`](../../home/harnesses/codex/hooks.json)). Nix flake checks, unit tests, and CI enforce structural integrity continuously.
+- **Provenance:** Agentic dotfiles transformation mandate, live CLI schema verification (`agy 1.5.19`, `codex 0.172.0`, `opencode v2.4.2`, `copilot 1.0.117`), and verified policy test suite (`2026-11-28`).

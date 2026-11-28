@@ -1,0 +1,129 @@
+"""Unit tests for home/guards/agent_policy_guard.py across AGY, Codex, and Copilot payloads."""
+
+from __future__ import annotations
+
+import json
+import pathlib
+import subprocess
+import sys
+import unittest
+
+REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO_ROOT / "home" / "guards"))
+
+import agent_policy_guard as guard  # noqa: E402
+
+
+class PolicyGuardEvalTests(unittest.TestCase):
+    def test_agy_blocks_force_push_and_hard_reset(self) -> None:
+        for cmd in (
+            "git push --force origin master",
+            "git push -f origin master",
+            "git -C ~/Projects/foo push origin +master",
+            "git reset --hard HEAD",
+            "git clean -fd",
+            "git filter-repo --analyze",
+        ):
+            payload = {"toolCall": {"name": "run_command", "args": {"CommandLine": cmd}}}
+            harness, reason = guard.evaluate_payload(payload)
+            self.assertEqual(harness, "agy")
+            self.assertIsNotNone(reason, f"Expected deny for: {cmd}")
+            out, code = guard.format_output(harness, reason)
+            self.assertEqual(code, 0)
+            self.assertEqual(json.loads(out)["decision"], "deny")
+
+    def test_blocks_arch_pacman_hazards_and_omarchy_writes(self) -> None:
+        for cmd in (
+            "sudo pacman -Rdd foo",
+            "pacman --remove --nodeps --nodeps foo",
+            "pacman -Sy bar",
+            "pacman --sync --refresh bar",
+            "pacman --sync -y bar",
+            "cp x /usr/share/omarchy/bin/x",
+            "tee /etc/mise/config.toml",
+            "rm -rf /",
+            "rm -rf .git",
+            "echo $(git reset --hard HEAD)",
+        ):
+            payload = {"toolCall": {"name": "run_command", "args": {"CommandLine": cmd}}}
+            _, reason = guard.evaluate_payload(payload)
+            self.assertIsNotNone(reason, f"Expected deny for: {cmd}")
+
+    def test_allows_safe_pacman_sysupgrade(self) -> None:
+        for cmd in ("pacman -Syu", "pacman --sync --refresh --sysupgrade"):
+            payload = {"toolCall": {"name": "run_command", "args": {"CommandLine": cmd}}}
+            _, reason = guard.evaluate_payload(payload)
+            self.assertIsNone(reason, f"Unexpected deny for {cmd!r}: {reason}")
+
+    def test_blocks_secret_file_reads_and_writes_but_allows_examples(self) -> None:
+        home = str(pathlib.Path.home())
+        for secret_path in (".env", ".env.local", f"{home}/.ssh/id_rsa", "certs/server.pem", f"{home}/.codex/auth.json"):
+            for tool in ("read_file", "write_file"):
+                payload = {"toolCall": {"name": tool, "args": {"Path": secret_path}}}
+                _, reason = guard.evaluate_payload(payload)
+                self.assertIsNotNone(reason, f"Expected {tool} deny for {secret_path}")
+
+        allowed = {"toolCall": {"name": "read_file", "args": {"Path": ".env.example"}}}
+        _, reason = guard.evaluate_payload(allowed)
+        self.assertIsNone(reason)
+
+    def test_copilot_payload_with_json_string_args(self) -> None:
+        payload = {
+            "toolName": "bash",
+            "toolArgs": json.dumps({"command": "git push --force origin main"}),
+        }
+        harness, reason = guard.evaluate_payload(payload)
+        self.assertEqual(harness, "copilot")
+        self.assertIsNotNone(reason)
+        out, code = guard.format_output(harness, reason)
+        self.assertEqual(code, 0)
+        parsed = json.loads(out)
+        self.assertEqual(parsed["permissionDecision"], "deny")
+
+    def test_codex_payload_returns_exit_2_on_block(self) -> None:
+        payload = {"tool_name": "Bash", "tool_input": {"command": "pacman -Rdd pkg"}}
+        harness, reason = guard.evaluate_payload(payload, harness_override="codex")
+        self.assertEqual(harness, "codex")
+        self.assertIsNotNone(reason)
+        out, code = guard.format_output(harness, reason)
+        self.assertEqual(code, 2)
+        self.assertEqual(json.loads(out)["decision"], "block")
+
+    def test_allows_safe_routine_work_and_inspecting_guard_mentions(self) -> None:
+        for cmd in (
+            "git status -sb",
+            "git diff --check",
+            "python3 -m unittest discover -s tests -v",
+            "rg -n 'git reset --hard' docs/",
+            "pacman -Syu",
+            "nix flake check",
+        ):
+            payload = {"toolCall": {"name": "run_command", "args": {"CommandLine": cmd}}}
+            _, reason = guard.evaluate_payload(payload)
+            self.assertIsNone(reason, f"Unexpected deny for safe command {cmd!r}: {reason}")
+
+    def test_cli_fail_closed_on_malformed_empty_and_non_object_json(self) -> None:
+        for bad_input in ("{bad json", "", "   ", "[1, 2, 3]", '"just a string"'):
+            proc = subprocess.run(
+                [sys.executable, str(REPO_ROOT / "home" / "guards" / "agent_policy_guard.py"), "--harness", "agy"],
+                input=bad_input,
+                text=True,
+                capture_output=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0)
+            self.assertEqual(json.loads(proc.stdout)["decision"], "deny", f"Failed closed check on {bad_input!r}")
+
+        proc_codex = subprocess.run(
+            [sys.executable, str(REPO_ROOT / "home" / "guards" / "agent_policy_guard.py"), "--harness", "codex"],
+            input="",
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        self.assertEqual(proc_codex.returncode, 2)
+        self.assertEqual(json.loads(proc_codex.stdout)["decision"], "block")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -3,8 +3,8 @@
 - **Purpose:** Document verified instruction discovery, skill discovery, progressive disclosure mechanics, and compatibility limitations across harnesses on this workstation.
 - **Scope:** Antigravity (CLI/App/IDE), Codex CLI, OpenCode, GitHub Copilot CLI, preserved Claude Code, uninstalled Gemini CLI, and retired Pi.
 - **Status:** Validated (Verified against official vendor docs and live local runtime checks on `2026-11-28`)
-- **Version:** `1.1.0`
-- **Source / Provenance:** Live host symlink inspection, CLI runtime probes (`codex debug prompt-input`, `copilot skill list`, `copilot instruction list`, `opencode debug`), and official vendor documentation (`antigravity.google/docs/`, `developers.openai.com/codex/`, `opencode.ai/docs/`, `copilot help`).
+- **Version:** `1.2.0`
+- **Source / Provenance:** Live host symlink inspection, CLI runtime probes (`codex debug prompt-input`, `copilot skill list`, `copilot instruction list`, `opencode debug`), Graphify `0.9.122` MCP runtime tests, and official vendor documentation (`antigravity.google/docs/`, `developers.openai.com/codex/`, `opencode.ai/docs/`, `copilot help`).
 - **Related Documents:** [`home.nix`](../../home.nix), [`home/AGENTS.md`](../../home/AGENTS.md), [`05-ENGINEERING-AND-SKILLS.md`](../workflow/05-ENGINEERING-AND-SKILLS.md), [`DECISION_LOG.md`](../decisions/DECISION_LOG.md).
 - **Maintenance:** Update after Home Manager changes or harness CLI upgrades.
 
@@ -46,3 +46,32 @@
 6. **`SKILL.md` Frontmatter (`allowed-tools`) & Codex Context Budget:**
    - `allowed-tools` remains experimental in `agentskills.io` and is not uniformly enforced; never rely on it for OS/tool security.
    - Codex budgets ~2% of its context window (~8,000 chars fallback) for initial skill listings, so keep global skill count lean and descriptions concise.
+
+---
+
+## 3. Local MCP & Graphify Integration (`graphifyy 0.9.122`)
+
+All four active harnesses connect over stdio to `~/.local/bin/graphify-mcp` (installed via `uv tool install "graphifyy[mcp,watch,pdf,leiden]"`) and share project graphs and `graphify save-result`/`reflect` memory through `<worktree>/graphify-out/` using the `project_path` parameter. None of these user-owned MCP files are managed by `home.nix`.
+
+| Harness | Native MCP Config Path | Configured Mode & Permissions | Observed Runtime Status (`2026-11-28`) |
+|---|---|---|---|
+| **Antigravity (`agy`)** | `~/.gemini/config/mcp_config.json` (`mcpServers.graphify`) | Stdio; interactive/session MCP permissions | **Verified** via in-session `call_mcp_tool`; **partially verified** headless `agy -p` (denied without `mcp(graphify/*)` allow rule, timed out at 60s when granted via `--settings`). |
+| **Codex CLI** | `~/.codex/config.toml` (`[mcp_servers.graphify]`) | Stdio; `approval_mode = "approve"` on 9 read-only graph tools (`list_prs`/`get_pr_impact`/`triage_prs` remain gated) | **Verified** via `codex exec -s read-only` (without `-c` overrides); existing `keenable`, `cua_repl`, `node_repl` preserved. |
+| **OpenCode** | `~/.config/opencode/opencode.json` (`mcp.servers.graphify`) | Stdio (`type: "local"`); existing `keenable` and `websearch: deny` preserved | **Verified** via `opencode run --standalone` and `opencode.log` (`mcp connected server=graphify tools=12`); note `opencode mcp list` CLI intermittently reports `No MCP servers configured` before daemon init. |
+| **GitHub Copilot CLI** | `~/.copilot/mcp-config.json` (`mcpServers.graphify`) | Stdio (`type: "local"`, `tools: ["*"]`); builtin `github-mcp-server` preserved | **Verified** via `copilot -p ... --allow-tool='graphify'` and `copilot mcp list`. |
+
+- **Capability Boundary:** `graphify-mcp` exposes 12 read-only tools and 6 `graphify://*` resources (no `remember`/`recall` MCP write tools); memory writes run via `graphify save-result` and `graphify reflect` CLI commands.
+- **Current Corpus Coverage:** `--code-only` AST indexing runs locally with zero LLM calls and zero external uploads, skipping Markdown docs (`29` in `dotfiles`, `14` in `thesis-companion-kick-01`) and Nix files (`.nix`, `flake.lock`).
+
+---
+
+## 4. Harness Permissions, Sandboxing & Deterministic Hook Enforcement (`2026-11-28`)
+
+`home.nix` exposes non-secret deterministic guardrails (`~/.config/agent-workflow/guards/`) and additive native adapters without clobbering mutable auth/session files:
+
+| Harness | Native Guardrail Managed by `home.nix` | Native Permission / Sandbox Posture | Verified Runtime Constraints & Unsupported Gaps |
+|---|---|---|---|
+| **Antigravity (`agy` `1.5.19`)** | `~/.gemini/config/hooks.json` (`PreToolUse` -> `policy-check.sh --harness agy`) | Reference [`settings.baseline.json`](../../home/harnesses/antigravity/settings.baseline.json): `agentMode="auto"`, `enableTerminalSandbox=true`, `toolPermission="proceed-in-sandbox"`, explicit `permissions.deny`/`ask`/`allow` (`Deny > Ask > Allow`) | Linux binary `agy` resolves symlink to `comm=antigravity`; `PreToolUse` stdout `{"decision":"deny"}` and headless `--settings` verified (note: `$schema` is rejected by `agy 1.5.19` CLI `--settings` and omitted). `~/.gemini/antigravity-cli/settings.json` stays mutable locally (not Nix-symlinked). |
+| **Codex CLI (`0.172.0`)** | `~/.codex/rules/default.rules` (`prefix_rule` `forbidden`/`prompt`/`allow`) | `sandbox_mode="workspace-write"`, `approval_policy="on-request"`, `[features] hooks=true` ([`config.baseline.toml`](../../home/harnesses/codex/config.baseline.toml), [`hooks.json`](../../home/harnesses/codex/hooks.json)) | Verified via `codex execpolicy check --rules ...`; `default.rules` enforces `forbidden` for `--force`/`--hard`/`pacman -Rdd`/`--sync --refresh` on shell invocations (does not guard built-in read/edit tools; [`hooks.json`](../../home/harnesses/codex/hooks.json) is opt-in so `~/.codex/hooks.json` and `config.toml` trust hashes stay unoverwritten). Read-only validator runs cleanly via `codex exec -s read-only`. |
+| **OpenCode (`v2.4.2`)** | `~/.config/opencode/plugins/dotfiles-policy-guard.js` (`tool.execute.before` / `setup` bridge) | Reference [`opencode.baseline.json`](../../home/harnesses/opencode/opencode.baseline.json) (`permissions` array `{action, resource, effect}`) | Uses v2 `permissions` ruleset + `update` schema (`permission` object deprecated); `dotfiles-policy-guard.js` bridge verified via Node test. Live `~/.config/opencode/opencode.json` retains API keys outside Git. |
+| **GitHub Copilot CLI (`1.0.117`)** | `~/.copilot/hooks/dotfiles-policy-guard.json` (`preToolUse` -> `policy-check.sh --harness copilot`) | Reference [`permissions.baseline.json`](../../home/harnesses/copilot/permissions.baseline.json); CLI flags `--deny-tool`/`--allow-tool`, `--experimental` | `copilot help permissions` confirms `shell(gh pr)` matches single subcommand tokens (cannot allow `gh pr create` without `gh pr merge`), so [`agent_policy_guard.py`](../../home/guards/agent_policy_guard.py) enforces full-command inspection. **Unsupported** as a Firstmate crew harness. |

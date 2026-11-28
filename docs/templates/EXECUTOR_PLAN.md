@@ -3,7 +3,8 @@
 *(Authored by the executor ONLY AFTER inspecting the live repository against the Execution Contract.)*
 
 - **Contract / Task ID:**
-- **Inspected Repository, Branch & HEAD:**
+- **Inspected Repository, Worktree, Branch & HEAD:**
+- **Graphify Scope / `built_at_commit` (if indexed):**
 - **Pre-Existing Worktree Changes Observed:**
 
 ## 1. Discovered Target Files & Architecture Fit

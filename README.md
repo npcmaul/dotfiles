@@ -15,7 +15,7 @@
 This repository serves two coupled purposes:
 
 1. **Declarative User Configuration (Nix Flakes + Standalone Home Manager):** Manages global agent instruction symlinks from a single canonical source ([`home/AGENTS.md`](home/AGENTS.md)) and exposes global workflow skills to compatible AI coding harnesses.
-2. **Research-Grade Agent Workflow System:** Provides a durable, progressive-disclosure operational knowledge base enabling general-purpose coding agents (Antigravity, Codex CLI, OpenCode, GitHub Copilot CLI; with Claude Code preserved) to discover rules, recover decisions, execute scoped contracts, verify evidence, perform independent review, and safely publish work.
+2. **Research-Grade Agent Workflow System:** Provides a durable, progressive-disclosure operational knowledge base enabling general-purpose coding agents (Antigravity as primary lead, Codex CLI as independent validator, OpenCode and GitHub Copilot CLI as alternative executors; with Claude Code preserved) to discover rules, recover decisions, execute scoped contracts, query local Graphify (`graphifyy 0.9.122`) knowledge graphs via MCP/CLI, verify evidence, perform independent review, and safely publish work.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture-overview-dark.svg">
@@ -107,7 +107,7 @@ flowchart LR
 - Pure evaluations (`nix flake check` or CI builds without `--impure`) safely fall back to `"user"` / `"/home/user"`.
 - For pure-flake host overrides or machine-specific packages, pass `username` and `extraModules` to `outputs.lib.mkHome` from an untracked, gitignored `local/` flake (never committed).
 
-[`home.nix`](home.nix) manages native global instruction entry points from [`home/AGENTS.md`](home/AGENTS.md) (`~/.gemini/AGENTS.md`, `~/.codex/AGENTS.md`, `~/.config/opencode/AGENTS.md`, `~/.copilot/copilot-instructions.md`, and preserved `~/.claude/CLAUDE.md`), exposes the 6 canonical workflow skills under `~/.agents/skills/<name>` without colliding with OS-managed or tool-specific skills (`omarchy`, `diagnose-crash`, `omarchy-app`, `no-mistakes`), and wires Antigravity global skill discovery via `~/.gemini/config/skills.json`.
+[`home.nix`](home.nix) manages native global instruction entry points from [`home/AGENTS.md`](home/AGENTS.md) (`~/.gemini/AGENTS.md`, `~/.codex/AGENTS.md`, `~/.config/opencode/AGENTS.md`, `~/.copilot/copilot-instructions.md`, and preserved `~/.claude/CLAUDE.md`), exposes the 6 canonical workflow skills under `~/.agents/skills/<name>` without colliding with OS-managed or tool-specific skills (`omarchy`, `diagnose-crash`, `omarchy-app`, `no-mistakes`), links shared deterministic policy guards (`~/.config/agent-workflow/guards/`) alongside additive native guardrails (`.gemini/config/hooks.json`, `.codex/rules/default.rules`, `.config/opencode/plugins/dotfiles-policy-guard.js`, `.copilot/hooks/dotfiles-policy-guard.json`), and wires Antigravity global skill discovery via `~/.gemini/config/skills.json`. Non-secret reference baselines for mutable harness settings live in [`home/harnesses/`](home/harnesses/).
 
 > [!IMPORTANT]
 > Read [`docs/compatibility/HARNESS_COMPATIBILITY_MATRIX.md`](docs/compatibility/HARNESS_COMPATIBILITY_MATRIX.md) before assuming any harness automatically discovers every instruction or skill path identically.
@@ -126,11 +126,13 @@ git diff --check
 # 3. Scan working tree and full Git history for secrets (if gitleaks is installed)
 gitleaks detect --source . -v
 
-# 4. Run the structural workflow validator and hygiene/privacy check
+# 4. Run structural workflow validator, unit tests, and hygiene/privacy check
 python3 scripts/validate_workflow.py
+python3 -m unittest discover -s tests -v
 bash skills/publication-gate/scripts/audit_repo_hygiene.sh
 
-# 5. Validate pure Nix flake build (without mutating live system)
+# 5. Validate pure Nix flake check & build (without mutating live system)
+nix flake check
 nix build --no-link .#homeConfigurations.default.activationPackage
 
 # 6. Activate Home Manager on the host using current $USER and $HOME

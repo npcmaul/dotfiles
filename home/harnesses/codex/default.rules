@@ -1,0 +1,151 @@
+# User-level Codex execpolicy rules (~/.codex/rules/default.rules)
+# Precedence: forbidden > prompt > allow
+
+# Hard denials: destructive Git history loss, unsafe OS package mutations, root wipe
+prefix_rule(
+    pattern=["git", "push", "--force"],
+    decision="forbidden",
+    justification="Force push rewrites history and is prohibited without separate out-of-band human action.",
+    match=["git push --force origin master"],
+    not_match=["git push origin master"],
+)
+
+prefix_rule(
+    pattern=["git", "push", "-f"],
+    decision="forbidden",
+    justification="Force push (-f) rewrites history and is prohibited.",
+    match=["git push -f origin master"],
+    not_match=["git push origin master"],
+)
+
+prefix_rule(
+    pattern=["git", "push", "--force-with-lease"],
+    decision="forbidden",
+    justification="History-rewriting push requires explicit out-of-band human execution.",
+    match=["git push --force-with-lease origin master"],
+)
+
+prefix_rule(
+    pattern=["git", "reset", "--hard"],
+    decision="forbidden",
+    justification="Hard reset discards uncommitted user changes.",
+    match=["git reset --hard HEAD"],
+    not_match=["git reset --soft HEAD~1"],
+)
+
+prefix_rule(
+    pattern=["git", "clean", "-f"],
+    decision="forbidden",
+    justification="Forced clean deletes untracked files.",
+    match=["git clean -f"],
+    not_match=["git clean -n"],
+)
+
+prefix_rule(
+    pattern=["git", "clean", "-fd"],
+    decision="forbidden",
+    justification="Forced clean deletes untracked files and directories.",
+    match=["git clean -fd"],
+)
+
+prefix_rule(
+    pattern=["git", "filter-repo"],
+    decision="forbidden",
+    justification="Repository history rewriting requires explicit separate authorization.",
+    match=["git filter-repo --analyze"],
+)
+
+prefix_rule(
+    pattern=["pacman", "-Rdd"],
+    decision="forbidden",
+    justification="Bypassing Arch/Omarchy dependency checks via pacman -Rdd is prohibited.",
+    match=["pacman -Rdd foo"],
+)
+
+prefix_rule(
+    pattern=["pacman", "-Sy"],
+    decision="forbidden",
+    justification="Partial upgrades via bare pacman -Sy are prohibited on Arch/Omarchy.",
+    match=["pacman -Sy foo"],
+    not_match=["pacman -Syu"],
+)
+
+prefix_rule(
+    pattern=["pacman", "--sync", "--refresh"],
+    decision="forbidden",
+    justification="Long-option partial upgrade (pacman --sync --refresh) without sysupgrade is prohibited on Arch/Omarchy.",
+    match=["pacman --sync --refresh foo"],
+)
+
+prefix_rule(
+    pattern=["pacman", "--remove", "--nodeps"],
+    decision="forbidden",
+    justification="Bypassing Arch/Omarchy dependency checks via --nodeps is prohibited.",
+    match=["pacman --remove --nodeps foo"],
+)
+
+# High-consequence external / system transitions require interactive approval
+prefix_rule(
+    pattern=["git", "push"],
+    decision="prompt",
+    justification="External Git push requires explicit approval per repo and branch.",
+    match=["git push origin master"],
+    not_match=["git status"],
+)
+
+prefix_rule(
+    pattern=["git", "commit"],
+    decision="prompt",
+    justification="Git commits require explicit task authorization.",
+    match=["git commit -m test"],
+)
+
+prefix_rule(
+    pattern=["gh", "pr", "merge"],
+    decision="prompt",
+    justification="Pull request merges require explicit human approval.",
+    match=["gh pr merge 12"],
+)
+
+prefix_rule(
+    pattern=["gh", "repo", "edit"],
+    decision="prompt",
+    justification="Repository settings and visibility changes require explicit human approval.",
+    match=["gh repo edit owner/repo --visibility public"],
+)
+
+prefix_rule(
+    pattern=["home-manager", "switch"],
+    decision="prompt",
+    justification="Activating Home Manager changes requires explicit user authorization.",
+    match=["home-manager switch --impure --flake .#default"],
+)
+
+# Routine read-only diagnostics & local verification
+prefix_rule(
+    pattern=["git", "status"],
+    decision="allow",
+    justification="Read-only Git baseline check.",
+    match=["git status -sb"],
+)
+
+prefix_rule(
+    pattern=["git", "diff"],
+    decision="allow",
+    justification="Read-only Git diff inspection.",
+    match=["git diff --check"],
+)
+
+prefix_rule(
+    pattern=["git", "log"],
+    decision="allow",
+    justification="Read-only Git history inspection.",
+    match=["git log -n 5 --oneline"],
+)
+
+prefix_rule(
+    pattern=["nix", "flake", "check"],
+    decision="allow",
+    justification="Read-only declarative Nix flake check.",
+    match=["nix flake check --no-build"],
+)

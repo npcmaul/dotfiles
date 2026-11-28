@@ -3,9 +3,9 @@
 - **Purpose:** Define bounded execution (`scout` vs `ship`), executor-owned planning, Option B checkpoints (`C1–C5`), handoffs, and precision-conscious sequential independent review.
 - **Scope:** Knowledge Domains C (Execution) and D (Agent Collaboration), plus Architecture Layers 4, 5, and 7.
 - **Status:** Accepted
-- **Version:** `1.1.0`
-- **Source / Provenance:** Extracted governance patterns from `agent-workspace` (D-003), Option B Checkpoint protocol (`2026-11-28`), and precision-first review principles.
-- **Related Documents:** [`02-INTENT-AND-PLANNING.md`](02-INTENT-AND-PLANNING.md), [`04-AUTHORITY-AND-SECURITY.md`](04-AUTHORITY-AND-SECURITY.md), [`docs/templates/EXECUTOR_PLAN.md`](../templates/EXECUTOR_PLAN.md), [`docs/templates/CHECKPOINT.md`](../templates/CHECKPOINT.md), [`docs/templates/HANDOFF.md`](../templates/HANDOFF.md).
+- **Version:** `1.2.0`
+- **Source / Provenance:** Extracted governance patterns from `agent-workspace` (D-003), Option B Checkpoint protocol (`2026-11-28`), precision-first review principles, and Phase 1/2 multi-harness Graphify integration (D-009).
+- **Related Documents:** [`02-INTENT-AND-PLANNING.md`](02-INTENT-AND-PLANNING.md), [`04-AUTHORITY-AND-SECURITY.md`](04-AUTHORITY-AND-SECURITY.md), [`06-KNOWLEDGE-GIT-AND-IMPROVEMENT.md`](06-KNOWLEDGE-GIT-AND-IMPROVEMENT.md), [`docs/templates/EXECUTOR_PLAN.md`](../templates/EXECUTOR_PLAN.md), [`docs/templates/CHECKPOINT.md`](../templates/CHECKPOINT.md), [`docs/templates/HANDOFF.md`](../templates/HANDOFF.md).
 - **Maintenance:** Update if concurrency caps, checkpoint rules, or review standards change.
 
 ---
@@ -66,25 +66,52 @@ When context grows noisy or work moves between sessions/harnesses, do not assume
 
 ---
 
-## 5. Flexible Collaboration & Precision-Conscious Independent Review
+## 5. Multi-Harness Operating Model, Capability Routing & Independent Review
 
 ```text
-Human (Intent & Decision Owner)
-   │  Optionally uses planning/critique support (e.g., Muse, ChatGPT)
-   ▼
-Primary Executor (e.g., AGY / Codex / OpenCode)
-   │  Inspects repo -> Executor Plan -> Implements -> Runs deterministic checks
-   ▼
-Sequential Independent Reviewer (e.g., Codex CLI in --sandbox read-only)
-   │  Precision-conscious, evidence-backed audit; security-conservative
-   ▼
-Reconciliation & Re-verification (max 3 review loops; escalate if unresolved)
-   │
-   ▼
-Human Checkpoint & Acceptance
+HUMAN
+  │
+  ▼
+AGY — PRIMARY LEAD ORCHESTRATOR (Decomposition, Delegation, Integration)
+  ├──► AGY Workers           (Bounded implementation; isolated worktrees when parallel)
+  ├──► OpenCode              (Alternative / specialist execution)
+  ├──► GitHub Copilot CLI    (Alternative / specialist execution)
+  └──► Codex CLI             (Sequential independent read-only validation)
+  │
+  ▼
+INTEGRATION & HUMAN ACCEPTANCE
 ```
+
+### Role Ownership & Delegation Discipline
+- **AGY (`agy`, Primary Lead):** Owns task decomposition, delegation selection, integration across diffs/worktrees, and final delivery verification.
+- **Firstmate (Operational Crew Runtime, where adopted):** Owns worker dispatch, Treehouse sibling-worktree provisioning, `tmux` supervision, wake draining, recovery, and fail-closed teardown for supported harnesses (`agy`, `codex`, `opencode`); `dotfiles` itself adds no competing orchestrator daemon.
+- **Codex CLI (Editable Worker & Independent Validator):** Executes bounded tasks in assigned isolated worktrees and runs sequentially in read-only mode (`codex exec -s read-only`) as the default independent validator, citing exact `file:line` evidence.
+- **OpenCode & GitHub Copilot CLI:** Alternative/specialist executors scoped to verified runtime compatibility (`opencode` after live provider verification; `copilot` via CLI flags/hooks, unsupported by Firstmate).
+- **Capability Routing (Evolving Assessment, Never Rigid Rankings):** Select harnesses using evidence-based suitability across context/repository comprehension, planning quality, tool/MCP/hook compatibility, verification fidelity, and cost. Check host lane capacity and free memory before scaling beyond **1 active writer** (never exceed 2 without verified headroom).
 
 ### Independent Review Discipline
 - **Evidence-Backed Precision:** Every finding requires concrete `file:line`, specification citation, and triggering input/condition. Drop candidate findings only with recorded counter-evidence.
 - **Security-Conservative Safeguard:** Do **not** let precision-first filtering suppress security or policy-critical false negatives. If material security, privacy, or boundary risk lacks sufficient evidence to disprove, retain it explicitly as **`UNRESOLVED`**—never treat absence of proof as proof of safety.
 - **Contradiction Resolution:** Never erase dissenting reviewer findings. Reconcile against authoritative precedence (Safety > Active Human Decision > Repo Rules > Global Rules) or escalate to the human owner.
+
+---
+
+## 6. Autonomous Orchestration Responsibilities & Current Status
+
+> [!IMPORTANT]
+> Neither **Graphify** (a derived local knowledge/memory layer), **`tmux`** (a terminal multiplexer), nor **MCP connectivity** is an autonomous orchestration runtime. Do not treat MCP tool availability as proof of automated worker lifecycle management.
+
+| Responsibility | Implemented (`2026-11-28`) | Proposed Target Model | Not Implemented (Future Runtime) |
+|---|---|---|---|
+| **Task decomposition** | **IMPLEMENTED (Manual/Lead):** AGY decomposes tasks via `Intent Brief` + `Execution Contract` + `Executor Plan` | **PROPOSED:** Structured DAG/task slices with explicit dependencies | **NOT IMPLEMENTED:** Automated dependency graph planner/dispatcher |
+| **Worker selection & launch** | **IMPLEMENTED (Manual CLI/Session):** Explicit CLI invocations (`codex exec`, `opencode run`, `copilot -p`) via shell and AGY `invoke_subagent` tool | **PROPOSED:** Evidence-based capability routing across harnesses | **NOT IMPLEMENTED:** Automated harness router & reliable headless `agy -p` MCP execution (timed out at 60s) |
+| **Execution lifecycle** | **IMPLEMENTED (Conventions):** Markdown lifecycle (`PLANNED` -> `INTEGRATED`) & `C1–C5` checkpoints | **PROPOSED:** Supervised multi-step state transitions without continuous prompting | **NOT IMPLEMENTED:** Persistent scheduler / event-driven state machine daemon |
+| **Durable task state** | **IMPLEMENTED (Files):** Repo `TASK_LEDGER.md`, `HANDOFF.md`, `DECISION_LOG.md`, and Graphify `memory/` + `LESSONS.md` | **PROPOSED:** Unified queryable task + artifact checkpoint records | **NOT IMPLEMENTED:** Central durable execution-state engine across restarts |
+| **Ownership & worktree isolation** | **IMPLEMENTED (Git/Contracts):** Explicit `write_paths`, sibling Git worktrees, per-worktree `graphify-out/` | **PROPOSED:** Automated pre-flight worktree + graph provisioning per parallel writer | **NOT IMPLEMENTED:** OS-enforced cross-worktree lock manager |
+| **Delegation handoff** | **IMPLEMENTED (Templates):** `HANDOFF.md` with claim lineage, branch/`HEAD`, and verification results | **PROPOSED:** Machine-validated handoff envelopes between harnesses | **NOT IMPLEMENTED:** Automated cross-harness handoff ingestion |
+| **Dependency management** | **IMPLEMENTED (Docs/Graph):** Graphify `affected` / `query_graph` code dependencies + manual ordering | **PROPOSED:** Explicit task dependency blocking before worker dispatch | **NOT IMPLEMENTED:** Runtime dependency blocker/unblocker |
+| **Monitoring & timeout handling** | **IMPLEMENTED (Basic):** Harness command timeouts (`NotificationTimeoutSeconds`, `--print-timeout`) | **PROPOSED:** Heartbeat, stall detection, and bounded idle escalation | **NOT IMPLEMENTED:** Automated worker supervisor/watchdog |
+| **Retry & recovery** | **IMPLEMENTED (Policy):** Max-3-attempt stop rule (`03` §4), non-destructive Git recovery | **PROPOSED:** Deterministic retry budgets and worktree checkpoint resume | **NOT IMPLEMENTED:** Automated crash-recovery restart loop |
+| **Integration** | **IMPLEMENTED (Lead-Owned):** AGY inspects diffs/worktrees and integrates with explicit Git approval | **PROPOSED:** Staged worktree merge gate after review pass | **NOT IMPLEMENTED:** Automated merge queue |
+| **Independent validation** | **IMPLEMENTED:** Sequential read-only `codex exec -s read-only` + deterministic validators | **PROPOSED:** Mandatory post-build review gate before integration | **NOT IMPLEMENTED:** Automated review-loop orchestrator |
+| **Human approval boundaries** | **IMPLEMENTED:** `GREEN`/`YELLOW`/`RED` tiers, `K4-01` non-waiver, action-specific Git/system gates | **PROPOSED:** Preserved human sign-off for `RED` and policy transitions | **NOT IMPLEMENTED:** Policy-engine enforcement outside harness prompts/approvals |

@@ -10,7 +10,16 @@
 
 ---
 
-## 1. Fundamental Authority Principle
+## 1. Four-Layer Configuration Architecture & Authority Principle
+
+Configuration responsibilities stay cleanly separated across four layers in strict descending precedence (security boundaries always outrank convenience presets; technical permission never equals task authorization):
+
+| Layer | Responsibility | Authoritative Location | May Override Higher Layer? |
+|---|---|---|---|
+| **1. Security & Authority** *(Highest)* | Hard `deny` boundaries, secret protection, OS/package protection, destructive Git blocks, explicit human approvals | Deterministic guards (`~/.config/agent-workflow/guards/`), harness `deny` / `execpolicy` rules, human decisions | N/A |
+| **2. Workspace / Runtime** | Worktree ownership, task bounds, filesystem/network sandbox, lifecycle hooks (`PreToolUse`, `Stop`), resource limits | Active Git worktree, harness sandbox, Firstmate task contracts (`state/<id>.meta`) | **No** (cannot weaken Layer 1) |
+| **3. Project** | Repository architecture, APIs, types, linters, tests, verification gates, repo conventions | `<repo>/AGENTS.md`, `DECISION_LOG.md`, local specs/skills | Only tighter or narrower within Layer 1–2 |
+| **4. User Profile** *(Lowest)* | Portable cross-repo preferences, Omarchy constraints, shared skill navigation | [`home/AGENTS.md`](../../home/AGENTS.md), `~/.agents/skills/` | Only when compatible with Layers 1–3 |
 
 **The human owner is the sole final authority** over project scope, architecture, consequential permissions, task acceptance, Git integration, and public exposure.
 

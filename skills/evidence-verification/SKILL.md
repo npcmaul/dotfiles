@@ -24,6 +24,7 @@ Never claim success, fixed bugs, or passing checks without fresh, directly obser
    - **`PASS`:** Ran after final edit, exit code `0`, zero relaxed assertions. State exact scope (e.g., structural/prompt check vs. live runtime execution).
    - **`FAIL`:** Executed and failed; fix root cause or report blocker.
    - **`INCONCLUSIVE` / `BLOCKED`:** Tool missing or sandbox/network gated. **Never** upgrade an `INCONCLUSIVE` check to `PASS`.
+   - **Graphify vs. Primary Evidence:** Graphify outputs (`query_graph`, `INFERRED`/`AMBIGUOUS` edges, `LESSONS.md`, `.graphify_learning.json`) are derived orientation context only—never cite them as primary proof without inspecting the underlying source files, ADRs, or test outputs.
 
 4. **Check Git Hygiene & Push Corrections Up the Trust Stack**
    - Verify `git status` and `git diff --check`.
