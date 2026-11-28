@@ -168,33 +168,51 @@ def _split_shell_segments(command: str) -> list[list[str]]:
     return segments
 
 
+def _consume_wrapper_options(
+    tokens: list[str],
+    idx: int,
+    value_options: set[str],
+) -> int:
+    """Skip wrapper options, consuming their values instead of mistaking values for commands."""
+    while idx < len(tokens):
+        token = tokens[idx]
+        if token == "--":
+            return idx + 1
+        if not token.startswith("-") or token == "-":
+            break
+        option = token.split("=", 1)[0]
+        if option in value_options:
+            idx += 2 if "=" not in token else 1
+        else:
+            idx += 1
+    return idx
+
+
 def _unwrap_cmd_tokens(tokens: list[str]) -> list[str]:
-    """Strip leading env assignments and transparent command wrappers."""
+    """Strip leading environment assignments and common transparent wrappers."""
     idx = 0
+    value_options = {
+        "sudo": {"-u", "--user", "-g", "--group", "-h", "--host", "-p", "--prompt",
+                 "-C", "--close-from", "-D", "--chdir", "-R", "--chroot", "-T",
+                 "--command-timeout", "-r", "--role", "-t", "--type"},
+        "doas": {"-u", "--user", "-C"},
+        "env": {"-u", "--unset", "-C", "--chdir", "-S", "--split-string"},
+        "timeout": {"-k", "--kill-after", "-s", "--signal"},
+        "command": set(),
+        "builtin": set(),
+        "nohup": set(),
+    }
     while idx < len(tokens):
         tok = tokens[idx]
         if re.match(r"^[A-Za-z_][A-Za-z0-9_]*=.*", tok):
             idx += 1
             continue
         base = posixpath.basename(tok)
-        if base in WRAPPER_CMDS:
-            idx += 1
-            while idx < len(tokens) and tokens[idx].startswith("-"):
-                idx += 1
-            continue
-        if base == "env":
-            idx += 1
-            while idx < len(tokens) and (
-                tokens[idx].startswith("-") or re.match(r"^[A-Za-z_][A-Za-z0-9_]*=.*", tokens[idx])
-            ):
-                idx += 1
-            continue
-        if base == "timeout":
-            idx += 1
-            while idx < len(tokens) and tokens[idx].startswith("-"):
-                idx += 1
-            if idx < len(tokens) and re.match(r"^\d+[smhd]?$", tokens[idx]):
-                idx += 1
+        if base in value_options:
+            idx = _consume_wrapper_options(tokens, idx + 1, value_options[base])
+            if base == "env":
+                while idx < len(tokens) and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=.*", tokens[idx]):
+                    idx += 1
             continue
         break
     return tokens[idx:]
@@ -208,6 +226,23 @@ def check_shell_segment(raw_tokens: list[str]) -> str | None:
 
     exe = posixpath.basename(tokens[0])
     args = tokens[1:]
+
+    # Shell interpreters can wrap a second command in -c / --command.
+    # Re-evaluate that script rather than treating "bash" or "sh" as harmless.
+    if exe in {"sh", "bash", "dash", "zsh"}:
+        for i, token in enumerate(args):
+            if token == "--command" or token.startswith("--command="):
+                if token.startswith("--command="):
+                    nested = token.split("=", 1)[1]
+                elif i + 1 < len(args):
+                    nested = args[i + 1]
+                else:
+                    return "Blocked: shell wrapper is missing its command string."
+                return evaluate_command(nested)
+            if token.startswith("-") and token != "--" and "c" in token[1:]:
+                if i + 1 >= len(args):
+                    return "Blocked: shell wrapper is missing its command string."
+                return evaluate_command(args[i + 1])
 
     # 1. Destructive / history-rewriting Git operations
     if exe == "git":
