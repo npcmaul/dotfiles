@@ -105,6 +105,7 @@ Notes:
 - [x] Clarified 4-layer configuration hierarchy and trimmed [`home/AGENTS.md`](../home/AGENTS.md) to concise non-inferable user-profile rules.
 - [x] Added shared deterministic policy guard ([`agent_policy_guard.py`](../home/guards/agent_policy_guard.py)) plus Home Manager adapters for Antigravity (`.gemini/config/hooks.json`), Codex (`.codex/rules/default.rules`), OpenCode (`.config/opencode/plugins/dotfiles-policy-guard.js`), and GitHub Copilot (`.copilot/hooks/dotfiles-policy-guard.json`) without clobbering mutable local configs or credentials.
 - [x] Added deterministic validator extensions (`scripts/validate_workflow.py`), stdlib unit tests (`tests/`), and GitHub Actions CI (`.github/workflows/ci.yml`).
+- [x] Follow-up hardening: fail-closed malformed/unknown hook envelopes; inspect common `sudo`, `env`, `timeout`, and shell `-c` wrappers; block destructive push options/refspecs; distinguish Codex and Claude-style Copilot hook payloads; add regression tests and document Codex prefix-rule limitations.
 
 ## In progress
 
