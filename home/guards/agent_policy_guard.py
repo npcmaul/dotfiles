@@ -224,18 +224,24 @@ def _unwrap_cmd_tokens(tokens: list[str]) -> list[str]:
                                  if tokens[i] in {"-S", "--split-string"}), None)
                 split_equals = next((i for i in range(idx + 1, len(tokens))
                                      if tokens[i].startswith("--split-string=")), None)
-                if split_at is not None and split_at + 1 < len(tokens):
+                if split_at is not None:
+                    if split_at + 1 >= len(tokens):
+                        return ["__policy_parse_error__"]
                     try:
                         expanded = shlex.split(tokens[split_at + 1])
                     except ValueError:
-                        return []
+                        return ["__policy_parse_error__"]
+                    if not expanded:
+                        return ["__policy_parse_error__"]
                     tokens = tokens[:idx] + expanded + tokens[split_at + 2:]
                     continue
                 if split_equals is not None:
                     try:
                         expanded = shlex.split(tokens[split_equals].split("=", 1)[1])
                     except ValueError:
-                        return []
+                        return ["__policy_parse_error__"]
+                    if not expanded:
+                        return ["__policy_parse_error__"]
                     tokens = tokens[:idx] + expanded + tokens[split_equals + 1:]
                     continue
 
@@ -253,6 +259,8 @@ def _unwrap_cmd_tokens(tokens: list[str]) -> list[str]:
 def check_shell_segment(raw_tokens: list[str]) -> str | None:
     """Evaluate a single parsed command segment against hard DENY policies."""
     tokens = _unwrap_cmd_tokens(raw_tokens)
+    if tokens and tokens[0] == "__policy_parse_error__":
+        return "Blocked: malformed or incomplete command-wrapper arguments."
     if not tokens:
         return None
 
