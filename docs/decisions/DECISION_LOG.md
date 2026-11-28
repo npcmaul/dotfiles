@@ -21,6 +21,7 @@
 | **D-005** | Gate `npcmaul/dotfiles` public visibility on full-history security audit | ACCEPTED | Clean HEAD is insufficient; Git history must be verified clean before public exposure |
 | **D-006** | Separate public Home Manager config from private host identity and rewrite history cleanly | ACCEPTED | Eliminates local usernames, home paths, hardware models, and personal email from public Git history while keeping Home Manager functional |
 | **D-007** | Integrate Option B workflow, 6 portable skills, GREEN/YELLOW/RED autonomy, and deterministic validator | ACCEPTED | Operationalizes Intent/Contract/Executor-Plan split, Option B Grill-Light & Checkpoint safeguards, Trust Stack, and stdlib validator without installing tools or activating Home Manager automatically |
+| **D-008** | Align active harness native entry points (AGY, Codex, OpenCode, Copilot), add AGY `skills.json` adapter, and retire Pi | ACCEPTED | Closes verified Antigravity and Copilot discovery gaps while preserving Claude, Antigravity `.gemini` state, and personal `~/.pi/` data |
 
 ---
 
@@ -112,3 +113,18 @@
 - **Alternatives Considered:** Keeping 4 skills by overloading `intent-and-contract` (rejected for clarity across planning vs checkpointing); building LLM-judge or prompt-compiler infrastructure (rejected per constraints).
 - **Consequences:** Cleaner separation of human intent, bounded contract, and executor plan; all 6 skills remain portable via `~/.agents/skills/` once the owner chooses to run `home-manager switch`.
 - **Provenance:** Explicit Phase 1 approval and user refinements on `2026-11-28`.
+
+---
+
+### D-008 — Align Active Harness Native Entry Points, Add Antigravity `skills.json` Adapter, and Retire Pi
+
+- **Date:** 2026-11-28
+- **Status:** ACCEPTED
+- **Context:** Live host inspection and vendor doc verification revealed: (1) Antigravity had no `~/.gemini/AGENTS.md` symlink and does not globally scan `~/.agents/skills/` outside `~`, requiring `~/.gemini/config/skills/` or `~/.gemini/config/skills.json`; (2) GitHub Copilot CLI (`1.0.117`) natively scans `~/.agents/skills/` but requires `~/.copilot/copilot-instructions.md` for global personal instructions; (3) Pi is no longer active; (4) Gemini CLI is uninstalled; (5) Claude Code configuration must remain preserved.
+- **Decision:**
+  1. Manage `~/.gemini/AGENTS.md` and `~/.copilot/copilot-instructions.md` in `home.nix` pointing to `./home/AGENTS.md`, alongside existing `.codex/AGENTS.md`, `.config/opencode/AGENTS.md`, and preserved `.claude/CLAUDE.md`.
+  2. Add a single native Antigravity adapter at `~/.gemini/config/skills.json` in `home.nix` referencing `"${homeDirectory}/.agents/skills"` rather than duplicating skill directories (refines D-004's global discovery assumption for Antigravity).
+  3. Remove `.pi/agent/AGENTS.md` from `home.nix` so Home Manager drops the managed symlink cleanly while preserving all unmanaged personal data under `~/.pi/`.
+- **Alternatives Considered:** Duplicating 6 skill symlinks into `~/.gemini/config/skills/` (rejected: unnecessary duplication when `skills.json` bridges `~/.agents/skills` cleanly—runtime-verified on `agy` CLI `1.5.19` and documented for Antigravity App, while Antigravity IDE was not separately probed at runtime); deleting `~/.pi/` (rejected: violates preservation of personal user data).
+- **Consequences:** All four active CLI harnesses (Antigravity CLI `agy`, Codex CLI, OpenCode, GitHub Copilot CLI) share one canonical `home/AGENTS.md` and one shared `~/.agents/skills/` directory via minimal native adapters (GUI Antigravity App/IDE rely on documented `~/.gemini/` support without separate runtime probes); Claude and personal Pi/Antigravity state remain intact.
+- **Provenance:** Live host inventory, official docs (`antigravity.google/docs/`, `opencode.ai/docs/`, `developers.openai.com/codex/`, `copilot help`), and owner integration mandate (`2026-11-28`).

@@ -87,6 +87,13 @@ Notes:
 - [x] Migrated risk model to `GREEN` / `YELLOW` / `RED` while preserving former `CRITICAL` controls.
 - [x] Added 5-Layer Trust Stack upward-correction rules, security-conservative independent review rules, and stdlib validator (`scripts/validate_workflow.py`).
 
+### 7. Multi-Harness Integration & Pi Cleanup (`2026-11-28`)
+
+- [x] Removed retired Pi declaration (`.pi/agent/AGENTS.md`) from `home.nix` while preserving personal `~/.pi/` data.
+- [x] Added native Home Manager global instruction entry points for Antigravity (`~/.gemini/AGENTS.md`) and GitHub Copilot CLI (`~/.copilot/copilot-instructions.md`), preserving Claude (`~/.claude/CLAUDE.md`) and keeping Gemini CLI uninstalled.
+- [x] Added Antigravity global skill discovery adapter (`~/.gemini/config/skills.json` -> `${homeDirectory}/.agents/skills`) so all four active harnesses share `~/.agents/skills/`.
+- [x] Updated compatibility matrix, decision log (D-008), engineering skill docs, and README against verified runtime discovery behavior.
+
 ## In progress
 
 ### 6. Project isolation and workflow

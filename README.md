@@ -15,7 +15,7 @@
 This repository serves two coupled purposes:
 
 1. **Declarative User Configuration (Nix Flakes + Standalone Home Manager):** Manages global agent instruction symlinks from a single canonical source ([`home/AGENTS.md`](home/AGENTS.md)) and exposes global workflow skills to compatible AI coding harnesses.
-2. **Research-Grade Agent Workflow System:** Provides a durable, progressive-disclosure operational knowledge base enabling general-purpose coding agents (Antigravity CLI, Codex CLI, OpenCode, Gemini CLI, GitHub Copilot CLI, Claude Code) to discover rules, recover decisions, execute scoped contracts, verify evidence, perform independent review, and safely publish work.
+2. **Research-Grade Agent Workflow System:** Provides a durable, progressive-disclosure operational knowledge base enabling general-purpose coding agents (Antigravity, Codex CLI, OpenCode, GitHub Copilot CLI; with Claude Code preserved) to discover rules, recover decisions, execute scoped contracts, verify evidence, perform independent review, and safely publish work.
 
 ### Design Philosophy: Skill-First & General-Purpose-Agent-First
 
@@ -84,10 +84,10 @@ Rather than building custom orchestration daemons, background schedulers, or bri
 - Pure evaluations (`nix flake check` or CI builds without `--impure`) safely fall back to `"user"` / `"/home/user"`.
 - For pure-flake host overrides or machine-specific packages, pass `username` and `extraModules` to `outputs.lib.mkHome` from an untracked, gitignored `local/` flake (never committed).
 
-[`home.nix`](home.nix) preserves the canonical [`home/AGENTS.md`](home/AGENTS.md) symlink architecture across agent harnesses and exposes the core workflow skills under `~/.agents/skills/<name>` without colliding with OS-managed or tool-specific skills (`omarchy`, `diagnose-crash`, `omarchy-app`, `no-mistakes`).
+[`home.nix`](home.nix) manages native global instruction entry points from [`home/AGENTS.md`](home/AGENTS.md) (`~/.gemini/AGENTS.md`, `~/.codex/AGENTS.md`, `~/.config/opencode/AGENTS.md`, `~/.copilot/copilot-instructions.md`, and preserved `~/.claude/CLAUDE.md`), exposes the 6 canonical workflow skills under `~/.agents/skills/<name>` without colliding with OS-managed or tool-specific skills (`omarchy`, `diagnose-crash`, `omarchy-app`, `no-mistakes`), and wires Antigravity global skill discovery via `~/.gemini/config/skills.json`.
 
 > [!IMPORTANT]
-> Read [`docs/compatibility/HARNESS_COMPATIBILITY_MATRIX.md`](docs/compatibility/HARNESS_COMPATIBILITY_MATRIX.md) before assuming any harness automatically discovers every instruction or skill path. Specifically, `~/.gemini/AGENTS.md` and GitHub Copilot CLI have distinct discovery mechanisms documented explicitly in the compatibility matrix.
+> Read [`docs/compatibility/HARNESS_COMPATIBILITY_MATRIX.md`](docs/compatibility/HARNESS_COMPATIBILITY_MATRIX.md) before assuming any harness automatically discovers every instruction or skill path identically.
 
 ---
 

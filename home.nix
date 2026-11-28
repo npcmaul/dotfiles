@@ -29,7 +29,15 @@
     ".claude/CLAUDE.md".source = ./home/AGENTS.md;
     ".codex/AGENTS.md".source = ./home/AGENTS.md;
     ".config/opencode/AGENTS.md".source = ./home/AGENTS.md;
-    ".pi/agent/AGENTS.md".source = ./home/AGENTS.md;
+    ".copilot/copilot-instructions.md".source = ./home/AGENTS.md;
+    ".gemini/AGENTS.md".source = ./home/AGENTS.md;
+
+    # Antigravity global skill discovery adapter referencing ~/.agents/skills
+    ".gemini/config/skills.json".text = builtins.toJSON {
+      entries = [
+        { path = "${homeDirectory}/.agents/skills"; }
+      ];
+    };
 
     # Cross-harness workflow skills (~/.agents/skills/<name>)
     ".agents/skills/intent-and-contract".source = ./skills/intent-and-contract;

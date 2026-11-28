@@ -69,7 +69,7 @@ Never guess-and-patch blindly on failing tests or runtime errors:
 - Remember Codex's documented budget: initial skill summaries consume up to ~2% of the context window (~8,000 chars fallback). Write crisp, high-signal descriptions without fluff.
 
 ### 3. Skill Discovery & Selection Across Harnesses
-- **Global interoperable path:** `~/.agents/skills/<name>/SKILL.md` (discovered by AGY, Codex CLI, OpenCode, Gemini CLI).
+- **Global interoperable path:** `~/.agents/skills/<name>/SKILL.md` (natively discovered globally by Codex CLI, OpenCode, and GitHub Copilot CLI; bridged for Antigravity via `~/.gemini/config/skills.json`).
 - **Project interoperable path:** `.agents/skills/<name>/SKILL.md` (checked into version control for project-specific workflows).
 - **Selection policy:** Reuse vetted local/public skills before authoring custom skills. Only create a new skill when a workflow is repeated across tasks, spans >3 non-trivial steps, or prevents recurring agent failure modes.
 
