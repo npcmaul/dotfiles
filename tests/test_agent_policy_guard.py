@@ -96,6 +96,31 @@ class PolicyGuardEvalTests(unittest.TestCase):
         parsed = json.loads(out)
         self.assertEqual(parsed["permissionDecision"], "deny")
 
+    def test_copilot_claude_style_alias_payload_uses_copilot_deny_shape(self) -> None:
+        payload = {
+            "hook_event_name": "PreToolUse",
+            "tool_name": "Bash",
+            "tool_input": {"command": "git push --force origin master"},
+        }
+        harness, reason = guard.evaluate_payload(payload)
+        self.assertEqual(harness, "copilot")
+        self.assertIsNotNone(reason)
+        output, code = guard.format_output(harness, reason)
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(output)["permissionDecision"], "deny")
+
+    def test_codex_native_markers_identify_codex_without_override(self) -> None:
+        payload = {
+            "hook_event_name": "PreToolUse",
+            "turn_id": "turn-1",
+            "tool_use_id": "tool-1",
+            "tool_name": "Bash",
+            "tool_input": {"command": "git push --force origin master"},
+        }
+        harness, reason = guard.evaluate_payload(payload)
+        self.assertEqual(harness, "codex")
+        self.assertIsNotNone(reason)
+
     def test_codex_payload_returns_exit_2_on_block(self) -> None:
         payload = {"tool_name": "Bash", "tool_input": {"command": "pacman -Rdd pkg"}}
         harness, reason = guard.evaluate_payload(payload, harness_override="codex")
