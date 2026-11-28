@@ -20,6 +20,12 @@ class PolicyGuardEvalTests(unittest.TestCase):
             "git push --force origin master",
             "git push -f origin master",
             "git -C ~/Projects/foo push origin +master",
+            "git push --mirror origin",
+            "git push --delete origin main",
+            "git push -d origin main",
+            "git push -fu origin main",
+            "git push origin :refs/heads/main",
+            "git push origin +refs/heads/main:refs/heads/main",
             "git reset --hard HEAD",
             "git clean -fd",
             "git filter-repo --analyze",
@@ -101,6 +107,30 @@ class PolicyGuardEvalTests(unittest.TestCase):
             payload = {"toolCall": {"name": "run_command", "args": {"CommandLine": cmd}}}
             _, reason = guard.evaluate_payload(payload)
             self.assertIsNone(reason, f"Unexpected deny for safe command {cmd!r}: {reason}")
+
+    def test_unknown_and_malformed_hook_schemas_fail_closed(self) -> None:
+        cases = (
+            {},
+            {"event": "PreToolUse", "tool": "Bash", "input": {"command": "git status"}},
+            {"toolCall": []},
+            {"toolCall": {"name": "run_command", "args": []}},
+            {"toolCall": {"name": "run_command", "args": {"CommandLine": 7}}},
+            {"toolName": "bash", "toolArgs": "{not-json"},
+            {"toolName": "bash", "toolArgs": ["not", "an", "object"]},
+            {"tool_name": "Bash", "tool_input": "git status"},
+            {"tool_name": "Bash", "tool_input": {}},
+        )
+        for payload in cases:
+            harness, reason = guard.evaluate_payload(payload)
+            self.assertIsNotNone(reason, f"Expected fail-closed rejection for {payload!r}")
+            out, code = guard.format_output(harness, reason)
+            self.assertTrue(out)
+            self.assertGreaterEqual(code, 0)
+
+    def test_unknown_tool_with_valid_envelope_remains_forward_compatible(self) -> None:
+        # Valid MCP tool envelopes may carry read-only tool names unknown to this guard.
+        _, reason = guard.evaluate_payload({"toolName": "graphify_query_graph", "toolArgs": {"query": "module"}})
+        self.assertIsNone(reason)
 
     def test_cli_fail_closed_on_malformed_empty_and_non_object_json(self) -> None:
         for bad_input in ("{bad json", "", "   ", "[1, 2, 3]", '"just a string"'):
