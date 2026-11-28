@@ -73,6 +73,11 @@ if (denied !== 2) process.exit(1);
 
         for args, expected in (
             (["git", "push", "--force", "origin", "master"], '"decision":"forbidden"'),
+            (["git", "push", "--mirror", "origin"], '"decision":"forbidden"'),
+            (["git", "push", "--delete", "origin", "main"], '"decision":"forbidden"'),
+            (["git", "push", "-d", "origin", "main"], '"decision":"forbidden"'),
+            (["git", "push", "origin", ":main"], '"decision":"forbidden"'),
+            (["git", "push", "upstream", "+main"], '"decision":"forbidden"'),
             (["git", "reset", "--hard", "HEAD"], '"decision":"forbidden"'),
             (["pacman", "-Rdd", "foo"], '"decision":"forbidden"'),
             (["pacman", "--sync", "--refresh", "foo"], '"decision":"forbidden"'),
