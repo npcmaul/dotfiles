@@ -149,3 +149,41 @@ prefix_rule(
     justification="Read-only declarative Nix flake check.",
     match=["nix flake check --no-build"],
 )
+
+# Additional destructive push modes and refspec deletion forms.
+# Prefix rules match literal argument tokens; the shared PreToolUse guard provides
+# broader inspection for combined flags and arbitrary refspecs when its hook is enabled.
+prefix_rule(
+    pattern=["git", "push", "--mirror"],
+    decision="forbidden",
+    justification="Mirror pushes can delete or overwrite remote refs; use a normal scoped push instead.",
+    match=["git push --mirror origin"],
+)
+
+prefix_rule(
+    pattern=["git", "push", "--delete"],
+    decision="forbidden",
+    justification="Deleting remote refs requires a separate explicit human action.",
+    match=["git push --delete origin main"],
+)
+
+prefix_rule(
+    pattern=["git", "push", "-d"],
+    decision="forbidden",
+    justification="Deleting remote refs requires a separate explicit human action.",
+    match=["git push -d origin main"],
+)
+
+prefix_rule(
+    pattern=["git", "push", ["origin", "upstream"], [":main", ":master", ":refs/heads/main", ":refs/heads/master"]],
+    decision="forbidden",
+    justification="A colon-prefixed refspec deletes a remote ref; use a normal scoped push instead.",
+    match=["git push origin :main", "git push upstream :refs/heads/master"],
+)
+
+prefix_rule(
+    pattern=["git", "push", ["origin", "upstream"], ["+main", "+master", "+refs/heads/main:refs/heads/main", "+refs/heads/master:refs/heads/master"]],
+    decision="forbidden",
+    justification="A plus-prefixed refspec force-updates a remote ref; use a normal scoped push instead.",
+    match=["git push origin +main", "git push upstream +refs/heads/master:refs/heads/master"],
+)
