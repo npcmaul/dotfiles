@@ -41,6 +41,12 @@ class PolicyGuardEvalTests(unittest.TestCase):
     def test_blocks_arch_pacman_hazards_and_omarchy_writes(self) -> None:
         for cmd in (
             "sudo pacman -Rdd foo",
+            "sudo -u root pacman -Rdd foo",
+            "sudo -- pacman -Rdd foo",
+            "env -u SAFE_VAR git push --force origin master",
+            "timeout -k 5 10 git push --mirror origin",
+            "bash -lc 'git push --force origin master'",
+            "sh -c 'pacman -Sy package'",
             "pacman --remove --nodeps --nodeps foo",
             "pacman -Sy bar",
             "pacman --sync --refresh bar",
