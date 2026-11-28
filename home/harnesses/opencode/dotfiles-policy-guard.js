@@ -1,5 +1,5 @@
 // Managed by dotfiles Home Manager configuration (~/.config/opencode/plugins/dotfiles-policy-guard.js).
-// Deterministic pre-tool safety gate bridging OpenCode tool execution to shared policy guard.
+// Deterministic pre-tool safety gate bridging OpenCode 1 & 2 tool execution to shared policy guard.
 import { spawnSync } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
@@ -47,15 +47,15 @@ export default {
   id: "dotfiles-policy-guard",
   async setup(ctx) {
     if (ctx?.tool?.hook) {
-      await ctx.tool.hook("before", async (input, output) => {
-        evaluateToolCall(input?.tool, output?.args);
+      await ctx.tool.hook("execute.before", async (event) => {
+        evaluateToolCall(event?.tool, event?.input ?? event?.args);
       });
     }
   },
   async server() {
     return {
       "tool.execute.before": async (input, output) => {
-        evaluateToolCall(input?.tool, output?.args);
+        evaluateToolCall(input?.tool, output?.args ?? input?.args);
       },
     };
   },

@@ -174,6 +174,7 @@ def _consume_wrapper_options(
     value_options: set[str],
 ) -> int:
     """Skip wrapper options, consuming their values instead of mistaking values for commands."""
+    short_value_chars = {opt[1:] for opt in value_options if len(opt) == 2 and opt.startswith("-")}
     while idx < len(tokens):
         token = tokens[idx]
         if token == "--":
@@ -184,13 +185,19 @@ def _consume_wrapper_options(
         if option in value_options:
             idx += 2 if "=" not in token else 1
         elif token.startswith("-") and not token.startswith("--"):
-            # Handle combined sudo/doas short options where a value-taking
-            # option appears last (for example, sudo -iu root).
-            needs_value = {"u", "g", "h", "p", "C", "D", "R", "T", "r", "t"}
             cluster = token[1:]
-            if cluster and cluster[-1] in needs_value and len(cluster) > 1:
-                idx += 2
-            else:
+            if cluster.isdigit():
+                idx += 1
+                continue
+            consumed = False
+            for c_idx, ch in enumerate(cluster):
+                if ch in short_value_chars:
+                    # Attached value (-ffoo, -oL, -n10, -uroot) consumes only this token;
+                    # trailing value flag (-n 10, -iu root) consumes the next token too.
+                    idx += 1 if c_idx + 1 < len(cluster) else 2
+                    consumed = True
+                    break
+            if not consumed:
                 idx += 1
         else:
             idx += 1
@@ -207,6 +214,13 @@ def _unwrap_cmd_tokens(tokens: list[str]) -> list[str]:
         "doas": {"-u", "--user", "-C"},
         "env": {"-u", "--unset", "-C", "--chdir", "-S", "--split-string"},
         "timeout": {"-k", "--kill-after", "-s", "--signal"},
+        "exec": {"-a"},
+        "nice": {"-n", "--adjustment"},
+        "ionice": {"-c", "--class", "-n", "--classdata", "-p", "--pid", "-P", "--pgid", "-u", "--uid"},
+        "stdbuf": {"-i", "--input", "-o", "--output", "-e", "--error"},
+        "time": {"-f", "--format", "-o", "--output"},
+        "busybox": set(),
+        "toybox": set(),
         "command": set(),
         "builtin": set(),
         "nohup": set(),
@@ -269,7 +283,7 @@ def check_shell_segment(raw_tokens: list[str]) -> str | None:
 
     # Shell interpreters can wrap a second command in -c / --command.
     # Re-evaluate that script rather than treating "bash" or "sh" as harmless.
-    if exe in {"sh", "bash", "dash", "zsh"}:
+    if exe in {"sh", "ash", "bash", "dash", "zsh"}:
         for i, token in enumerate(args):
             if token == "--command" or token.startswith("--command="):
                 if token.startswith("--command="):

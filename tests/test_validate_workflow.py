@@ -41,9 +41,9 @@ class WorkflowValidationTests(unittest.TestCase):
         plugin_path = REPO_ROOT / "home" / "harnesses" / "opencode" / "dotfiles-policy-guard.js"
         guard_path = REPO_ROOT / "home" / "guards" / "agent_policy_guard.py"
 
-        # 1. Verify dangerous read & dangerous bash throw
+        # 1. Verify direct evaluateToolCall and OpenCode 2 setup("execute.before") hook
         script = f"""
-import {{ evaluateToolCall }} from {plugin_path.as_uri()!r};
+import plugin, {{ evaluateToolCall }} from {plugin_path.as_uri()!r};
 let denied = 0;
 try {{
   evaluateToolCall("bash", {{ command: "git push --force origin master" }}, {str(guard_path)!r});
@@ -56,7 +56,25 @@ try {{
   if (String(e.message).includes("Blocked")) denied++;
 }}
 evaluateToolCall("bash", {{ command: "git status -sb" }}, {str(guard_path)!r});
-if (denied !== 2) process.exit(1);
+
+let registeredEvent = "";
+let v2Handler = null;
+await plugin.setup({{
+  tool: {{
+    hook(name, fn) {{
+      registeredEvent = name;
+      v2Handler = fn;
+    }},
+  }},
+}});
+if (registeredEvent !== "execute.before" || typeof v2Handler !== "function") process.exit(2);
+let v2Blocked = false;
+try {{
+  await v2Handler({{ tool: "shell", input: {{ command: "git push --mirror origin" }} }});
+}} catch (e) {{
+  if (String(e.message).includes("Blocked")) v2Blocked = true;
+}}
+if (denied !== 2 || !v2Blocked) process.exit(1);
 """
         proc = subprocess.run(
             ["node", "--input-type=module", "-e", script],

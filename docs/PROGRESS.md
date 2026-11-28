@@ -107,6 +107,7 @@ Notes:
 - [x] Added deterministic validator extensions (`scripts/validate_workflow.py`), stdlib unit tests (`tests/`), and GitHub Actions CI (`.github/workflows/ci.yml`).
 - [x] Follow-up hardening: fail-closed malformed/unknown hook envelopes; inspect common `sudo`, `env`, `timeout`, and shell `-c` wrappers; block destructive push options/refspecs; distinguish Codex and Claude-style Copilot hook payloads; add regression tests and document Codex prefix-rule limitations.
 - [x] Fixed Antigravity runtime compatibility: `PreToolUse` requires an explicit `decision`; shared guard now emits `{"decision":"allow"}` for safe AGY calls instead of `{}`, with regression tests for safe command and file-read paths.
+- [x] Fixed OpenCode 2 plugin hook registration in [`dotfiles-policy-guard.js`](../home/harnesses/opencode/dotfiles-policy-guard.js) (`ctx.tool.hook("execute.before", ...)` reading `event.input ?? event.args`) and documented verified Codex `0.172.0` symlink/trust-hash caveats.
 
 ## In progress
 
