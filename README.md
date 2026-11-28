@@ -17,23 +17,31 @@ This repository serves two coupled purposes:
 1. **Declarative User Configuration (Nix Flakes + Standalone Home Manager):** Manages global agent instruction symlinks from a single canonical source ([`home/AGENTS.md`](home/AGENTS.md)) and exposes global workflow skills to compatible AI coding harnesses.
 2. **Research-Grade Agent Workflow System:** Provides a durable, progressive-disclosure operational knowledge base enabling general-purpose coding agents (Antigravity CLI, Codex CLI, OpenCode, Gemini CLI, GitHub Copilot CLI, Claude Code) to discover rules, recover decisions, execute scoped contracts, verify evidence, perform independent review, and safely publish work.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture-overview-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/architecture-overview-light.svg">
+  <img alt="System overview: human owner with optional Muse and ChatGPT planning support, the repository, Home Manager activation, seven agent harnesses, portable skills, and trust governance" src="docs/assets/architecture-overview-light.svg" width="100%">
+</picture>
+
 ### Design Philosophy: Skill-First & General-Purpose-Agent-First
 
 Rather than building custom orchestration daemons, background schedulers, or brittle multi-agent frameworks, this system applies a layered model grounded in contemporary engineering practice:
 
-```text
-+-------------------------------------------------------------------+
-| Layer 9: Continuous Improvement & Evaluation                      |
-| Layer 8: Authority, Security & Publication Governance             |
-| Layer 7: Evidence, Verification & Audit Artifacts                 |
-| Layer 6: Decision Records & Durable Memory                        |
-| Layer 5: Task Execution Contracts (scout / ship)                  |
-| Layer 4: Project-Specific AGENTS.md & Local Conventions           |
-| Layer 3: Modular Reusable Skills (SKILL.md / ~/.agents/skills/)   |
-| Layer 2: General-Purpose Agent Operating Model (Single Builder)   |
-| Layer 1: Global Instructions (home/AGENTS.md via Home Manager)    |
-+-------------------------------------------------------------------+
+```mermaid
+flowchart TB
+    L9["Layer 9 — Continuous Improvement & Evaluation"]
+    L8["Layer 8 — Authority, Security & Publication Governance"]
+    L7["Layer 7 — Evidence, Verification & Audit Artifacts"]
+    L6["Layer 6 — Decision Records & Durable Memory"]
+    L5["Layer 5 — Task Execution Contracts (scout / ship)"]
+    L4["Layer 4 — Project-Specific AGENTS.md & Local Conventions"]
+    L3["Layer 3 — Modular Reusable Skills (SKILL.md / ~/.agents/skills/)"]
+    L2["Layer 2 — General-Purpose Agent Operating Model (Single Builder)"]
+    L1["Layer 1 — Global Instructions (home/AGENTS.md via Home Manager)"]
+    L9 --> L8 --> L7 --> L6 --> L5 --> L4 --> L3 --> L2 --> L1
 ```
+
+> **Scope note:** This layered model belongs to the intent-engineering stage (the Muse planning/critique step) — it structures intent before execution and does not by itself define the whole system architecture shown in the overview above.
 
 - **Global instructions stay thin:** [`home/AGENTS.md`](home/AGENTS.md) stays concise and navigational so it does not consume working memory ("context rot").
 - **Procedures live in skills:** Executable workflows live in `skills/<name>/SKILL.md` following the open [Agent Skills specification](https://agentskills.io/specification) so harnesses load them progressively only when triggered.
@@ -74,6 +82,21 @@ Rather than building custom orchestration daemons, background schedulers, or bri
 | `independent-review` | Execute sequential read-only precision-first review with security-conservative safeguards | [`skills/independent-review/SKILL.md`](skills/independent-review/SKILL.md) |
 | `publication-gate` | Audit Git diffs, full commit history, secrets, and licenses before commits, pushes, or public exposure | [`skills/publication-gate/SKILL.md`](skills/publication-gate/SKILL.md) |
 
+**How the six skills compose — the Option B execution lifecycle:**
+
+```mermaid
+flowchart LR
+    A["Human Intent<br/>Grill-Light G1–G5"] --> B["Execution Contract<br/>GREEN / YELLOW / RED"]
+    B --> C["Executor Plan<br/>inspect repo first"]
+    C --> D["Bounded Execution<br/>scout / ship"]
+    D --> E["Checkpoint C1–C5<br/>non-waiver rule"]
+    E --> F["Evidence Verification<br/>Trust Stack corrections"]
+    F --> G["Independent Review<br/>read-only, sequential"]
+    G --> H["Publication Gate<br/>secrets · history · licenses"]
+    H --> I["Human Acceptance"]
+    E -. "C1 = NO / PARTLY: blocked, fix or re-scope" .-> D
+```
+
 ---
 
 ## Declarative Host Integration (`home.nix`) & Private Separation
@@ -112,4 +135,15 @@ nix build --no-link .#homeConfigurations.default.activationPackage
 
 # 6. Activate Home Manager on the host using current $USER and $HOME
 home-manager switch --impure --flake ~/Projects/github/npcmaul/dotfiles#default
+```
+
+**The same sequence as a flow:**
+
+```mermaid
+flowchart LR
+    S1["1 — Inspect<br/>git status --short"] --> S2["2 — Hygiene<br/>git diff --check"]
+    S2 --> S3["3 — Secret scan<br/>gitleaks detect"]
+    S3 --> S4["4 — Validate<br/>validate_workflow.py + hygiene audit"]
+    S4 --> S5["5 — Pure build<br/>nix build --no-link"]
+    S5 --> S6["6 — Activate<br/>home-manager switch --impure"]
 ```
