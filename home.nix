@@ -31,6 +31,11 @@
     ".config/opencode/AGENTS.md".source = ./home/AGENTS.md;
     ".pi/agent/AGENTS.md".source = ./home/AGENTS.md;
 
+    # Cross-harness workflow skills (~/.agents/skills/<name>)
+    ".agents/skills/intent-and-contract".source = ./skills/intent-and-contract;
+    ".agents/skills/evidence-verification".source = ./skills/evidence-verification;
+    ".agents/skills/independent-review".source = ./skills/independent-review;
+    ".agents/skills/publication-gate".source = ./skills/publication-gate;
   };
 
   # Home Manager can also manage your environment variables through

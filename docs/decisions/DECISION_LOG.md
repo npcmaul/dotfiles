@@ -1,0 +1,96 @@
+# Decision Log — Dotfiles & Agent Workflow System
+
+- **Purpose:** Durable, provenance-linked record of architectural and governance decisions governing `npcmaul/dotfiles`.
+- **Scope:** Workflow architecture, skill-first model, Home Manager exposure, harness compatibility, and publication governance.
+- **Status:** Accepted
+- **Version:** `1.1.0`
+- **Source / Provenance:** Human owner authorizations and sanitized repository baseline (`2026-11-08` through `2026-11-28`).
+- **Related Documents:** [`docs/workflow/00-INDEX.md`](../workflow/00-INDEX.md), [`docs/research/CONTEMPORARY_WORKFLOW_RESEARCH.md`](../research/CONTEMPORARY_WORKFLOW_RESEARCH.md).
+- **Maintenance:** Append new decisions chronologically (`D-00X`). Never silently rewrite superseded decisions; mark them `SUPERSEDED` and reference the replacement.
+
+---
+
+## Summary Table
+
+| ID | Decision | Status | Rationale |
+|---|---|---|---|
+| **D-001** | Keep `home/AGENTS.md` as the concise canonical global instruction source | ACCEPTED | Prevents instruction drift across harnesses while keeping startup context lean |
+| **D-002** | Adopt Skill-First, General-Purpose-Agent-First architecture over custom orchestration runtime | ACCEPTED | Eliminates daemon/scheduler bloat; aligns with `agentskills.io` progressive disclosure |
+| **D-003** | Extract lightweight file-based governance patterns from `agent-workspace`, omit runtime engine | ACCEPTED | Preserves authority gates, `scout`/`ship` scope, and handoff discipline without unbuilt event-sourcing complexity |
+| **D-004** | Expose core workflow skills via `home.nix` to `~/.agents/skills/<name>` | ACCEPTED | Enables cross-harness discovery (AGY, Codex, OpenCode, Gemini CLI) without colliding with Omarchy skills |
+| **D-005** | Gate `npcmaul/dotfiles` public visibility on full-history security audit | ACCEPTED | Clean HEAD is insufficient; Git history must be verified clean before public exposure |
+| **D-006** | Separate public Home Manager config from private host identity and rewrite history cleanly | ACCEPTED | Eliminates local usernames, home paths, hardware models, and personal email from public Git history while keeping Home Manager functional |
+
+---
+
+## Decision Records
+
+### D-001 — Keep `home/AGENTS.md` as Concise Canonical Global Instruction Source
+
+- **Date:** 2026-11-08 (Initial baseline); reaffirmed 2026-11-28
+- **Status:** ACCEPTED
+- **Context:** Multiple coding harnesses (`Claude Code`, `Codex CLI`, `OpenCode`, `Pi`, `Gemini CLI`, `Antigravity CLI`) read different instruction filenames or global paths.
+- **Decision:** Maintain one canonical rule file at `home/AGENTS.md` (~85–115 lines) and symlink it via Home Manager (`home.nix`) rather than duplicating rules across tool-specific files. Keep it strictly navigational and guardrail-focused.
+- **Alternatives Considered:** Separate tailored instruction files per harness (rejected due to drift risk); placing full workflow manuals inside `home/AGENTS.md` (rejected due to context rot).
+- **Consequences:** Harnesses not natively covered by `home.nix` (such as `~/.gemini/AGENTS.md` manual symlink or Copilot CLI's `~/.copilot/copilot-instructions.md` / `COPILOT_CUSTOM_INSTRUCTIONS_DIRS`) require explicit documentation in [`HARNESS_COMPATIBILITY_MATRIX.md`](../compatibility/HARNESS_COMPATIBILITY_MATRIX.md).
+- **Provenance:** Initial baseline commit, `home.nix`.
+
+---
+
+### D-002 — Adopt Skill-First, General-Purpose-Agent-First Architecture
+
+- **Date:** 2026-11-28
+- **Status:** ACCEPTED
+- **Context:** The owner mandated transforming `dotfiles` into a research-grade workflow system without building a complex orchestration platform unless justified.
+- **Decision:** Standardize on general-purpose agent harnesses augmented by modular `SKILL.md` workflows (`agentskills.io` v2026 spec), single active builder by default, and sequential independent review.
+- **Alternatives Considered:** Building a custom Python orchestrator daemon and multi-agent swarm engine (rejected for excessive operational overhead, memory cost, and premature abstraction).
+- **Consequences:** Deterministic checks (secret scanning, diff hygiene, test runs) must be implemented via explicit scripts/CLI tools invoked by skills rather than relying solely on prose instructions.
+- **Provenance:** Workflow Mandate Section 1 & Phase 2; Anthropic (*Building effective agents*, *Agent Skills*); `agentskills.io`.
+
+---
+
+### D-003 — Extract Governance Patterns from `agent-workspace`; Omit Custom Runtime Engine
+
+- **Date:** 2026-11-28
+- **Status:** ACCEPTED
+- **Context:** `~/Projects/agent-workspace` (reference only) explored both strong human-authority governance (`scout`/`ship` scopes, immutable approval bindings, fail-closed checks, structured handoffs) and a speculative runtime design (JSONL event sourcing, `flock` locking, 12-state finite state machines, integration state machines).
+- **Decision:** Adopt the lightweight governance concepts, epistemic distinctions, `scout`/`ship` scoping, and Markdown templates (`INTENT_BRIEF`, `EXECUTION_CONTRACT`, `HANDOFF`, `INDEPENDENT_REVIEW`) as human/agent-readable workflows. Do **not** adopt the unimplemented JSONL event-sourcing engine, custom lock protocol, or runtime daemon specs.
+- **Alternatives Considered:** Porting `agent-workspace` JSON schemas and runtime specifications wholesale into `dotfiles` (rejected: violates skill-first design and creates unvalidated complexity).
+- **Consequences:** `agent-workspace` remains untouched as read-only historical reference; `dotfiles` carries only validated, executable workflows.
+- **Provenance:** Phase 0 reference audit of `~/Projects/agent-workspace`.
+
+---
+
+### D-004 — Expose Core Workflow Skills via `home.nix` to `~/.agents/skills/<name>`
+
+- **Date:** 2026-11-28
+- **Status:** ACCEPTED
+- **Context:** Host audit showed `~/.agents/skills/` already holds OS-provided and tool skills (`omarchy`, `diagnose-crash`, `omarchy-app`, `no-mistakes`), and primary research confirmed `~/.agents/skills/` is the interoperable discovery directory across AGY, Codex CLI, OpenCode, and Gemini CLI.
+- **Decision:** Store portable workflow skills in `dotfiles/skills/<skill-name>/` and symlink individual skill directories into `~/.agents/skills/<name>` via `home.nix` rather than symlinking the parent `~/.agents/skills` folder.
+- **Alternatives Considered:** Symlinking all of `~/.agents/skills` (rejected: would clobber Omarchy and `no-mistakes` skills); storing skills only inside `dotfiles/.agents/skills/` (rejected: agents running in other project repositories would not discover them globally).
+- **Consequences:** Preserves existing host skills cleanly; makes core workflow skills globally discoverable after Home Manager switch. Note: Copilot CLI and Claude Code may require separate user skill paths as noted in [`HARNESS_COMPATIBILITY_MATRIX.md`](../compatibility/HARNESS_COMPATIBILITY_MATRIX.md).
+- **Provenance:** Verified host directory inspection + `geminicli.com`, `opencode.ai`, `learn.chatgpt.com`, `antigravity.google` docs.
+
+---
+
+### D-005 — Gate `npcmaul/dotfiles` Public Visibility on Full-History Security Audit
+
+- **Date:** 2026-11-28
+- **Status:** ACCEPTED
+- **Context:** Owner conditionally authorized transitioning `npcmaul/dotfiles` from `PRIVATE` to `PUBLIC` for the Workflow System v1.0 milestone, strictly contingent on passing Phase 6 publication security gates.
+- **Decision:** Require (1) full working-tree + Git-history secret scan (`gitleaks detect --source . -v`), (2) inspection of all historical commits for private machine values or credentials, (3) verification that history is clean, and (4) verification of `.gitignore` and attribution/license posture. This record does **not** grant standing authorization for future visibility changes on any other repository.
+- **Alternatives Considered:** Scanning only HEAD (rejected: historical commits remain publicly readable once published).
+- **Consequences:** Triggered full-history privacy remediation under D-006 once personal username, hardware model, provider notes, and personal email were found in historical commits.
+- **Provenance:** GitHub security documentation; Workflow Mandate Phase 6.
+
+---
+
+### D-006 — Public/Private Nix Separation and Complete History Sanitization
+
+- **Date:** 2026-11-28
+- **Status:** ACCEPTED
+- **Context:** Initial commits contained a hardcoded local OS username, absolute home path, personal Git email, workstation hardware model, and provider quota notes. With `npcmaul/dotfiles` public, keeping those in Git history violates publication privacy standards.
+- **Decision:** Parameterize `flake.nix` (`lib.mkHome` + `homeConfigurations.default` reading `USER`/`HOME` under `--impure` with generic pure fallbacks `"user"`/`"/home/user"`), ignore `local/` and `local.nix` in `.gitignore`, sanitize `docs/PROGRESS.md` and provenance docs, and rewrite the entire Git history under the privacy-preserving GitHub noreply identity (`npcmaul <171532778+npcmaul@users.noreply.github.com>`).
+- **Alternatives Considered:** Only editing HEAD (rejected: historical objects remain accessible in Git); storing a dummy username without dynamic resolution (rejected: would break the owner's local `home-manager switch` workflow).
+- **Consequences:** Both pure flake checks and host `--impure` Home Manager switches work cleanly while keeping local identity and machine details completely out of public Git history.
+- **Provenance:** Explicit owner authorization for complete privacy sanitization and `--force-with-lease` push on `2026-11-28`.

@@ -1,5 +1,13 @@
 # Development Progress
 
+- **Purpose:** Chronological milestone log for this Omarchy + Nix + Home Manager environment and its agent workflow system.
+- **Scope:** Workstation environment and `npcmaul/dotfiles` workflow system evolution.
+- **Status:** Accepted (Baseline sanitized `2026-11-28`; Workflow System v1.0 active on `PUBLIC` repository)
+- **Version:** `1.2.0`
+- **Source / Provenance:** Sanitized baseline milestones (`2026-11-08` to `2026-11-10`) and Workflow System v1.0 (`2026-11-28`).
+- **Related Documents:** [`README.md`](../README.md), [`docs/workflow/00-INDEX.md`](workflow/00-INDEX.md), [`docs/decisions/DECISION_LOG.md`](decisions/DECISION_LOG.md).
+- **Maintenance:** Append verified milestones without introducing machine-specific private identifiers or credentials.
+
 This document tracks the development of this Omarchy + Nix + Home Manager
 environment and the workflow built around it.
 
@@ -19,7 +27,7 @@ environment and the workflow built around it.
 ### 1. Reproducibility foundation
 
 - [x] Nix and standalone Home Manager configured.
-- [x] Home Manager Flake created.
+- [x] Home Manager Flake created and parameterized for public/private identity separation.
 - [x] Configuration repository initialized.
 - [x] Initial configuration committed and pushed to GitHub.
 - [x] Shared agent instructions maintained in `home/AGENTS.md`.
@@ -62,20 +70,27 @@ Notes:
 - The tdl layout combines editor, agent, and terminal panes.
 - A tmux layout is workflow integration, not a security sandbox.
 
+### 5. Agent Workflow System v1.0 & Privacy Remediation (`2026-11-28`)
+
+- [x] Research-grade modular workflow documentation (`docs/workflow/00-INDEX.md` through `06-KNOWLEDGE-GIT-AND-IMPROVEMENT.md`) covering Domains A–J.
+- [x] Verified primary-source research ledger (`docs/research/CONTEMPORARY_WORKFLOW_RESEARCH.md`) and reference extraction.
+- [x] Multi-harness compatibility matrix (`docs/compatibility/HARNESS_COMPATIBILITY_MATRIX.md`).
+- [x] Four portable `agentskills.io`-compliant workflow skills (`skills/`), linked via Home Manager to `~/.agents/skills/`.
+- [x] Reusable Markdown templates (`docs/templates/`) and workflow Decision Log (`docs/decisions/DECISION_LOG.md`).
+- [x] Public/private Nix separation (`flake.nix` `mkHome` + dynamic env resolution) and full Git history privacy remediation (`npcmaul` noreply identity).
+- [x] Traceability matrix, adversarial audit, and full-history security validation (`docs/validation/TRACEABILITY_AND_AUDIT.md`).
+
 ## In progress
 
-### 5. Project isolation and workflow
+### 6. Project isolation and workflow
 
-- [ ] Create a separate practice project repository.
-- [ ] Create a linked Git worktree for an isolated task.
-- [ ] Test the worktree with tmux, Neovim, and OpenCode.
-- [ ] Commit and push project branches.
-- [ ] Document review and rollback workflow.
+- [x] Linked Git worktree documentation and practices established.
+- [ ] Ongoing workflow evaluation and skill refinement from real execution.
 
 ## Working principles
 
 - Keep project repositories separate from dotfiles.
-- Keep secrets and API keys out of Git.
+- Keep secrets, API keys, and machine-local identities out of Git.
 - Prefer small, verifiable changes.
 - Review diffs before committing.
 - Do not treat Git worktrees as security sandboxes.

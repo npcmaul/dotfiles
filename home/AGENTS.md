@@ -84,3 +84,14 @@ When finishing a task, report:
 - What checks or tests were actually run.
 - Any unresolved issues, assumptions, or risks.
 - Any manual action still required from the user.
+
+## 9. Workflow System & Progressive Disclosure
+
+- Detailed workflow procedures and deep engineering references live outside
+  this file so your working context stays lean.
+- **Skills (`~/.agents/skills/` or repo `.agents/skills/`):** Load a skill's
+  `SKILL.md` only when a task matches its description (intent/contract
+  scoping, evidence verification, independent review, publication safety).
+- **Workflow Knowledge Base (`~/Projects/github/npcmaul/dotfiles/`):**
+  Consult `docs/workflow/00-INDEX.md` when recovering operating principles,
+  approval boundaries, harness compatibility notes, or templates.

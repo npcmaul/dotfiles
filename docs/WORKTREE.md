@@ -1,5 +1,13 @@
 # Project Sandbox with Git Worktree
 
+- **Purpose:** Practical guide for isolating parallel branches using linked Git worktrees while clarifying OS security boundaries.
+- **Scope:** All project repositories under `~/Projects/github/npcmaul/` (never store project worktrees inside `dotfiles`).
+- **Status:** Accepted
+- **Version:** `1.0.0`
+- **Source / Provenance:** Baseline milestone documentation (`2026-11-10`), preserved with metadata header and explicit commit/push approval notes.
+- **Related Documents:** [`docs/workflow/06-KNOWLEDGE-GIT-AND-IMPROVEMENT.md`](workflow/06-KNOWLEDGE-GIT-AND-IMPROVEMENT.md), [`docs/workflow/04-AUTHORITY-AND-SECURITY.md`](workflow/04-AUTHORITY-AND-SECURITY.md).
+- **Maintenance:** Update if worktree directory conventions or removal safeguards change.
+
 ## Purpose
 
 A Git worktree provides a separate working directory and branch while
@@ -52,11 +60,11 @@ This creates:
 
     cd ../workflow-lab-sandbox
 
-Make changes, inspect them, and commit them on the experiment/sandbox branch.
+Make changes, inspect them, and verify them. When explicitly authorized by the project owner, commit them on the `experiment/sandbox` branch (never commit or push autonomously without explicit approval; see [`04-AUTHORITY-AND-SECURITY.md`](workflow/04-AUTHORITY-AND-SECURITY.md)).
 
 ## Push the branch
 
-After configuring a GitHub remote:
+After configuring a GitHub remote and obtaining explicit push approval:
 
     git push -u origin experiment/sandbox
 
