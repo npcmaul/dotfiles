@@ -443,6 +443,8 @@ def evaluate_payload(payload: dict[str, Any], harness_override: str | None = Non
             if reason:
                 return harness, reason
     elif low_tool in read_tools:
+        if low_tool != "list_dir" and not paths:
+            return harness, f"{tool_name} payload has no path to validate; blocked fail-closed."
         for path in paths:
             reason = is_sensitive_path(path)
             if reason:
