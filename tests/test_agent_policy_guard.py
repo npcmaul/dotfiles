@@ -119,13 +119,20 @@ class PolicyGuardEvalTests(unittest.TestCase):
             {"toolName": "bash", "toolArgs": ["not", "an", "object"]},
             {"tool_name": "Bash", "tool_input": "git status"},
             {"tool_name": "Bash", "tool_input": {}},
+            {"toolCall": {"name": "read_file", "args": {}}},
         )
+        expected_decisions = {
+            "agy": ("decision", "deny", 0),
+            "copilot": ("permissionDecision", "deny", 0),
+            "codex": ("decision", "block", 2),
+        }
         for payload in cases:
             harness, reason = guard.evaluate_payload(payload)
             self.assertIsNotNone(reason, f"Expected fail-closed rejection for {payload!r}")
             out, code = guard.format_output(harness, reason)
-            self.assertTrue(out)
-            self.assertGreaterEqual(code, 0)
+            key, expected, expected_code = expected_decisions[harness]
+            self.assertEqual(code, expected_code, f"Wrong exit code for {payload!r}")
+            self.assertEqual(json.loads(out)[key], expected, f"Wrong deny response for {payload!r}")
 
     def test_unknown_tool_with_valid_envelope_remains_forward_compatible(self) -> None:
         # Valid MCP tool envelopes may carry read-only tool names unknown to this guard.
@@ -133,7 +140,7 @@ class PolicyGuardEvalTests(unittest.TestCase):
         self.assertIsNone(reason)
 
     def test_cli_fail_closed_on_malformed_empty_and_non_object_json(self) -> None:
-        for bad_input in ("{bad json", "", "   ", "[1, 2, 3]", '"just a string"'):
+        for bad_input in ("{bad json", "", "   ", "[1, 2, 3]", '"just a string"', "{}"):
             proc = subprocess.run(
                 [sys.executable, str(REPO_ROOT / "home" / "guards" / "agent_policy_guard.py"), "--harness", "agy"],
                 input=bad_input,
