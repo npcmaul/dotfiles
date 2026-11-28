@@ -46,6 +46,8 @@ class PolicyGuardEvalTests(unittest.TestCase):
             "sudo -- pacman -Rdd foo",
             "env -u SAFE_VAR git push --force origin master",
             "env -S 'git push --force origin master'",
+            "env -S",
+            "env -S 'unterminated",
             "timeout -k 5 10 git push --mirror origin",
             "bash -lc 'git push --force origin master'",
             "sh -c 'pacman -Sy package'",
