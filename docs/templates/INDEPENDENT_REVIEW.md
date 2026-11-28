@@ -10,20 +10,26 @@
 - Changes strictly within authorized `write_paths`: `YES` | `NO`
 
 ## 2. Findings by Severity
+*(Cite exact `file:line`, contract reference, and concrete triggering input. Retain uncertain security/policy risks as `UNRESOLVED`.)*
 
-### Critical / High
+### Red / Critical-Security / High
 -
 
 ### Medium / Low
 -
 
-## 3. Acceptance Criteria & Evidence Verification
+### Unresolved Security or Policy Questions *(Conservative Safeguard)*
+-
+
+## 3. Dropped Candidate Findings *(Counter-Evidence Required)*
+| Candidate Claim | Reason Dropped & Concrete Counter-Evidence |
+|---|---|
+| | |
+
+## 4. Acceptance Criteria & Evidence Verification
 | Criterion | Evidence Checked | Assessment |
 |---|---|---|
 | | | |
-
-## 4. Contradictions / Disagreements with Builder (If Any)
--
 
 ## 5. Recommendation
 Choose exactly one: `ACCEPT` | `ACCEPTED_WITH_KNOWN_GAPS` | `CHANGES_REQUESTED` | `REJECT`

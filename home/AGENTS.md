@@ -8,7 +8,9 @@ a more specific project instruction overrides them.
 - Be direct, clear, and technically precise.
 - Explain unfamiliar concepts and important trade-offs.
 - State assumptions when they affect the result.
-- Ask one focused question when essential information is missing.
+- Ask zero questions when a clear `GREEN` task's scope and test are obvious;
+  otherwise use a light grill (up to 5 focused questions) and state any
+  remaining assumptions.
 - Do not claim a task succeeded unless it was verified.
 
 ## 2. Understand Before Changing
@@ -89,9 +91,15 @@ When finishing a task, report:
 
 - Detailed workflow procedures and deep engineering references live outside
   this file so your working context stays lean.
+- **Risk-Based Autonomy:** Execute reversible, clear `GREEN` tasks autonomously;
+  align contract/plan before `YELLOW` changes; stop for explicit authorization
+  before `RED` (secrets, destructive ops, public release, host/system changes).
+- **Separate Intent, Contract & Plan:** Keep user intent (`G1–G5` light grill)
+  and bounded contracts distinct from the executor's post-inspection code plan.
 - **Skills (`~/.agents/skills/` or repo `.agents/skills/`):** Load a skill's
-  `SKILL.md` only when a task matches its description (intent/contract
-  scoping, evidence verification, independent review, publication safety).
+  `SKILL.md` only when relevant (`intent-and-contract`, `repo-plan-and-execute`,
+  `checkpoint-and-handoff`, `evidence-verification`, `independent-review`,
+  `publication-gate`).
 - **Workflow Knowledge Base (`~/Projects/github/npcmaul/dotfiles/`):**
-  Consult `docs/workflow/00-INDEX.md` when recovering operating principles,
-  approval boundaries, harness compatibility notes, or templates.
+  Consult `docs/workflow/00-INDEX.md` for Trust Stack, Option B checkpoint
+  (`C1–C5`), compatibility limits, and templates.

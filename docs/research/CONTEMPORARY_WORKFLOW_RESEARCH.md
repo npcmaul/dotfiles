@@ -53,3 +53,19 @@ During Phase 0, `~/Projects/agent-workspace` was inspected strictly read-only to
 | Worktree != OS Security Sandbox; Private Repo != Secret Store | Security Invariant | **Yes** (`04-AUTHORITY-AND-SECURITY.md`, `WORKTREE.md`) | Critical operational safety clarification |
 | Handoff, Checkpoint, Review, Synthesis templates | Markdown Templates | **Yes (Simplified)** (`docs/templates/`) | Reduced UUID/runtime ceremony while keeping crisp provenance fields |
 | JSONL event-sourcing engine, `flock` lock protocol, 12-state finite state machines, integration state machine schemas | Unimplemented `Design Only` Proposal | **No (Intentionally Omitted)** | Violates Skill-First architecture; introduces high maintenance complexity without demonstrated runtime need (Decision D-003) |
+
+---
+
+## 4. Critical Evaluation of Prompt-Engineering & Intent-Lab Research (v1–v4 Findings)
+
+Design research evaluating prompt-generation vs. execution workflows (`2026-11-28`) informed this system's v1.1 integration. **Status caveat:** the evaluated prompt-validation candidate (`v4`) received a **`REVISE`** verdict (not `PASS`), with 7 open P0 and 13 open P1 findings, while 8 prompt-text gates passed; live benchmark CUJ execution and human calibration remained blocked.
+
+| Evaluated Pattern / Finding | Epistemic Status | Integration Decision in `dotfiles` | Rationale |
+|---|---|---|---|
+| Separate Intent Brief $\rightarrow$ Execution Contract $\rightarrow$ Executor-owned Execution Plan (post-inspection) | **Supported Principle** | **Adopted** (`02-INTENT-AND-PLANNING.md`, `EXECUTOR_PLAN.md`) | Prevents planners from inventing stale file paths before codebase inspection |
+| Option B Grill-Light (`G1–G5`) + Checkpoint (`C1–C5`) | **User-Confirmed Decision** | **Adopted with Safeguards** (`K4-01`, `K4-02`, `K4-25`) | Keeps tasks focused; forbids waiving failed mandatory checks or skipping `G3`/`G4` |
+| 5-Layer Trust Stack & "Correction Up The Stack" | **Supported Principle** | **Adopted** (`01-FOUNDATIONS.md`, `05-ENGINEERING-AND-SKILLS.md`) | Stronger than repeating emphatic prose in `AGENTS.md` |
+| Verified vs. Unverified Claim Lineage on Handoffs | **Adapted Principle** | **Adopted (Simplified)** (`HANDOFF.md`) | Prevents re-consuming budget without importing custom JSON runtime schemas |
+| Precision-first adversarial review with counter-evidence drops | **Supported Principle** | **Adopted with Security Conservatism** (`03-EXECUTION`, `independent-review`) | Cuts review noise while keeping uncertain security/policy risks `UNRESOLVED` |
+| Breunig context failure modes & ~200k reset heuristic | **Principle Supported; Threshold Provisional** | **Adapted as Guidance Only** | Treated as calibration note (`PROPOSED-TO-CALIBRATE`), never a hard gate |
+| Custom DSPy/GEPA compiler, EvalBench, Go/Goose reviewer binary, DataChain Studio, Generative UI boards | **Unvalidated / Out-of-Scope / Blocked** | **Excluded** (Decision D-007) | Violates zero-new-tool/skill-first constraints |

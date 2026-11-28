@@ -29,15 +29,16 @@ Never guess-and-patch blindly on failing tests or runtime errors:
 ### 3. Verification Before Completion (The Evidence Rule)
 > **Rule:** Never claim tests, builds, linters, or security scans passed unless you ran them *after your final edit* and directly observed their full output and exit code.
 
-- Distinguish clearly:
+- **Distinguish Results Honestly:**
   - **PASS:** Executed after final edit, zero failures, zero relaxed assertions.
-  - **FAIL:** Executed and failed; report exact errors.
+  - **FAIL:** Executed and failed; fix root cause or report blocker honestly.
   - **INCONCLUSIVE / BLOCKED:** Tool unavailable or network/sandbox gated (e.g. `osv-scanner` failing DNS in offline sandbox). Never convert a blocked check into a `PASS`.
+- **Trust Stack Honesty (`K4-23`):** Deterministic checks (`scripts/validate_workflow.py`, `pytest`, `gitleaks`, `nix build`) certify only what they directly execute (e.g., prompt/document structure or unit behavior)—never claim prose checklists enforce runtime security or semantic validity.
 
 ### 4. Independent Review & Regression Prevention
-- Have a second agent (or separate clean session) perform a read-only adversarial review against specifications rather than rubber-stamping "looks good."
-- Run `git diff --check` before finishing to catch trailing whitespace and conflict markers.
-- Keep `gitleaks` (secret scanning) and dependency checks (`osv-scanner` where network permits) in the verification workflow.
+- Have a separate read-only agent or clean session perform sequential adversarial review against contracts using concrete evidence (`file:line` + counter-evidence before drops, keeping uncertain security/policy issues `UNRESOLVED`).
+- Run `git diff --check`, `python3 scripts/validate_workflow.py` (inside `dotfiles`), and `gitleaks` before finishing.
+- **Fix Corrections Up the Stack:** When a recurring defect appears, move the guard up the Trust Stack (code boundary or deterministic validator test before adding prose to `AGENTS.md`).
 
 ---
 

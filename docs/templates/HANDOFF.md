@@ -2,6 +2,7 @@
 
 - **Task ID:**
 - **Task Class:** `scout` | `ship`
+- **Risk Tier:** `GREEN` | `YELLOW` | `RED`
 - **Timestamp:**
 - **Agent / Harness:**
 - **Reported Status:** `COMPLETED` | `BLOCKED` | `FAILED` *(Note: COMPLETED is not ACCEPTED)*
@@ -17,8 +18,10 @@
 |---|---|---|---|
 | | | | |
 
-## 3. Acceptance Criteria Mapping
-| Criterion | Result | Evidence |
+## 3. Verified vs. Unverified Claim Lineage
+*(Next session assumes zero shared memory. Reuse `VERIFIED` claims only if source file/commit is unchanged; re-check any `UNVERIFIED` or stale claim.)*
+
+| Claim / Fact | Status (`VERIFIED`/`UNVERIFIED`/`MISSING`) | Source Path / Hash / URL |
 |---|---|---|
 | | | |
 

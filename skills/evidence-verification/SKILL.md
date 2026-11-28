@@ -1,39 +1,39 @@
 ---
 name: evidence-verification
-description: Enforce verification-before-completion and evidence-grounded reporting after every code, config, or documentation change. Use before claiming any task passes, is fixed, validated, or complete. Do not skip checks or upgrade blocked/inconclusive runs to PASS.
+description: Enforce verification-before-completion, 5-layer Trust Stack upward corrections, and evidence-grounded reporting after every change. Use before claiming any task passes, is fixed, validated, or complete. Do not skip checks, fake PASS on blocked runs, or claim prose enforces runtime controls.
 compatibility: Requires CLI shell access to run project tests, linters, or diff checks.
 metadata:
   author: npcmaul
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
-# Evidence-Based Verification Before Completion
+# Evidence-Based Verification and Trust Stack Discipline
 
 Never claim success, fixed bugs, or passing checks without fresh, directly observed command output executed *after the final edit*.
 
 ## Gate Procedure
 
-1. **Identify Verification Commands**
-   - List every command required by the Execution Contract or repository `AGENTS.md` (e.g., `pytest`, `git diff --check`, `gitleaks`, `nix flake check`, link/schema validators).
+1. **Identify Mandatory Verification Commands**
+   - List every check required by the Execution Contract, `G3` done test, or repo `AGENTS.md` (e.g., `pytest`, `python3 scripts/validate_workflow.py`, `git diff --check`, `gitleaks`, `nix build --no-link`).
 
 2. **Execute Fresh After Final Edit**
-   - Re-run affected checks *after* the last modification. Prior green runs before an edit are invalid as final proof.
-   - Read complete output and verify the exit code (`0` vs non-zero).
+   - Re-run affected checks *after* the last modification. Earlier green runs before an edit are stale.
+   - Read complete output and exit codes (`0` vs non-zero).
 
-3. **Classify Each Result Honestly**
-   - **`PASS`:** Ran after final edit, exit code `0`, zero skipped/relaxed core assertions.
-   - **`FAIL`:** Executed and failed; fix root cause or report blocker honestly.
-   - **`INCONCLUSIVE` / `BLOCKED`:** Tool unavailable or gated by offline sandbox/network (e.g., `osv-scanner` DNS failure). **Never** report an `INCONCLUSIVE` check as `PASS`.
+3. **Classify Outcomes Honestly (`K4-23` Honesty Rule)**
+   - **`PASS`:** Ran after final edit, exit code `0`, zero relaxed assertions. State exact scope (e.g., structural/prompt check vs. live runtime execution).
+   - **`FAIL`:** Executed and failed; fix root cause or report blocker.
+   - **`INCONCLUSIVE` / `BLOCKED`:** Tool missing or sandbox/network gated. **Never** upgrade an `INCONCLUSIVE` check to `PASS`.
 
-4. **Check Git & Working-Tree Hygiene**
-   - Run `git status` and `git diff --check` to ensure zero trailing whitespace errors, conflict markers, leaked credentials, or stray untracked build artifacts.
+4. **Check Git Hygiene & Push Corrections Up the Trust Stack**
+   - Verify `git status` and `git diff --check`.
+   - For recurring defects, recommend moving the safeguard **up the Trust Stack** (architecture/code -> deterministic validator/test -> contract -> skill/prose).
 
 5. **Deliver Evidence-Bounded Report**
-   - Report only file paths, symbols, behaviors, and numbers directly observed in tool output.
-   - State exact scope of any mocked/offline tests rather than claiming live production verification.
-   - Separate `COMPLETED` (worker finished) from `VALIDATED` (all checks pass) and `ACCEPTED` (owner approved).
+   - Distinguish **implemented & verified**, **implemented but unverified**, **documented proposal**, **deferred**, and **blocked**.
+   - Separate `COMPLETED` (worker finished) from `VALIDATED` (checks pass) and `ACCEPTED` (human approved).
 
 ## Reference
 
-- Full engineering verification standard: `~/Projects/github/npcmaul/dotfiles/docs/workflow/05-ENGINEERING-AND-SKILLS.md`
+- Trust Stack & Verification Policy: `~/Projects/github/npcmaul/dotfiles/docs/workflow/05-ENGINEERING-AND-SKILLS.md`
 - Handoff template: `~/Projects/github/npcmaul/dotfiles/docs/templates/HANDOFF.md`

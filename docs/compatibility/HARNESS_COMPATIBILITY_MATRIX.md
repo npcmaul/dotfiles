@@ -39,4 +39,6 @@
 4. **Codex Context Budget for Skills:**
    - Codex budgets ~2% of context window (~8,000 chars fallback) for the initial skill list (name, description, path). Keep global skill counts focused and descriptions concise so discovery lists are never truncated unexpectedly.
 5. **Omarchy & Tool Skills in `~/.agents/skills/`:**
-   - `~/.agents/skills/` currently contains `diagnose-crash`, `omarchy`, `omarchy-app` (symlinks to `/usr/share/omarchy/default/agents/skills/`), and `no-mistakes`. Therefore, `home.nix` links **individual** skill subdirectories (`".agents/skills/<name>"`) rather than owning the `~/.agents/skills` parent directory.
+   - `~/.agents/skills/` currently holds OS-managed and external skills (`diagnose-crash`, `omarchy`, `omarchy-app`, `no-mistakes`). Therefore, `home.nix` links **individual** skill subdirectories (`".agents/skills/<name>"`) for the 6 canonical workflow skills (`intent-and-contract`, `repo-plan-and-execute`, `checkpoint-and-handoff`, `evidence-verification`, `independent-review`, `publication-gate`) rather than owning the `~/.agents/skills` parent directory.
+6. **Claude Code & Copilot CLI Skill Exposure:**
+   - `home.nix` currently links the 6 workflow skills under `~/.agents/skills/<name>` (discovered natively by AGY, Codex CLI, OpenCode, and Gemini CLI). Copilot CLI (`~/.copilot/skills/`) and Claude Code (`~/.claude/skills/`) do not automatically inherit `~/.agents/skills/` without explicit symlinks or per-project `.agents/skills/` discovery.

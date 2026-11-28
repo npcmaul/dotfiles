@@ -57,19 +57,22 @@ Rather than building custom orchestration daemons, background schedulers, or bri
 | **Compatibility Matrix** | [`docs/compatibility/HARNESS_COMPATIBILITY_MATRIX.md`](docs/compatibility/HARNESS_COMPATIBILITY_MATRIX.md) | Verified discovery paths and gaps across 7 harnesses |
 | **Decision Log** | [`docs/decisions/DECISION_LOG.md`](docs/decisions/DECISION_LOG.md) | Architectural Decision Records (ADRs) for this system |
 | **Validation & Audit** | [`docs/validation/TRACEABILITY_AND_AUDIT.md`](docs/validation/TRACEABILITY_AND_AUDIT.md) | Requirements matrix and adversarial review results |
-| **Templates** | [`docs/templates/`](docs/templates/) | Intent Brief, Execution Contract, Handoff, Review, ADR templates |
-| **Workflow Skills** | [`skills/`](skills/) | Portable `SKILL.md` operational workflows |
+| **Templates** | [`docs/templates/`](docs/templates/) | Intent Brief, Execution Contract, Executor Plan, Checkpoint, Handoff, Review, ADR templates |
+| **Workflow Skills** | [`skills/`](skills/) | 6 canonical portable `SKILL.md` operational workflows |
+| **Workflow Validator** | [`scripts/validate_workflow.py`](scripts/validate_workflow.py) | Stdlib structural, link, `SKILL.md`, and consistency checker |
 
 ---
 
-## Core Skills Inventory
+## Core Skills Inventory (6 Canonical Skills)
 
 | Skill | Purpose | Location |
 |---|---|---|
-| `intent-and-contract` | Elicit intent, separate facts/assumptions, detect contradictions, draft execution contracts | [`skills/intent-and-contract/SKILL.md`](skills/intent-and-contract/SKILL.md) |
-| `evidence-verification` | Enforce verification-before-completion and evidence-bounded reporting | [`skills/evidence-verification/SKILL.md`](skills/evidence-verification/SKILL.md) |
-| `independent-review` | Execute sequential read-only adversarial review against contracts | [`skills/independent-review/SKILL.md`](skills/independent-review/SKILL.md) |
-| `publication-gate` | Audit Git working tree, full commit history, secrets, and licenses before public exposure | [`skills/publication-gate/SKILL.md`](skills/publication-gate/SKILL.md) |
+| `intent-and-contract` | Elicit intent (`G1–G5`), separate facts/assumptions, detect contradictions, classify `GREEN`/`YELLOW`/`RED`, bind contracts | [`skills/intent-and-contract/SKILL.md`](skills/intent-and-contract/SKILL.md) |
+| `repo-plan-and-execute` | Inspect real codebase, author executor-owned execution plan, execute bounded `ship` work | [`skills/repo-plan-and-execute/SKILL.md`](skills/repo-plan-and-execute/SKILL.md) |
+| `checkpoint-and-handoff` | Run Option B checkpoints (`C1–C5`, non-waiver rule) and write claim-lineage handoffs | [`skills/checkpoint-and-handoff/SKILL.md`](skills/checkpoint-and-handoff/SKILL.md) |
+| `evidence-verification` | Enforce Trust Stack upward corrections, verification-before-completion, and honest reporting | [`skills/evidence-verification/SKILL.md`](skills/evidence-verification/SKILL.md) |
+| `independent-review` | Execute sequential read-only precision-first review with security-conservative safeguards | [`skills/independent-review/SKILL.md`](skills/independent-review/SKILL.md) |
+| `publication-gate` | Audit Git diffs, full commit history, secrets, and licenses before commits, pushes, or public exposure | [`skills/publication-gate/SKILL.md`](skills/publication-gate/SKILL.md) |
 
 ---
 
@@ -100,7 +103,8 @@ git diff --check
 # 3. Scan working tree and full Git history for secrets (if gitleaks is installed)
 gitleaks detect --source . -v
 
-# 4. Run the skill/publication hygiene check
+# 4. Run the structural workflow validator and hygiene/privacy check
+python3 scripts/validate_workflow.py
 bash skills/publication-gate/scripts/audit_repo_hygiene.sh
 
 # 5. Validate pure Nix flake build (without mutating live system)

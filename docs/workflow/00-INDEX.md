@@ -14,8 +14,8 @@
 
 Agents should **not** read every document eagerly. Load only what the current task requires:
 
-1. **Always Active (Startup):** [`home/AGENTS.md`](../../home/AGENTS.md) (global safety, Omarchy, Git, and verification guardrails) + Project-local `AGENTS.md`.
-2. **Task-Triggered (On Demand via Skill Discovery):** `~/.agents/skills/<skill>/SKILL.md` (procedural steps for intent/contracting, verification, review, and publication gating).
+1. **Always Active (Startup):** [`home/AGENTS.md`](../../home/AGENTS.md) (global safety, Omarchy, Git, risk routing, and verification guardrails) + Project-local `AGENTS.md`.
+2. **Task-Triggered (On Demand via Skill Discovery):** `~/.agents/skills/<skill>/SKILL.md` (procedural steps across the 6 canonical workflow skills: `intent-and-contract`, `repo-plan-and-execute`, `checkpoint-and-handoff`, `evidence-verification`, `independent-review`, `publication-gate`).
 3. **Reference Retrieval (When Needed):** Specific sections of `docs/workflow/` or `docs/compatibility/`.
 
 ---
@@ -43,7 +43,8 @@ Agents should **not** read every document eagerly. Load only what the current ta
 - **Harness Compatibility Matrix:** [`docs/compatibility/HARNESS_COMPATIBILITY_MATRIX.md`](../compatibility/HARNESS_COMPATIBILITY_MATRIX.md)
 - **Workflow Decision Log (ADRs):** [`docs/decisions/DECISION_LOG.md`](../decisions/DECISION_LOG.md)
 - **Traceability Matrix & Adversarial Audit:** [`docs/validation/TRACEABILITY_AND_AUDIT.md`](../validation/TRACEABILITY_AND_AUDIT.md)
-- **Reusable Artifact Templates:** [`docs/templates/`](../templates/)
+- **Deterministic Structural Validator:** [`scripts/validate_workflow.py`](../../scripts/validate_workflow.py)
+- **Reusable Artifact Templates:** [`docs/templates/`](../templates/) (`INTENT_BRIEF`, `EXECUTION_CONTRACT`, `EXECUTOR_PLAN`, `CHECKPOINT`, `HANDOFF`, `INDEPENDENT_REVIEW`, `DECISION_RECORD`)
 - **Historical Environment Log:** [`docs/PROGRESS.md`](../PROGRESS.md)
 - **Worktree Primer:** [`docs/WORKTREE.md`](../WORKTREE.md)
 

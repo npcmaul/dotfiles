@@ -53,9 +53,10 @@ Chat transcripts are ephemeral and truncate over long tasks. Anything future ses
 
 ## PART III — Continuous Improvement (Domain J)
 
-### 1. Learning From Execution, Not Speculative Complexity
+### 1. Learning From Execution, Not Speculative Complexity (Correction Up The Stack)
 Do **not** add new layers, schemas, daemons, or skills unless real execution reveals a recurring failure mode:
-- **Trigger to add a Skill or Rule:** An error or ambiguity occurred repeatedly across $\ge 2$ sessions, OR a high-risk boundary (like public repo history scanning) requires deterministic checklists.
+- **Upward Fix Rule:** When correcting a recurring agent mistake, place the fix at the strongest practical layer of the Trust Stack ([`01-FOUNDATIONS.md`](01-FOUNDATIONS.md#15-the-5-layer-trust-stack--correction-up-the-stack)): code boundary or deterministic validator (`scripts/validate_workflow.py` / unit tests) first, skill procedure second, concise `AGENTS.md` rule last.
+- **Trigger to add a Skill or Rule:** An error or ambiguity occurred repeatedly across $\ge 2$ sessions, OR a high-risk boundary requires deterministic checklists.
 - **Trigger to simplify/remove:** A document or skill duplicates another, never triggers, or causes agents to stall unnecessarily.
 
 ### 2. Measuring Workflow & Skill Effectiveness

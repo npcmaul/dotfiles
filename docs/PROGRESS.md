@@ -75,10 +75,17 @@ Notes:
 - [x] Research-grade modular workflow documentation (`docs/workflow/00-INDEX.md` through `06-KNOWLEDGE-GIT-AND-IMPROVEMENT.md`) covering Domains A–J.
 - [x] Verified primary-source research ledger (`docs/research/CONTEMPORARY_WORKFLOW_RESEARCH.md`) and reference extraction.
 - [x] Multi-harness compatibility matrix (`docs/compatibility/HARNESS_COMPATIBILITY_MATRIX.md`).
-- [x] Four portable `agentskills.io`-compliant workflow skills (`skills/`), linked via Home Manager to `~/.agents/skills/`.
+- [x] Portable `agentskills.io`-compliant workflow skills (`skills/`), linked via Home Manager to `~/.agents/skills/`.
 - [x] Reusable Markdown templates (`docs/templates/`) and workflow Decision Log (`docs/decisions/DECISION_LOG.md`).
 - [x] Public/private Nix separation (`flake.nix` `mkHome` + dynamic env resolution) and full Git history privacy remediation (`npcmaul` noreply identity).
 - [x] Traceability matrix, adversarial audit, and full-history security validation (`docs/validation/TRACEABILITY_AND_AUDIT.md`).
+
+### 6. Workflow System v1.1 Integration — Option B & Trust Stack (`2026-11-28`)
+
+- [x] Integrated Intent / Execution Contract / Executor Execution Plan separation (`EXECUTOR_PLAN.md`, `repo-plan-and-execute`).
+- [x] Integrated Option B Grill-Light (`G1–G5`) and Checkpoint (`C1–C5`) protocol with `K4-01`, `K4-02`, and `K4-25` safeguards (`CHECKPOINT.md`, `checkpoint-and-handoff`).
+- [x] Migrated risk model to `GREEN` / `YELLOW` / `RED` while preserving former `CRITICAL` controls.
+- [x] Added 5-Layer Trust Stack upward-correction rules, security-conservative independent review rules, and stdlib validator (`scripts/validate_workflow.py`).
 
 ## In progress
 

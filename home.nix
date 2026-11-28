@@ -33,6 +33,8 @@
 
     # Cross-harness workflow skills (~/.agents/skills/<name>)
     ".agents/skills/intent-and-contract".source = ./skills/intent-and-contract;
+    ".agents/skills/repo-plan-and-execute".source = ./skills/repo-plan-and-execute;
+    ".agents/skills/checkpoint-and-handoff".source = ./skills/checkpoint-and-handoff;
     ".agents/skills/evidence-verification".source = ./skills/evidence-verification;
     ".agents/skills/independent-review".source = ./skills/independent-review;
     ".agents/skills/publication-gate".source = ./skills/publication-gate;

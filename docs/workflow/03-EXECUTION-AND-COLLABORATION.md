@@ -1,37 +1,29 @@
-# 03 — Execution Contracts and Agent Collaboration
+# 03 — Execution Contracts, Checkpoints, and Collaboration
 
-- **Purpose:** Define bounded task execution (`scout` vs `ship`), task lifecycle, handoff, recovery, and single-builder / sequential-review collaboration rules.
+- **Purpose:** Define bounded execution (`scout` vs `ship`), executor-owned planning, Option B checkpoints (`C1–C5`), handoffs, and precision-conscious sequential independent review.
 - **Scope:** Knowledge Domains C (Execution) and D (Agent Collaboration), plus Architecture Layers 4, 5, and 7.
 - **Status:** Accepted
-- **Version:** `1.0.0`
-- **Source / Provenance:** Extracted and simplified from `agent-workspace` governance contracts (Decision D-003) and Anthropic multi-agent patterns (*Building effective agents*).
-- **Related Documents:** [`02-INTENT-AND-PLANNING.md`](02-INTENT-AND-PLANNING.md), [`04-AUTHORITY-AND-SECURITY.md`](04-AUTHORITY-AND-SECURITY.md), [`docs/templates/EXECUTION_CONTRACT.md`](../templates/EXECUTION_CONTRACT.md), [`docs/templates/HANDOFF.md`](../templates/HANDOFF.md).
-- **Maintenance:** Update if workstation concurrency caps or handoff schemas change.
+- **Version:** `1.1.0`
+- **Source / Provenance:** Extracted governance patterns from `agent-workspace` (D-003), Option B Checkpoint protocol (`2026-11-28`), and precision-first review principles.
+- **Related Documents:** [`02-INTENT-AND-PLANNING.md`](02-INTENT-AND-PLANNING.md), [`04-AUTHORITY-AND-SECURITY.md`](04-AUTHORITY-AND-SECURITY.md), [`docs/templates/EXECUTOR_PLAN.md`](../templates/EXECUTOR_PLAN.md), [`docs/templates/CHECKPOINT.md`](../templates/CHECKPOINT.md), [`docs/templates/HANDOFF.md`](../templates/HANDOFF.md).
+- **Maintenance:** Update if concurrency caps, checkpoint rules, or review standards change.
 
 ---
 
-## 1. Execution Contracts & Task Classes
+## 1. Execution Contracts & Executor-Owned Implementation Plan
 
-For any non-trivial task, formalize bounds using an **Execution Contract** (template: [`docs/templates/EXECUTION_CONTRACT.md`](../templates/EXECUTION_CONTRACT.md)) rather than open-ended instructions:
+Before editing files on `YELLOW`/`RED` or multi-file `ship` tasks:
+1. Confirm the **Execution Contract** ([`EXECUTION_CONTRACT.md`](../templates/EXECUTION_CONTRACT.md)) bounds: `scout` (read-only, empty `write_paths`) vs. `ship` (explicit `write_paths`, forbidden paths, `GREEN`/`YELLOW`/`RED` risk, stop conditions).
+2. **Inspect the real repository first** (`git status`, targeted searches, slice reads). Never invent file paths from memory.
+3. Produce the **Executor Execution Plan** ([`EXECUTOR_PLAN.md`](../templates/EXECUTOR_PLAN.md)) detailing discovered files, minimal architecture changes, test strategy, dependencies, and rollback risks.
 
-| Field | Requirement |
-|---|---|
-| **Task Class** | `scout` (strictly read-only; empty `write_paths`) or `ship` (explicit `write_paths` + write approval) |
-| **Owned / Write Paths** | Exact directories/files permitted for modification; everything else is read-only or forbidden |
-| **Forbidden Paths** | Sibling repos, `/usr/share/omarchy`, `/etc/mise`, credentials, unrelated dirty worktrees |
-| **Inputs & Dependencies** | Authoritative specs, prior task completion, verified Git baseline |
-| **Acceptance Criteria** | Observable pass/fail definitions |
-| **Verification Commands** | Exact commands to run after final edits |
-| **Retry & Time Budget** | Max retries (default: 1 initial + 2 retries = 3 attempts max) and stop conditions |
-| **Risk Tier** | `LOW`, `MEDIUM`, `HIGH`, or `CRITICAL` |
-
-**Invariant:** A `scout` task must never silently escalate into a `ship` task. Scope or permission expansion requires explicit human re-authorization.
+**Invariant:** A `scout` task must never silently convert itself into a `ship` task.
 
 ---
 
 ## 2. Lightweight Task Lifecycle (File-Based, No Daemon Required)
 
-Unlike heavy orchestration runtimes, a general-purpose workflow tracks task state cleanly in target project ledgers (when maintained by a project repository, e.g., `docs/TASK_LEDGER.md`) or via structured session handoffs ([`HANDOFF.md`](../templates/HANDOFF.md)):
+Track state proportionally in target project ledgers (when maintained by a project, e.g., `docs/TASK_LEDGER.md`) or directly via Checkpoints and Session Handoffs:
 
 ```text
 PLANNED ──► READY ──► IN_PROGRESS ──► COMPLETED ──► VALIDATED ──► ACCEPTED ──► INTEGRATED
@@ -40,72 +32,59 @@ PLANNED ──► READY ──► IN_PROGRESS ──► COMPLETED ──► VALI
                        BLOCKED
 ```
 
-- **`COMPLETED` != `ACCEPTED`:** A worker agent may mark a task `COMPLETED` (claiming work finished). Only passing verification marks it `VALIDATED`; only independent review + human owner approval marks it `ACCEPTED`; only explicitly authorized commit/merge marks it `INTEGRATED`.
+- **`COMPLETED` != `VALIDATED` != `ACCEPTED`:** Worker completion claims never bypass verification or human acceptance.
 
 ---
 
-## 3. Tool Selection, Skill Invocation, and Resource Discipline
+## 3. Option B Post-Step Checkpoint (`C1–C5`) & Context Handoff
 
-### Tool Selection Priority
-1. **Targeted read-only searches & slice reads** (`rg`, line-ranged file reads) over reading whole large files or scanning `/home`.
-2. **Project/standard CLI tools** (`pytest`, `git`, `gitleaks`, `osv-scanner`, `nix`) over writing ad-hoc replacement scripts.
-3. **Sandboxed execution first:** Run commands in standard sandbox mode before requesting elevated/networked execution when genuinely blocked.
+At the end of a bounded task slice or before consequential transitions, run a lightweight checkpoint ([`CHECKPOINT.md`](../templates/CHECKPOINT.md)):
 
-### Resource-Conscious Execution Rules
-Due to workstation thermal and RAM constraints:
-- **Default to 1 active builder.**
-- **Cap parallel subagents at 2**, and *only* when paths/files are strictly disjoint and parallel exploration saves significant sequential time.
-- Avoid background watchers, redundant test re-runs without edits, and broad directory crawls.
+- **C1 (Completion Test Result):** Did the output meet `G3` (`YES`, `NO`, or `PARTLY`), naming any check that failed?
+- **C2 (Remaining Gaps):** What is still missing in one sentence (or `"nothing missing"`)?
+- **C3 (Next Smallest Slice):** What is the next smallest task (split if broad)?
+- **C4 (User Understanding & Autonomy):** Did the user understand how the output was produced and why main decisions were made? (A `"no"` is recorded without penalty and requires a smaller, clearer next slice.)
+- **C5 (Proceed Decision):** Stop or continue? (If continuing on a new task, run `G1–G5`; if stopping, write [`HANDOFF.md`](../templates/HANDOFF.md).)
 
----
+### Non-Negotiable Checkpoint Safeguards (`K4-01`)
+1. **Approval != Verification:** A human `"yes"` at a checkpoint authorizes continuing or accepting a next step—it is **never** proof of technical correctness, scientific validity, source provenance, or safety.
+2. **Mandatory Non-Waiver:** A checkpoint **must never waive a failed mandatory verification**. If `C1` is `NO` or `PARTLY`, progression is **blocked** until the failure is fixed or the task is explicitly re-scoped in writing. Re-scoping must never silently strip mandatory safety or evidence requirements.
 
-## 4. Checkpoints, Stop Conditions, and Failure Recovery
-
-### Mandatory Stop Conditions (Fail-Closed)
-Halt immediately and escalate to the user when:
-- Required verification is blocked and cannot be safely worked around (report `INCONCLUSIVE` / `BLOCKED`, never fabricate a `PASS`).
-- Working tree reveals unexpected dirty changes in files owned by the task.
-- An authorization boundary, license constraint, or historical secret exposure is discovered.
-- Retry budget (max 3 attempts on the same root failure) is exhausted without progress.
-
-### Recovery Protocol
-1. Preserve all existing changes and error logs—**never** `git reset --hard`, `git clean`, or discard user work to "make tests green."
-2. Reproduce the failure deterministically before editing code.
-3. Document root cause, what changed, and remaining risk in the handoff/report.
+### Handoff & Context Hygiene
+When context grows noisy or work moves between sessions/harnesses, do not assume shared memory exists. Write [`HANDOFF.md`](../templates/HANDOFF.md) including:
+- Exact baseline (`path`, `branch`, `HEAD`), modified files, post-edit command results (`PASS`/`FAIL`/`INCONCLUSIVE`).
+- **Verified vs. Unverified Claim Lineage:** Claims previously verified against a specific file/source/hash (unchanged) vs. unverified/stale claims that must be re-checked before reuse.
 
 ---
 
-## 5. Agent Collaboration & Sequential Independent Review
+## 4. Tool Selection, Resource Discipline, and Failure Recovery
 
-### Collaboration Topology
+- **Sandboxed First & Minimal Reads:** Use targeted `rg` and line-ranged reads; avoid broad `/` scans and unnecessary installations.
+- **Resource Discipline:** Default to **1 active builder**. Use at most **2 concurrent workers** only for strictly disjoint write paths when parallel work is genuinely justified.
+- **Fail-Closed Stop Rules:** Stop and escalate when verification is blocked (`INCONCLUSIVE`, never fake `PASS`), owned files contain unexpected dirty changes, secrets/authority conflicts appear, or retry budget (default: 1 initial + 2 retries = 3 max) is exhausted.
+- **Recovery:** Never run `git reset --hard`, `git clean`, or overwrite unrelated work. Preserve evidence and isolate root cause first.
+
+---
+
+## 5. Flexible Collaboration & Precision-Conscious Independent Review
+
 ```text
-Human (Intent & Approvals)
-   │
+Human (Intent & Decision Owner)
+   │  Optionally uses planning/critique support (e.g., Muse, ChatGPT)
    ▼
-Primary Lead / Builder (AGY or designated harness)
-   │  Implements within contract; runs verification; writes Handoff
+Primary Executor (e.g., AGY / Codex / OpenCode)
+   │  Inspects repo -> Executor Plan -> Implements -> Runs deterministic checks
    ▼
 Sequential Independent Reviewer (e.g., Codex CLI in --sandbox read-only)
-   │  Evaluates diff, specs, & evidence; cannot edit files; recommends verdict
+   │  Precision-conscious, evidence-backed audit; security-conservative
    ▼
-Reconciliation & Re-verification (if CHANGES_REQUESTED)
+Reconciliation & Re-verification (max 3 review loops; escalate if unresolved)
    │
    ▼
-Human Decision (ACCEPT / REJECT / COMMIT / PUBLISH)
+Human Checkpoint & Acceptance
 ```
 
-### When to Delegate vs. Keep Single-Agent
-- **Keep Single-Agent:** Cohesive multi-file implementation where shared reasoning prevents interface mismatches; simple docs/config updates.
-- **Delegate Read-Only (`scout`):** Independent adversarial code review (using a separate model/harness to avoid self-confirmation bias), or sweeping read-only codebase indexing.
-- **Avoid:** Concurrent multi-writer swarms editing the same repository directory without isolated Git worktrees.
-
-### Handling Contradictory Agent Conclusions
-When Lead and Reviewer disagree (e.g., Codex flags a contract gap that Lead considers deferred):
-1. **Never silence or erase the dissenting finding.**
-2. Evaluate against the precedence hierarchy: **Verified technical facts & authoritative contracts override opinion.**
-3. Reconcile explicitly in the final report: either fix the valid issue and re-verify, or document the agreed qualification/deferral with exact contract citations so the human owner decides.
-
----
-
-## 6. Context Handoff Format
-When handing off between sessions or agents (Lead $\rightarrow$ Reviewer, or Session 1 $\rightarrow$ Session 2), use [`docs/templates/HANDOFF.md`](../templates/HANDOFF.md) capturing: exact repo path, branch, HEAD, files modified/created, exact commands & exit outputs run *after* the last edit, unresolved blockers, and explicit next safe action.
+### Independent Review Discipline
+- **Evidence-Backed Precision:** Every finding requires concrete `file:line`, specification citation, and triggering input/condition. Drop candidate findings only with recorded counter-evidence.
+- **Security-Conservative Safeguard:** Do **not** let precision-first filtering suppress security or policy-critical false negatives. If material security, privacy, or boundary risk lacks sufficient evidence to disprove, retain it explicitly as **`UNRESOLVED`**—never treat absence of proof as proof of safety.
+- **Contradiction Resolution:** Never erase dissenting reviewer findings. Reconcile against authoritative precedence (Safety > Active Human Decision > Repo Rules > Global Rules) or escalate to the human owner.

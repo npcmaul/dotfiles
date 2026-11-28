@@ -27,7 +27,7 @@ This repository is the **declarative user configuration and personal agent workf
 ## 4. Verification Before Completion
 
 Before claiming changes in this repository are complete:
-1. Run `git diff --check`.
+1. Run `python3 scripts/validate_workflow.py`.
 2. Run `bash skills/publication-gate/scripts/audit_repo_hygiene.sh`.
-3. Validate Nix/Home Manager configuration if `flake.nix` or `home.nix` was modified.
+3. Validate Nix/Home Manager configuration (`nix build --no-link`) if `flake.nix` or `home.nix` was modified (do not run `home-manager switch` without authorization).
 4. Confirm `git status` shows only intended changes and no untracked secrets or build artifacts (`result`, `result-*`).

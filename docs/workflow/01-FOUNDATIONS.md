@@ -18,9 +18,27 @@ Early agent architectures frequently built bespoke, single-purpose Python orches
 ### Operating Principles
 1. **Start with one capable general-purpose agent** rather than building a custom agent runtime or swarm.
 2. **Encode repeatable procedures as Skills (`SKILL.md`)**, not hardcoded orchestration scripts or bloated global prompts.
-3. **Treat context as a scarce, decaying resource:** Load only what the active step needs (progressive disclosure).
-4. **Separate deterministic verification from probabilistic reasoning:** Language models reason and edit; CLI tools, tests, linters, and scanners verify.
-5. **Keep authority explicit and fail closed:** Ambiguity pauses execution for human confirmation rather than guessing.
+3. **Treat context as a scarce, decaying resource:** Load only what the active step needs (progressive disclosure) and avoid noisy emphatic `IMPORTANT`/`NEVER!` repetition that fights model training.
+4. **Enforce constraints via the 5-Layer Trust Stack:** Push invariants as high up the stack as feasible rather than relying solely on prose rules.
+5. **Define outcomes and tests first (`SIT`):** Specify Situation, Intent (observable end state), and Test (checkable predicate) rather than micromanaging implementation steps unless safety-critical.
+6. **Keep authority explicit and fail closed:** Ambiguity pauses execution for human confirmation rather than guessing.
+
+---
+
+## 1.5 The 5-Layer Trust Stack & "Correction Up The Stack"
+
+When an agent makes a recurring mistake, adding another sentence to `AGENTS.md` is the weakest possible fix. Enforce reliability as high up the Trust Stack as proportionate:
+
+```text
+Layer 1 (Strongest): Architecture, Types & Code-Enforced Boundaries
+Layer 2:             Deterministic Checks & Automated Validators (tests, lint, gitleaks, scripts)
+Layer 3:             Structured Contracts & Templates (Execution Contract, Checkpoints, Handoffs)
+Layer 4:             Portable Skills & Written Rules (SKILL.md, home/AGENTS.md)
+Layer 5 (Last):      Human Review, Judgment & Explicit Approval Gates
+```
+
+- **Upward Correction Rule:** After fixing an error or post-mortem defect, ask whether it belongs in code/architecture (Layer 1) or a deterministic test/validator (Layer 2) before resorting to prose (Layer 4).
+- **Prose Honesty:** Never claim a mechanism runs deterministically in an external harness when it only exists as prose guidance in a skill or document.
 
 ---
 

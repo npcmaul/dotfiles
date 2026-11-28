@@ -20,6 +20,7 @@
 | **D-004** | Expose core workflow skills via `home.nix` to `~/.agents/skills/<name>` | ACCEPTED | Enables cross-harness discovery (AGY, Codex, OpenCode, Gemini CLI) without colliding with Omarchy skills |
 | **D-005** | Gate `npcmaul/dotfiles` public visibility on full-history security audit | ACCEPTED | Clean HEAD is insufficient; Git history must be verified clean before public exposure |
 | **D-006** | Separate public Home Manager config from private host identity and rewrite history cleanly | ACCEPTED | Eliminates local usernames, home paths, hardware models, and personal email from public Git history while keeping Home Manager functional |
+| **D-007** | Integrate Option B workflow, 6 portable skills, GREEN/YELLOW/RED autonomy, and deterministic validator | ACCEPTED | Operationalizes Intent/Contract/Executor-Plan split, Option B Grill-Light & Checkpoint safeguards, Trust Stack, and stdlib validator without installing tools or activating Home Manager automatically |
 
 ---
 
@@ -94,3 +95,20 @@
 - **Alternatives Considered:** Only editing HEAD (rejected: historical objects remain accessible in Git); storing a dummy username without dynamic resolution (rejected: would break the owner's local `home-manager switch` workflow).
 - **Consequences:** Both pure flake checks and host `--impure` Home Manager switches work cleanly while keeping local identity and machine details completely out of public Git history.
 - **Provenance:** Explicit owner authorization for complete privacy sanitization and `--force-with-lease` push on `2026-11-28`.
+
+---
+
+### D-007 — Integrate Option B Workflow, Six Portable Skills, Risk Migration, and Deterministic Validator
+
+- **Date:** 2026-11-28
+- **Status:** ACCEPTED
+- **Context:** Phase 0/1 synthesis of contemporary workflow research highlighted gaps in executor-owned planning separation, Option B Grill-Light (`G1–G5`) and Checkpoint (`C1–C5`) rigor, Trust Stack upward-correction rules, security-conservative independent review, and automated structural validation.
+- **Decision:**
+  1. Expand canonical portable skills from 4 to **6** (`intent-and-contract`, `repo-plan-and-execute`, `checkpoint-and-handoff`, `evidence-verification`, `independent-review`, `publication-gate`) under `skills/` and expose the 2 additions in `home.nix` without running `home-manager switch` automatically.
+  2. Adopt Option B Grill-Light (`G3` mandatory whenever triggered; `G4` mandatory for factual/evidence work or explicitly `N/A`; `GREEN` tasks may run with 0 questions) and Checkpoint (`C1 = NO/PARTLY` blocks progression; checkpoint approval never waives failed mandatory verification; supply inputs screened against `K4-25`).
+  3. Migrate risk labels to `GREEN` / `YELLOW` / `RED` while preserving all former `CRITICAL` controls (explicit authorization, destructive-op backup/recovery plan where applicable, full verification).
+  4. Enforce evidence-backed, precision-conscious independent review that retains uncertain security/policy issues as `UNRESOLVED`.
+  5. Add stdlib-only deterministic structural validator `scripts/validate_workflow.py` (no external tools or orchestration runtime added).
+- **Alternatives Considered:** Keeping 4 skills by overloading `intent-and-contract` (rejected for clarity across planning vs checkpointing); building LLM-judge or prompt-compiler infrastructure (rejected per constraints).
+- **Consequences:** Cleaner separation of human intent, bounded contract, and executor plan; all 6 skills remain portable via `~/.agents/skills/` once the owner chooses to run `home-manager switch`.
+- **Provenance:** Explicit Phase 1 approval and user refinements on `2026-11-28`.
