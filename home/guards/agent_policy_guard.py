@@ -535,10 +535,15 @@ def evaluate_payload(payload: dict[str, Any], harness_override: str | None = Non
 
 def format_output(harness: str, reason: str | None) -> tuple[str, int]:
     """Format harness-specific stdout JSON and exit code."""
+    if harness == "agy":
+        # Antigravity requires an explicit PreToolUse decision. Returning {}
+        # is not a neutral allow: the runtime rejects the missing decision and
+        # can block every matched tool call with an empty reason.
+        if reason is None:
+            return json.dumps({"decision": "allow"}), 0
+        return json.dumps({"decision": "deny", "reason": reason}), 0
     if reason is None:
         return "{}", 0
-    if harness == "agy":
-        return json.dumps({"decision": "deny", "reason": reason}), 0
     if harness == "copilot":
         return json.dumps({"permissionDecision": "deny", "permissionDecisionReason": reason}), 0
     # Codex PreToolUse blocks cleanly with exit code 2 + JSON reason
