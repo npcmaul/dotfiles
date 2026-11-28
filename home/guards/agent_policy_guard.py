@@ -463,7 +463,11 @@ def extract_tool_action(payload: dict[str, Any]) -> tuple[str, str, dict[str, An
             return "codex", "", {"__policy_error__": "Codex hook payload has no valid tool_name."}
         if not isinstance(raw_input, dict):
             return "codex", name, {"__policy_error__": "Codex tool_input must be an object for guarded tool execution."}
-        return "codex", name, raw_input
+        # Codex's current hook envelope includes turn_id/tool_use_id; Claude-style
+        # aliases used by Copilot do not. The explicit CLI override remains
+        # authoritative for Codex's own configured hook.
+        harness = "codex" if ("turn_id" in payload or "tool_use_id" in payload) else "copilot"
+        return harness, name, raw_input
 
     return "unknown", "", {"__policy_error__": "Unrecognized PreToolUse payload schema; blocked fail-closed."}
 
