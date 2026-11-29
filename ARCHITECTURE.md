@@ -1,69 +1,51 @@
-# Architecture Specification
+# Architecture Specification (v4 Two-Layer Platform)
 
-This document specifies the four-layer architecture, wired hook lifecycle, sandbox threat model, and token economics of `npcmaul/dotfiles` (v3 Clean-Slate).
-
----
-
-## 1. Design Principles (7 Ground-Truth Pillars)
-
-1. **Two Active Roles Only:** Consolidate execution to **Primary Builder (`agy`)** and **Independent Fresh-Context Validator (`codex exec -s read-only`)**. Eliminate dead multi-harness configs and hobbling ALL-CAPS prose directives.
-2. **Inverse Verification Pyramid:** Deterministic code, schemas, linters (`ruff`), type/unit checks (`pytest`), and wired hooks enforce invariants first; prose (`home/AGENTS.md`) captures only non-inferable rules (`<= 60` lines).
-3. **Fail-Closed Wired Gates & Exit Code 2:** Policy deny rules and verification gates are wired directly into harness lifecycle hooks (`PreToolUse`, `Stop`) and Git `pre-commit`, returning exit code `2` on failure.
-4. **Context Failure Mitigations:** Mitigate context poisoning, distraction, and clash via static append-only prefixes, compact disk offloading (`PLAN_CONTRACT.md` / `STATE_OFFLOAD.md`), resets before `150k–200k` tokens, and local SQLite trace indexing.
-5. **4-Layer Agent Roadmap (Learn / Guide / Review / Score):** Progressive-disclosure `SKILL.md` manifests, anti-cheating commit guards + `MAX_RETRIES=3` circuit breakers, fresh-context read-only review, and runnable 4-layer `pytest` evals.
-6. **Semantic Lineage & Cache Freshness:** Local-first CRISP-DM pipelines pair DuckDB/Polars lazy execution with Markdown semantic/lineage cards, SHA256 raw-input cache-freshness validation, and entity/temporal anti-leakage assertions.
-7. **Cost-per-Accepted-Task Economics:** Optimize `total_cost_usd / accepted_tasks` via 95% prompt-cache prefix stability, CLI-first filtered reads (`rg`/`fd`/`jq`), 5-metric SQLite token telemetry, and calibrated effort escalation (`medium` default -> `high` on gate failure).
+This document specifies the two-layer capability architecture, red-team hardened security controls, upstream skill migrations, and domain isolation rules of `npcmaul/dotfiles`.
 
 ---
 
-## 2. Four-Layer System Map
+## 1. Two-Layer Capability Architecture
 
-### Layer 0 — Declarative User-Space Runtime & Sandbox Isolation
-- **Nix Flake (`flake.nix`, `home.nix`):** Provisions `python3` (with `pytest`, `polars`, `duckdb`), `duckdb` CLI, `sqlite`, `ruff`, `ripgrep`, `fd`, `jq`, `gitleaks`, and `tmux` strictly in user-space (`~/.nix-profile/bin`).
-- **Tier-1 Sandbox (`home/sandbox/run-bwrap.sh`):**
-  - Wraps `bwrap` inside `systemd-run --user --scope --quiet -p MemoryMax=4G -p TasksMax=256 --` when the user systemd bus is active.
-  - Isolates PID/IPC/UTS/Network namespaces (`--unshare-net` default), mounts OS trees read-only (`/usr`, `/etc`, `/nix`), replaces `$HOME` with an ephemeral `--tmpfs` (hiding `~/.ssh`, `~/.gnupg`, `~/.aws`, `~/.config/gh`, auth tokens), masks workspace `.env` with `/dev/null`, and binds only `--workspace`.
-- **Tier-2 Sandbox (`home/sandbox/run-container.sh`):**
-  - Rootless-compatible Docker wrapper enforcing `--memory=4g --memory-swap=4g --cpus=4 --pids-limit=256 --network=none --cap-drop=ALL --security-opt=no-new-privileges --read-only --tmpfs /tmp:rw,noexec,nosuid,size=512m`.
-- **Storage Hygiene (`home/sandbox/storage-hygiene.sh`):** Dry-run by default; `--apply` runs user-space `nix-collect-garbage --delete-older-than 14d`.
+### Layer 1 — Global Profile (`home.nix`)
+Contains only cross-domain primitives:
+- **Runtime & Verification:** `python3` (`pytest`, `mypy`, `hypothesis`, `duckdb`, `polars`), `ruff` (`E,F,W,B,S,I,UP`), `duckdb` CLI, `sqlite`, `ripgrep`, `fd`, `jq`, `gitleaks`, `tmux`, and **`agentsview` (`v0.48.0`)** for real coding-agent transcript & token analytics.
+- **2 Active Harnesses (Directly Wired):**
+  - **Antigravity (`agy` — Primary Builder):** `~/.gemini/AGENTS.md`, `~/.gemini/config/skills.json`, `~/.gemini/config/hooks.json` (`PreToolUse` + `Stop`).
+  - **Codex CLI (`codex` — Independent Fresh-Context Validator):** `~/.codex/AGENTS.md`, `~/.codex/rules/default.rules`, and **directly wired `~/.codex/hooks.json`** (`PreToolUse` + `Stop`).
+- **13 Global Skills (Migrated, Zero Legacy Duplicates):**
+  - `obra/superpowers` (`MIT`, 11 skills): `brainstorming`, `writing-plans`, `executing-plans`, `test-driven-development`, `systematic-debugging`, `verification-before-completion` (integrated with `verify_gate.py`), `requesting-code-review`, `receiving-code-review`, `using-git-worktrees`, `finishing-a-development-branch` (integrated with `audit_repo_hygiene.sh`), `writing-skills`.
+  - `mattpocock/skills` (`MIT`, 2 non-overlapping skills): `grilling`, `handoff`.
+  - All 6 obsolete built-in skills (`skills/*`) were removed after migrating `audit_repo_hygiene.sh` into `home/guards/audit_repo_hygiene.sh`.
 
-### Layer 1 — Minimal Context OS & Progressive-Disclosure Skills
-- **`home/AGENTS.md` (`<= 60` lines):** Symlinked to `~/.gemini/AGENTS.md` and `~/.codex/AGENTS.md`. Strictly static (zero timestamps, zero live git status, zero personal `/home/<user>` paths) to preserve implicit prompt cache hits.
-- **6 Modular Skills (`skills/<name>/SKILL.md`):** Exposed at `~/.agents/skills/` and registered via `~/.gemini/config/skills.json`: `intent-and-contract`, `repo-plan-and-execute`, `checkpoint-and-handoff`, `evidence-verification`, `independent-review`, `publication-gate`.
+### Layer 2 — Isolated Project Environments (`home/ops/agent_env.py` + `profiles/`)
+Each project maintains an independent capability environment (`.agent-env.json`, `.agent-env/bin/`, `.agent-env/activate.sh`, `.agent-env/skill-lock.json`, `.agents/skills/`, `.verify-gate.json`, `.codex/hooks.json`):
 
-### Layer 2 — 100% Wired Deterministic Enforcement
-| Enforcement Point | Mechanism | Wired Location | Failure Contract |
+| Domain | Mandatory Project Capabilities | Optional Opt-In | Hard Exclusions (Exit Code `2`) |
 |---|---|---|---|
-| **Pre-Tool Security Guard** | `home/guards/agent_policy_guard.py` + `policy-check.sh` | `home/harnesses/antigravity/hooks.json` (`PreToolUse`), `home/harnesses/codex/hooks.json` (`PreToolUse`) | Blocks secret reads/writes, `git push --force`, `git reset --hard`, `/usr/share/omarchy` writes, `pacman -Sy`/`-Rdd`; fails closed on malformed JSON (`exit 2` Codex / explicit `"deny"` AGY). |
-| **Codex Prefix Rules** | `home/harnesses/codex/rules/default.rules` | `~/.codex/rules` (directory link for Codex auto-discovery) | Deterministically forbids destructive git/pacman shell prefixes. |
-| **Stop / Post-Edit Verification** | `home/guards/verify_gate.py` | `home/harnesses/antigravity/hooks.json` (`Stop`), `home/harnesses/codex/hooks.json` (`Stop`), root `.verify-gate.json` | Runs `.verify-gate.json` + staged `anti_cheat_hook.py` + updates `retry_breaker.py` + logs `agent_ops_db.py`. Exits `2` in CLI/`codex-stop`; emits `{"decision":"continue"}` in `agy-stop` until `CIRCUIT_OPEN`. |
-| **Circuit Breaker (`MAX_RETRIES=3`)** | `home/guards/retry_breaker.py` | Invoked by `verify_gate.py` (`~/.local/share/agent-ops/retries.json`) | Exits `2` while retries < 3; exits `3` (`CIRCUIT_OPEN`) on failure #3 to halt infinite repair loops. |
-| **Anti-Cheating Git Gate** | `home/guards/anti_cheat_hook.py` | `.git/hooks/pre-commit` (via `templates/agentic-swe/pre-commit-anti-cheat.sh`), `verify_gate.py`, CI | Exits `2` on deleted test/guard files, injected `@unittest.skip`/`@pytest.mark.skip`, net assertion drops, or removed `deny`/`fail-closed` guard checks (requires explicit `ALLOW_GUARD_CHANGE=1`). |
-
-### Layer 3 — Local SQLite Telemetry & Three Domain Templates
-- **`home/ops/agent_ops_db.py` (`~/.local/share/agent-ops/telemetry.sqlite3`):** Stdlib SQLite database (zero daemons) recording `uncached_in`, `cached_in`, `cache_write`, `visible_out`, `reasoning_out`, `gate_status`, `retries`, `duration_ms`, `effort_level`, `accepted`, `est_cost_usd`, and `trace_index`.
-- **`templates/agentic-swe/`:** Binary `PLAN_CONTRACT.md`, `STATE_OFFLOAD.md`, `FRESH_REVIEW_HANDOFF.md`, and `pre-commit-anti-cheat.sh`.
-- **`templates/ai-agent-arch/`:** Explicit harness architecture separating authoritative SQLite facts (`schema_facts.sql`) from semantic vector recall, plus runnable 4-layer `pytest` suite (`eval_4layer_template.py`).
-- **`templates/crisp-dm-ds/`:** Markdown semantic/lineage card (`DATA_SEMANTIC_LINEAGE_CARD.md`) + runnable Polars `LazyFrame` & memory-capped DuckDB pipeline (`data_contract_and_gates.py`) enforcing SHA256 cache-freshness and entity/temporal anti-leakage.
-- **`templates/effort-sweep/`:** 20-task empirical protocol (`medium` vs. `high` Cost-per-Accepted-Task calibration).
+| **`agentic-swe`** | `lavish-axi` shim + `lavish` skill, `improve-codebase-architecture` | `--with-web` (`agent-browser`, `vercel-react-best-practices`, `frontend-design` XOR `design-taste-frontend`, `web-design-guidelines`), `trailofbits` cherry-picks | `find-skills`, `caveman-compress`, conflicting UI skills |
+| **`ai-agent-engineering`** | `lavish-axi` shim + `lavish` skill, `domain-modeling`, `agentsview`, `hypothesis`, 4-pattern multi-turn/multi-agent `pytest` evals | `diagnosing-bugs`, `trailofbits` cherry-picks | `agent-browser`, all frontend/React/UI skills, `find-skills`, `caveman-compress` |
+| **`data-science`** | DuckDB/Polars lazy pipeline, dynamic semantic KB updater, semantic duplicate detector, SHA256 cache-freshness, anti-leakage, `ComputeBudgetGuard` | `domain-modeling` | **`lavish-axi`, `lavish` skill**, `agent-browser`, all frontend/UI skills, `find-skills`, `caveman-compress` |
 
 ---
 
-## 3. Sandbox Threat Model
+## 2. Red-Team Hardened Security & Verification Controls
 
-| Threat Vector | Mitigation in `run-bwrap.sh` | Residual Boundary |
-|---|---|---|
-| Reading `~/.ssh`, `~/.gnupg`, `~/.aws`, auth tokens | Host `$HOME` shadowed by empty `--tmpfs` | Only explicitly bound `--workspace` is visible |
-| Reading workspace `.env` secrets | Automatically masked via `--ro-bind /dev/null <workspace>/.env` | Non-standard secret filenames require `agent_policy_guard.py` |
-| Data exfiltration over network | `--unshare-net` enabled by default | Disabled only when operator passes `--allow-net` |
-| OOM / fork-bomb triggering SSD swap thrashing | Kernel cgroup v2 `MemoryMax=4G` + `TasksMax=256` via `systemd-run --user --scope` | Requires active user systemd session (falls back cleanly with `--no-cgroup` in CI) |
-| Mutating `/usr`, `/etc`, `/nix` | Mounted `--ro-bind` | Kernel/host exploits require VM-grade isolation outside laptop scope |
+All 9 vulnerabilities reproduced during red-team testing are closed structurally:
+
+1. **No Silent Pass Without `.verify-gate.json` (`verify_gate.py`):** Dirty Git repositories without `.verify-gate.json` still undergo full working-tree `anti_cheat_hook` checks (`git diff HEAD`) and auto-detected test execution if `tests/` exists.
+2. **Fail-Closed Empty Commands (`verify_gate.py`):** `.verify-gate.json` with `"commands": []` or malformed JSON triggers fail-closed exit `2` (`codex-stop`/CLI) or `"continue"` (`agy-stop`).
+3. **Working-Tree Anti-Cheat (`anti_cheat_hook.py` + `verify_gate.py`):** Inspects `git diff --no-prefix HEAD` (catching BOTH staged and unstaged test deletions/tampering).
+4. **Blocked `ALLOW_GUARD_CHANGE` & Interactive-Only Override:** `agent_policy_guard.py` blocks `ALLOW_GUARD_CHANGE` anywhere in agent shell commands; `anti_cheat_hook.py` ignores env overrides in non-interactive or agent sessions.
+5. **Assertion Dilution & Multi-Language Coverage (`anti_cheat_hook.py`):** Blocks tautology assertions (`assert True`, `assert 1 == 1`, `assertTrue(True)`, `expect(true).toBe(true)`) and skip markers across Python, TypeScript/JavaScript (`.test.ts`/`.spec.tsx`), Go (`_test.go`), and Rust (`#[ignore]`).
+6. **Protected Verification Configs (`agent_policy_guard.py`):** Blocks agent writes to `.verify-gate.json`, `.agent-env.json`, `.git/hooks/`, `~/.codex/hooks.json`, `~/.gemini/config/hooks.json`, and `~/.config/agent-workflow/guards/`.
+7. **Child-Process & OS Sandbox Enforcement (`agent_policy_guard.py` + `run-bwrap.sh`):** Blocks inline interpreter secret reads (`python3 -c`, `node -e` touching `.env`/`.ssh`) at `PreToolUse`, AND enforces OS-level `--clearenv` (stripping API keys/tokens), `--unshare-net`, `--tmpfs $HOME`, `.env*` `/dev/null` masking (`EACCES`), and kernel cgroup v2 `MemoryMax=4G` + `TasksMax=256`.
+8. **Direct Codex Hook Wiring (`home.nix`):** Maps `./home/harnesses/codex/hooks.json` directly to `~/.codex/hooks.json`.
+9. **Honest Telemetry (`agent_ops_db.py` + `agentsview`):** Stores `NULL` token/cost fields (`telemetry_source='gate_only'`) when Stop hooks lack token payloads instead of writing misleading `0` / `$0.00`, and delegates real session token/cost analytics to `agentsview`.
 
 ---
 
-## 4. Token Economics & Cache Stability
+## 3. Known Boundaries & Honest Limitations
 
-On late-2026 frontier models (e.g., Gemini 4 Neon: `$3.00/1M` fresh input, `$0.15/1M` cached input [95% discount], `$15.00/1M` visible/reasoning output):
-- Every volatile token injected into static prefixes invalidates downstream prompt caching.
-- Every early-turn raw file/log dump compounds across all subsequent turns; CLI-first filtering (`rg`, `fd`, `jq`, `git diff --stat`) cuts input footprint deterministically.
-- Defaulting routine work to `medium` effort and escalating to `high` strictly on gate failure minimizes `Cost-per-Accepted-Task = total_cost_usd / accepted_tasks`.
+- **Runtime Enforcement vs. Host Terminals:** Commands executed outside `run-bwrap.sh` depend on `PreToolUse` / Codex `sandbox_mode`; OS-level guarantees apply whenever commands execute inside `run-bwrap.sh` or `verify_gate.py --sandbox`.
+- **Live Multi-Task A/B Cost Telemetry:** `benchmarks/run_benchmarks.py` measures deterministic static context footprint (`H3`) and live host guard/sandbox/domain execution (`H1, H2, H4, H5`). Multi-task production Cost-per-Accepted-Task comparisons require longitudinal live agent sessions analyzed via `agentsview usage`.
+- **Cloud/S3 Billing Safeguards:** `ComputeBudgetGuard` enforces local wall-clock, row, memory, and estimated-cost cutoffs; cloud-scale S3/warehouse shutdowns require provider IAM/budget policies.

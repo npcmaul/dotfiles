@@ -1,0 +1,50 @@
+{
+  "domain": "ai-agent-engineering",
+  "description": "AI Agent Engineering environment with 4-layer multi-turn/multi-agent evaluation, SQLite fact stores, agentsview telemetry, and lavish-axi artifact review.",
+  "mandatory_tools": ["python3", "pytest", "mypy", "hypothesis", "ruff", "sqlite3", "agentsview", "lavish-axi"],
+  "optional_tools": {
+    "security": ["gitleaks"]
+  },
+  "mandatory_skills": [
+    {
+      "name": "lavish",
+      "source_rel": "vendor/lavish-axi/skills/lavish",
+      "repo": "kunchenguid/lavish-axi",
+      "license": "MIT"
+    },
+    {
+      "name": "domain-modeling",
+      "source_rel": "vendor/mattpocock/project/domain-modeling",
+      "repo": "mattpocock/skills",
+      "license": "MIT"
+    }
+  ],
+  "optional_skills": [
+    "diagnosing-bugs",
+    "improve-codebase-architecture",
+    "trailofbits-security"
+  ],
+  "forbidden_tools": ["agent-browser"],
+  "forbidden_skills": [
+    "find-skills",
+    "caveman-compress",
+    "vercel-react-best-practices",
+    "vercel-composition-patterns",
+    "frontend-design",
+    "design-taste-frontend",
+    "web-design-guidelines"
+  ],
+  "default_verify_gate": {
+    "sandbox": true,
+    "commands": [
+      "git diff --check",
+      "ruff check .",
+      "python3 -m pytest -q"
+    ]
+  },
+  "permissions": {
+    "sandbox_default": "run-bwrap.sh",
+    "network_default": "none",
+    "memory_max": "4G"
+  }
+}

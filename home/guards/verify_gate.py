@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Wired Stop / Post-Edit verification hook orchestrating:
-  - .verify-gate.json / explicit --cmd checks
-  - anti_cheat_hook.py (on staged git changes when present)
+"""Hardened Stop / Post-Edit verification hook orchestrating:
+  - Full working-tree anti_cheat_hook.py (catches staged AND unstaged tampering, even without .verify-gate.json)
+  - Fail-closed .verify-gate.json loading (empty `commands: []` or invalid JSON -> FAIL CLOSED exit 2)
+  - Optional OS sandbox execution via run-bwrap.sh (`"sandbox": true` or `--sandbox`)
   - retry_breaker.py (MAX_RETRIES=3 circuit breaker)
-  - agent_ops_db.py (local SQLite telemetry logging)
+  - Honest telemetry logging via agent_ops_db.py (domain from .agent-env.json; NULL tokens on gate_only runs)
 
 Modes:
   --harness cli         (default) Exit 0 on pass, exit 2 on failure.
@@ -24,6 +25,7 @@ from typing import Any
 
 SCRIPT_DIR = pathlib.Path(__file__).resolve().parent
 OPS_DIR = SCRIPT_DIR.parent / "ops"
+SANDBOX_SCRIPT = SCRIPT_DIR.parent / "sandbox" / "run-bwrap.sh"
 for p in (SCRIPT_DIR, OPS_DIR):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
@@ -31,42 +33,82 @@ for p in (SCRIPT_DIR, OPS_DIR):
 import anti_cheat_hook  # noqa: E402
 import retry_breaker  # noqa: E402
 
+agent_ops_db: Any = None
 try:
-    import agent_ops_db  # noqa: E402
+    import agent_ops_db as _agent_ops_db  # noqa: E402
+
+    agent_ops_db = _agent_ops_db
 except ImportError:  # pragma: no cover
-    agent_ops_db = None
+    pass
 
 
-def load_commands(cmd_args: list[str], config_path: pathlib.Path | None) -> list[str]:
+def load_config(cmd_args: list[str], config_path: pathlib.Path | None) -> tuple[list[str], bool]:
     commands: list[str] = list(cmd_args)
+    use_sandbox = False
     if config_path and config_path.is_file():
         data = json.loads(config_path.read_text(encoding="utf-8"))
-        cfg_cmds = data.get("commands", [])
-        if not isinstance(cfg_cmds, list) or not all(isinstance(c, str) for c in cfg_cmds):
-            raise ValueError(f"Invalid 'commands' array in {config_path}")
+        if not isinstance(data, dict):
+            raise ValueError(f"{config_path} must be a JSON object")
+        cfg_cmds = data.get("commands")
+        if not isinstance(cfg_cmds, list) or not cfg_cmds or not all(isinstance(c, str) and c.strip() for c in cfg_cmds):
+            raise ValueError(f"{config_path} has empty or invalid 'commands' array (fail-closed)")
         commands.extend(cfg_cmds)
-    return commands
+        use_sandbox = bool(data.get("sandbox", False))
+    return commands, use_sandbox
 
 
-def run_staged_anti_cheat(cwd: pathlib.Path) -> tuple[bool, str]:
-    git_check = subprocess.run(
+def detect_domain(cwd: pathlib.Path) -> str:
+    env_file = cwd / ".agent-env.json"
+    if env_file.is_file():
+        try:
+            data = json.loads(env_file.read_text(encoding="utf-8"))
+            dom = str(data.get("domain", "")).strip()
+            if dom:
+                return dom
+        except (OSError, json.JSONDecodeError):
+            pass
+    if (cwd / "home.nix").is_file() and (cwd / "flake.nix").is_file():
+        return "dotfiles"
+    return "unscoped"
+
+
+def is_git_repo(cwd: pathlib.Path) -> bool:
+    p = subprocess.run(
         ["git", "-C", str(cwd), "rev-parse", "--is-inside-work-tree"],
         capture_output=True,
         text=True,
         check=False,
     )
-    if git_check.returncode != 0:
-        return True, ""
-    staged = subprocess.run(
-        ["git", "-C", str(cwd), "diff", "--cached", "--name-only"],
+    return p.returncode == 0
+
+
+def has_git_changes(cwd: pathlib.Path) -> bool:
+    p = subprocess.run(
+        ["git", "-C", str(cwd), "status", "--porcelain"],
         capture_output=True,
         text=True,
         check=False,
     )
-    if not staged.stdout.strip():
+    return bool(p.stdout.strip())
+
+
+def run_working_tree_anti_cheat(cwd: pathlib.Path) -> tuple[bool, str]:
+    """Inspect BOTH staged and unstaged changes against HEAD so unstaged tampering never slips past Stop."""
+    if not is_git_repo(cwd):
         return True, ""
-    name_status = anti_cheat_hook.run_git(cwd, ["diff", "--no-prefix", "--cached", "--name-status"])
-    diff_text = anti_cheat_hook.run_git(cwd, ["diff", "--no-prefix", "--cached", "--unified=0"])
+    head_check = subprocess.run(
+        ["git", "-C", str(cwd), "rev-parse", "--verify", "HEAD"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    diff_target = ["diff", "--no-prefix", "HEAD"] if head_check.returncode == 0 else ["diff", "--no-prefix", "--cached"]
+    try:
+        name_status = anti_cheat_hook.run_git(cwd, [*diff_target, "--name-status"])
+        diff_text = anti_cheat_hook.run_git(cwd, [*diff_target, "--unified=0"])
+    except RuntimeError as exc:
+        return False, f"anti_cheat_hook git inspection failed (fail-closed): {exc}"
+
     violations = anti_cheat_hook.inspect_name_status(name_status.splitlines()) + anti_cheat_hook.inspect_unified_diff(
         diff_text
     )
@@ -75,19 +117,50 @@ def run_staged_anti_cheat(cwd: pathlib.Path) -> tuple[bool, str]:
     return True, ""
 
 
+def _parse_transcript_tokens(transcript_path: str | None) -> dict[str, int] | None:
+    """Extract real token metrics from a transcript JSONL if present and structured."""
+    if not transcript_path:
+        return None
+    p = pathlib.Path(transcript_path)
+    if not p.is_file():
+        return None
+    totals = {"uncached_in": 0, "cached_in": 0, "cache_write": 0, "visible_out": 0, "reasoning_out": 0}
+    found = False
+    try:
+        for line in p.read_text(encoding="utf-8", errors="ignore").splitlines()[-200:]:
+            if "token" not in line.lower() and "usage" not in line.lower():
+                continue
+            try:
+                obj = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            usage = obj.get("usage") if isinstance(obj, dict) else None
+            if isinstance(usage, dict):
+                totals["uncached_in"] += int(usage.get("input_tokens") or usage.get("prompt_tokens") or 0)
+                totals["cached_in"] += int(usage.get("cached_input_tokens") or usage.get("cache_read_input_tokens") or 0)
+                totals["cache_write"] += int(usage.get("cache_creation_input_tokens") or 0)
+                totals["visible_out"] += int(usage.get("output_tokens") or usage.get("completion_tokens") or 0)
+                totals["reasoning_out"] += int(usage.get("reasoning_tokens") or 0)
+                found = True
+    except OSError:
+        return None
+    return totals if found else None
+
+
 def run_verification(
     commands: list[str],
     cwd: pathlib.Path,
     timeout: int = 120,
     check_anti_cheat: bool = True,
+    use_sandbox: bool = False,
 ) -> tuple[bool, list[dict[str, Any]]]:
     results: list[dict[str, Any]] = []
     if check_anti_cheat:
-        ac_ok, ac_msg = run_staged_anti_cheat(cwd)
+        ac_ok, ac_msg = run_working_tree_anti_cheat(cwd)
         if not ac_ok:
             results.append(
                 {
-                    "command": "anti_cheat_hook --staged",
+                    "command": "anti_cheat_hook --working-tree",
                     "returncode": 2,
                     "passed": False,
                     "tail": ac_msg,
@@ -97,9 +170,14 @@ def run_verification(
 
     all_ok = True
     for cmd in commands:
+        exec_argv = (
+            ["bash", str(SANDBOX_SCRIPT), "--no-cgroup", "--workspace", str(cwd), "--", "bash", "-lc", cmd]
+            if (use_sandbox and SANDBOX_SCRIPT.is_file())
+            else ["bash", "-lc", cmd]
+        )
         try:
             proc = subprocess.run(
-                ["bash", "-lc", cmd],
+                exec_argv,
                 cwd=str(cwd),
                 capture_output=True,
                 text=True,
@@ -113,6 +191,7 @@ def run_verification(
                     "command": cmd,
                     "returncode": proc.returncode,
                     "passed": passed,
+                    "sandboxed": use_sandbox and SANDBOX_SCRIPT.is_file(),
                     "tail": tail_err,
                 }
             )
@@ -125,6 +204,7 @@ def run_verification(
                     "command": cmd,
                     "returncode": 124,
                     "passed": False,
+                    "sandboxed": use_sandbox and SANDBOX_SCRIPT.is_file(),
                     "tail": f"Command timed out after {timeout}s",
                 }
             )
@@ -135,35 +215,66 @@ def run_verification(
 
 def _log_gate_telemetry(
     db_path: pathlib.Path | None,
-    project: str,
+    cwd: pathlib.Path,
     task_id: str,
     harness: str,
     passed: bool,
     retries: int,
     duration_ms: int,
     notes: str,
+    transcript_path: str | None = None,
 ) -> None:
     if agent_ops_db is None or db_path is None:
         return
+    tokens = _parse_transcript_tokens(transcript_path)
+    record: dict[str, Any] = {
+        "project": cwd.name,
+        "domain": detect_domain(cwd),
+        "task_id": task_id,
+        "harness": harness,
+        "role": "builder",
+        "effort_level": "medium",
+        "telemetry_source": "transcript" if tokens else "gate_only",
+        "gate_status": "PASS" if passed else "FAIL",
+        "retries": retries,
+        "duration_ms": duration_ms,
+        "accepted": passed,
+        "notes": notes[:200],
+    }
+    if tokens:
+        record.update(tokens)
     try:
-        agent_ops_db.log_run(
-            db_path,
-            {
-                "project": project,
-                "domain": "dotfiles",
-                "task_id": task_id,
-                "harness": harness,
-                "role": "builder",
-                "effort_level": "medium",
-                "gate_status": "PASS" if passed else "FAIL",
-                "retries": retries,
-                "duration_ms": duration_ms,
-                "accepted": passed,
-                "notes": notes[:200],
-            },
-        )
+        agent_ops_db.log_run(db_path, record)
     except Exception:
-        pass
+        return
+
+
+def _emit_stop_failure(
+    harness: str,
+    reason: str,
+    cwd: pathlib.Path,
+    task_id: str,
+    args: argparse.Namespace,
+    duration_ms: int,
+    transcript_path: str | None,
+) -> int:
+    state_file = retry_breaker.resolve_state_file(args.state_file)
+    db_path = agent_ops_db.resolve_db_path(args.db) if agent_ops_db else None
+    breaker, _ = retry_breaker.record_fail(
+        state_file, task_id, harness, reason=reason[:200], max_retries=args.max_retries
+    )
+    retries = int(breaker.get("failures", 1))
+    _log_gate_telemetry(db_path, cwd, task_id, harness, False, retries, duration_ms, reason, transcript_path)
+
+    msg = f"VERIFY_GATE_FAILED (exit 2, retry {retries}/{args.max_retries}): {reason}"
+    if harness == "agy-stop":
+        if breaker.get("status") == "CIRCUIT_OPEN":
+            print(json.dumps({"decision": "allow", "reason": f"CIRCUIT_OPEN: {msg}"}))
+            return 0
+        print(json.dumps({"decision": "continue", "reason": msg}))
+        return 0
+    print(json.dumps({"decision": "block", "reason": msg}))
+    return 2
 
 
 def _handle_stop_hook(harness: str, args: argparse.Namespace) -> int:
@@ -184,15 +295,48 @@ def _handle_stop_hook(harness: str, args: argparse.Namespace) -> int:
             return 0
 
     cwd = pathlib.Path(str(payload.get("cwd") or args.cwd)).resolve()
+    task_id = str(payload.get("conversationId") or payload.get("session_id") or cwd.name)
+    transcript_path = payload.get("transcriptPath") if isinstance(payload.get("transcriptPath"), str) else None
     cfg = cwd / ".verify-gate.json"
+    t0 = time.monotonic()
+
+    # Even without .verify-gate.json, NEVER silently allow a dirty git repo with test/guard tampering!
     if not cfg.is_file():
+        if is_git_repo(cwd) and has_git_changes(cwd):
+            ac_ok, ac_msg = run_working_tree_anti_cheat(cwd)
+            duration_ms = int((time.monotonic() - t0) * 1000)
+            if not ac_ok:
+                return _emit_stop_failure(harness, ac_msg, cwd, task_id, args, duration_ms, transcript_path)
+            if (cwd / "tests").is_dir():
+                all_ok, results = run_verification(
+                    ["python3 -m unittest discover -s tests -q"],
+                    cwd=cwd,
+                    timeout=args.timeout,
+                    check_anti_cheat=False,
+                    use_sandbox=args.sandbox,
+                )
+                duration_ms = int((time.monotonic() - t0) * 1000)
+                if not all_ok:
+                    failed = results[-1]
+                    return _emit_stop_failure(
+                        harness, f"`{failed['command']}` failed:\n{failed['tail']}", cwd, task_id, args, duration_ms, transcript_path
+                    )
         print(json.dumps({"decision": "allow"} if harness == "agy-stop" else {}))
         return 0
 
-    task_id = str(payload.get("conversationId") or payload.get("session_id") or cwd.name)
-    t0 = time.monotonic()
-    commands = load_commands([], cfg)
-    all_ok, results = run_verification(commands, cwd=cwd, timeout=args.timeout, check_anti_cheat=True)
+    try:
+        commands, cfg_sandbox = load_config([], cfg)
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        duration_ms = int((time.monotonic() - t0) * 1000)
+        return _emit_stop_failure(harness, f"invalid .verify-gate.json: {exc}", cwd, task_id, args, duration_ms, transcript_path)
+
+    all_ok, results = run_verification(
+        commands,
+        cwd=cwd,
+        timeout=args.timeout,
+        check_anti_cheat=True,
+        use_sandbox=args.sandbox or cfg_sandbox,
+    )
     duration_ms = int((time.monotonic() - t0) * 1000)
 
     state_file = retry_breaker.resolve_state_file(args.state_file)
@@ -200,31 +344,20 @@ def _handle_stop_hook(harness: str, args: argparse.Namespace) -> int:
 
     if all_ok:
         retry_breaker.record_pass(state_file, task_id, harness)
-        _log_gate_telemetry(db_path, cwd.name, task_id, harness, True, 0, duration_ms, "stop gate passed")
+        _log_gate_telemetry(db_path, cwd, task_id, harness, True, 0, duration_ms, "stop gate passed", transcript_path)
         print(json.dumps({"decision": "allow"} if harness == "agy-stop" else {}))
         return 0
 
     failed = results[-1]
-    breaker, _ = retry_breaker.record_fail(
-        state_file,
-        task_id,
+    return _emit_stop_failure(
         harness,
-        reason=f"{failed['command']} -> exit {failed['returncode']}",
-        max_retries=args.max_retries,
+        f"`{failed['command']}` returned {failed['returncode']}.\n{failed['tail']}",
+        cwd,
+        task_id,
+        args,
+        duration_ms,
+        transcript_path,
     )
-    retries = int(breaker.get("failures", 1))
-    _log_gate_telemetry(db_path, cwd.name, task_id, harness, False, retries, duration_ms, failed["command"])
-
-    reason = f"VERIFY_GATE_FAILED (exit 2, retry {retries}/{args.max_retries}): `{failed['command']}` failed.\n{failed['tail']}"
-    if harness == "agy-stop":
-        if breaker.get("status") == "CIRCUIT_OPEN":
-            print(json.dumps({"decision": "allow", "reason": f"CIRCUIT_OPEN: {reason}"}))
-            return 0
-        print(json.dumps({"decision": "continue", "reason": reason}))
-        return 0
-
-    print(json.dumps({"decision": "block", "reason": reason}))
-    return 2
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -234,12 +367,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--cmd", action="append", default=[], help="Verification shell command (repeatable)")
     parser.add_argument("--config", default=None, help="Optional JSON file with {'commands': [...]}")
     parser.add_argument("--timeout", type=int, default=120, help="Per-command timeout in seconds")
+    parser.add_argument("--sandbox", action="store_true", help="Run verification commands inside run-bwrap.sh")
     parser.add_argument("--task-id", default=None, help="Optional task ID for MAX_RETRIES=3 circuit breaker")
     parser.add_argument("--gate-name", default="verify_gate", help="Gate name for circuit breaker")
     parser.add_argument("--state-file", default=None, help="Override retry_breaker JSON state file")
     parser.add_argument("--db", default=None, help="Optional SQLite DB path for telemetry logging")
     parser.add_argument("--log-telemetry", action="store_true", help="Log run outcome to agent_ops_db")
-    parser.add_argument("--no-anti-cheat", action="store_true", help="Skip staged anti_cheat_hook check")
+    parser.add_argument("--no-anti-cheat", action="store_true", help="Skip working-tree anti_cheat_hook check")
     parser.add_argument("--max-retries", type=int, default=retry_breaker.DEFAULT_MAX_RETRIES)
     args = parser.parse_args(argv)
 
@@ -249,7 +383,7 @@ def main(argv: list[str] | None = None) -> int:
     cwd = pathlib.Path(args.cwd).resolve()
     config_path = pathlib.Path(args.config).resolve() if args.config else (cwd / ".verify-gate.json")
     try:
-        commands = load_commands(args.cmd, config_path if (args.config or config_path.is_file()) else None)
+        commands, cfg_sandbox = load_config(args.cmd, config_path if (args.config or config_path.is_file()) else None)
     except (OSError, ValueError, json.JSONDecodeError) as exc:
         print(f"VERIFY_GATE_ERROR (fail-closed): {exc}", file=sys.stderr)
         return 2
@@ -264,6 +398,7 @@ def main(argv: list[str] | None = None) -> int:
         cwd=cwd,
         timeout=args.timeout,
         check_anti_cheat=not args.no_anti_cheat,
+        use_sandbox=args.sandbox or cfg_sandbox,
     )
     duration_ms = int((time.monotonic() - t0) * 1000)
     breaker_state: dict[str, Any] | None = None
@@ -288,7 +423,7 @@ def main(argv: list[str] | None = None) -> int:
         db_path = agent_ops_db.resolve_db_path(args.db) if agent_ops_db else None
         _log_gate_telemetry(
             db_path,
-            cwd.name,
+            cwd,
             args.task_id or "cli",
             "cli",
             all_ok,

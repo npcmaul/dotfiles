@@ -2,5 +2,13 @@ line-length = 120
 target-version = "py313"
 
 [lint]
-select = ["E", "F", "W"]
+select = ["E", "F", "W", "B", "S", "I", "UP"]
 ignore = ["E402", "E501"]
+
+[lint.per-file-ignores]
+"tests/*.py" = ["S101", "S108", "S603", "S607"]
+"templates/ai-agent-arch/eval_4layer_template.py" = ["S101"]
+"home/guards/*.py" = ["S603", "S607"]
+"home/ops/*.py" = ["S603", "S607"]
+"scripts/*.py" = ["S603", "S607"]
+"benchmarks/*.py" = ["S603", "S607"]

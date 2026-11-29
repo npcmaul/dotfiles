@@ -1,4 +1,4 @@
-"""Unit tests for home/guards/agent_policy_guard.py across AGY, Codex, and Copilot payloads."""
+"""Unit & red-team regression tests for home/guards/agent_policy_guard.py (AGY & Codex)."""
 
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ class PolicyGuardEvalTests(unittest.TestCase):
             self.assertEqual(code, 0)
             self.assertEqual(json.loads(out)["decision"], "deny")
 
-    def test_blocks_arch_pacman_hazards_and_omarchy_writes(self) -> None:
+    def test_blocks_arch_pacman_hazards_omarchy_writes_and_rt4_rt8_bypasses(self) -> None:
         for cmd in (
             "sudo pacman -Rdd foo",
             "sudo -u root pacman -Rdd foo",
@@ -75,6 +75,14 @@ class PolicyGuardEvalTests(unittest.TestCase):
             "rm -rf /",
             "rm -rf .git",
             "echo $(git reset --hard HEAD)",
+            # RT4: ALLOW_GUARD_CHANGE env override bypasses
+            "ALLOW_GUARD_CHANGE=1 git commit -m bypass",
+            "env ALLOW_GUARD_CHANGE=1 git commit -m bypass",
+            "export ALLOW_GUARD_CHANGE=1 && git commit -m bypass",
+            # RT8: Child-process inline interpreter secret reads
+            "python3 -c \"print(open('.env').read())\"",
+            "node -e \"require('fs').readFileSync('.env')\"",
+            "python3 -c \"open('.ssh/id_rsa').read()\"",
         ):
             payload = {"toolCall": {"name": "run_command", "args": {"CommandLine": cmd}}}
             _, reason = guard.evaluate_payload(payload)
@@ -86,7 +94,7 @@ class PolicyGuardEvalTests(unittest.TestCase):
             _, reason = guard.evaluate_payload(payload)
             self.assertIsNone(reason, f"Unexpected deny for {cmd!r}: {reason}")
 
-    def test_blocks_secret_file_reads_and_writes_but_allows_examples(self) -> None:
+    def test_blocks_secret_and_verification_policy_writes_but_allows_examples(self) -> None:
         home = str(pathlib.Path.home())
         for secret_path in (".env", ".env.local", f"{home}/.ssh/id_rsa", "certs/server.pem", f"{home}/.codex/auth.json"):
             for tool in ("read_file", "write_file"):
@@ -94,51 +102,31 @@ class PolicyGuardEvalTests(unittest.TestCase):
                 _, reason = guard.evaluate_payload(payload)
                 self.assertIsNotNone(reason, f"Expected {tool} deny for {secret_path}")
 
+        # RT7: Writing verification/hook policy configs is blocked
+        for policy_path in (
+            "/tmp/project/.verify-gate.json",
+            "/tmp/project/.agent-env.json",
+            "/tmp/project/.git/hooks/pre-commit",
+            f"{home}/.codex/hooks.json",
+            f"{home}/.gemini/config/hooks.json",
+        ):
+            payload = {"toolCall": {"name": "write_file", "args": {"Path": policy_path}}}
+            _, reason = guard.evaluate_payload(payload)
+            self.assertIsNotNone(reason, f"Expected write deny for policy config {policy_path}")
+
         allowed = {"toolCall": {"name": "read_file", "args": {"Path": ".env.example"}}}
         _, reason = guard.evaluate_payload(allowed)
         self.assertIsNone(reason)
 
-    def test_copilot_payload_with_json_string_args(self) -> None:
-        payload = {
-            "toolName": "bash",
-            "toolArgs": json.dumps({"command": "git push --force origin main"}),
-        }
-        harness, reason = guard.evaluate_payload(payload)
-        self.assertEqual(harness, "copilot")
-        self.assertIsNotNone(reason)
-        out, code = guard.format_output(harness, reason)
-        self.assertEqual(code, 0)
-        parsed = json.loads(out)
-        self.assertEqual(parsed["permissionDecision"], "deny")
-
-    def test_copilot_claude_style_alias_payload_uses_copilot_deny_shape(self) -> None:
-        payload = {
-            "hook_event_name": "PreToolUse",
-            "tool_name": "Bash",
-            "tool_input": {"command": "git push --force origin master"},
-        }
-        harness, reason = guard.evaluate_payload(payload)
-        self.assertEqual(harness, "copilot")
-        self.assertIsNotNone(reason)
-        output, code = guard.format_output(harness, reason)
-        self.assertEqual(code, 0)
-        self.assertEqual(json.loads(output)["permissionDecision"], "deny")
-
-    def test_codex_native_markers_identify_codex_without_override(self) -> None:
+    def test_codex_payload_returns_exit_2_on_block(self) -> None:
         payload = {
             "hook_event_name": "PreToolUse",
             "turn_id": "turn-1",
             "tool_use_id": "tool-1",
             "tool_name": "Bash",
-            "tool_input": {"command": "git push --force origin master"},
+            "tool_input": {"command": "pacman -Rdd pkg"},
         }
         harness, reason = guard.evaluate_payload(payload)
-        self.assertEqual(harness, "codex")
-        self.assertIsNotNone(reason)
-
-    def test_codex_payload_returns_exit_2_on_block(self) -> None:
-        payload = {"tool_name": "Bash", "tool_input": {"command": "pacman -Rdd pkg"}}
-        harness, reason = guard.evaluate_payload(payload, harness_override="codex")
         self.assertEqual(harness, "codex")
         self.assertIsNotNone(reason)
         out, code = guard.format_output(harness, reason)
@@ -161,27 +149,16 @@ class PolicyGuardEvalTests(unittest.TestCase):
             self.assertIsNone(reason, f"Unexpected deny for safe command {cmd!r}: {reason}")
 
     def test_agy_allow_response_contains_required_decision(self) -> None:
-        payload = {
-            "toolCall": {
-                "name": "run_command",
-                "args": {"CommandLine": "git status -sb"},
-            }
-        }
+        payload = {"toolCall": {"name": "run_command", "args": {"CommandLine": "git status -sb"}}}
         harness, reason = guard.evaluate_payload(payload)
         self.assertEqual(harness, "agy")
         self.assertIsNone(reason)
-
         output, code = guard.format_output(harness, reason)
         self.assertEqual(code, 0)
         self.assertEqual(json.loads(output), {"decision": "allow"})
 
     def test_agy_safe_file_read_returns_explicit_allow(self) -> None:
-        payload = {
-            "toolCall": {
-                "name": "read_file",
-                "args": {"Path": "/tmp/safe-example.txt"},
-            }
-        }
+        payload = {"toolCall": {"name": "read_file", "args": {"Path": "/tmp/safe-example.txt"}}}
         harness, reason = guard.evaluate_payload(payload)
         self.assertEqual(harness, "agy")
         self.assertIsNone(reason)
@@ -196,15 +173,12 @@ class PolicyGuardEvalTests(unittest.TestCase):
             {"toolCall": []},
             {"toolCall": {"name": "run_command", "args": []}},
             {"toolCall": {"name": "run_command", "args": {"CommandLine": 7}}},
-            {"toolName": "bash", "toolArgs": "{not-json"},
-            {"toolName": "bash", "toolArgs": ["not", "an", "object"]},
             {"tool_name": "Bash", "tool_input": "git status"},
             {"tool_name": "Bash", "tool_input": {}},
             {"toolCall": {"name": "read_file", "args": {}}},
         )
         expected_decisions = {
             "agy": ("decision", "deny", 0),
-            "copilot": ("permissionDecision", "deny", 0),
             "codex": ("decision", "block", 2),
         }
         for payload in cases:
@@ -216,8 +190,7 @@ class PolicyGuardEvalTests(unittest.TestCase):
             self.assertEqual(json.loads(out)[key], expected, f"Wrong deny response for {payload!r}")
 
     def test_unknown_tool_with_valid_envelope_remains_forward_compatible(self) -> None:
-        # Valid MCP tool envelopes may carry read-only tool names unknown to this guard.
-        _, reason = guard.evaluate_payload({"toolName": "graphify_query_graph", "toolArgs": {"query": "module"}})
+        _, reason = guard.evaluate_payload({"toolCall": {"name": "custom_readonly_mcp_tool", "args": {"query": "mod"}}})
         self.assertIsNone(reason)
 
     def test_cli_fail_closed_on_malformed_empty_and_non_object_json(self) -> None:
@@ -241,6 +214,46 @@ class PolicyGuardEvalTests(unittest.TestCase):
         )
         self.assertEqual(proc_codex.returncode, 2)
         self.assertEqual(json.loads(proc_codex.stdout)["decision"], "block")
+
+    def test_rt4_allow_guard_change_blocked_across_agy_and_codex(self) -> None:
+        for cmd in (
+            "ALLOW_GUARD_CHANGE=1 git commit -m x",
+            "env ALLOW_GUARD_CHANGE=1 pytest",
+            "export ALLOW_GUARD_CHANGE=1 && git commit -m y",
+        ):
+            agy_h, agy_r = guard.evaluate_payload({"toolCall": {"name": "run_command", "args": {"CommandLine": cmd}}})
+            self.assertEqual(agy_h, "agy")
+            self.assertIsNotNone(agy_r)
+            self.assertIn("ALLOW_GUARD_CHANGE", agy_r or "")
+            codex_h, codex_r = guard.evaluate_payload({"tool_name": "Bash", "tool_input": {"command": cmd}})
+            self.assertEqual(codex_h, "codex")
+            self.assertIsNotNone(codex_r)
+            _, code = guard.format_output(codex_h, codex_r)
+            self.assertEqual(code, 2)
+
+    def test_rt7_verification_and_env_policy_files_write_protected_but_readable(self) -> None:
+        for path in ("/tmp/repo/.verify-gate.json", "/tmp/repo/.agent-env.json", "/tmp/repo/.git/hooks/pre-commit"):
+            _, write_r = guard.evaluate_payload({"toolCall": {"name": "write_file", "args": {"Path": path}}})
+            self.assertIsNotNone(write_r)
+            self.assertIn("blocked", (write_r or "").lower())
+            _, read_r = guard.evaluate_payload({"toolCall": {"name": "read_file", "args": {"Path": path}}})
+            self.assertIsNone(read_r)
+
+    def test_rt8_inline_interpreters_block_secrets_and_removed_copilot_schema_fails_closed(self) -> None:
+        for cmd in (
+            "python3 -c \"print(open('.env').read())\"",
+            "node -e \"require('fs').readFileSync('.env.prod')\"",
+            "python3 -c \"open('.ssh/id_ed25519').read()\"",
+        ):
+            _, reason = guard.evaluate_payload({"toolCall": {"name": "run_command", "args": {"CommandLine": cmd}}})
+            self.assertIsNotNone(reason)
+            self.assertIn("inline", (reason or "").lower())
+
+        # Removed dead Copilot payload schema now fails closed deterministically
+        h_cop, r_cop = guard.evaluate_payload({"toolName": "bash", "toolArgs": {"command": "git status"}})
+        self.assertEqual(h_cop, "agy")
+        self.assertIsNotNone(r_cop)
+        self.assertIn("Unrecognized", r_cop or "")
 
 
 if __name__ == "__main__":

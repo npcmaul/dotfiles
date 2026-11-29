@@ -2,27 +2,26 @@
 
 All notable changes to this repository are documented in this file.
 
-## [3.0.0] — 2026-11-29 (Clean-Slate GreenSlate Overhaul — `D-013`)
+## [4.0.0] — 2026-11-29 (Two-Layer Platform, Red-Team Hardening & Upstream Skill Migrations — `D-014`)
 
 ### Added
-- **Wired Stop Verification Hooks:** Connected `home/guards/verify_gate.py` directly into `home/harnesses/antigravity/hooks.json` (`Stop`) and `home/harnesses/codex/hooks.json` (`Stop`), orchestrating `.verify-gate.json`, `anti_cheat_hook.py`, `retry_breaker.py` (`MAX_RETRIES=3`), and `agent_ops_db.py` telemetry.
-- **User-Space Cgroup v2 Isolation:** Upgraded `home/sandbox/run-bwrap.sh` with `systemd-run --user --scope -p MemoryMax=4G -p TasksMax=256` and workspace `.env` masking.
-- **Declarative Python Eval & DS Runtime:** Added `ruff` and `python3.withPackages [ pytest polars duckdb ]` to `home.nix` (zero `pacman`/`sudo`).
-- **Real Local Benchmark Suite (`H1–H4`):** Added `benchmarks/run_benchmarks.py` and `benchmarks/RESULTS.md` measuring live sandbox latency/security, exit-code-2 enforcement, token-footprint reduction, and end-to-end SWE/AI-Agent/CRISP-DM domain readiness.
-- **Enterprise Open-Source Governance:** Added `ARCHITECTURE.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`, `LICENSE` (MIT), `.verify-gate.json`, `.github/ISSUE_TEMPLATE/`, and `.github/PULL_REQUEST_TEMPLATE.md`.
+- **Two-Layer Capability Architecture (`home/ops/agent_env.py` + `profiles/`):** Isolated virtualenv-style project environments for `agentic-swe`, `ai-agent-engineering`, and `data-science` with deterministic skill priority, conflict-group exclusion (`frontend-design` XOR `design-taste-frontend`), pre-install security auditing, and SHA256 `skill-lock.json`.
+- **Mandatory `lavish-axi` Domain Adoption & Exclusion:** Adopted `lavish-axi@0.1.99` + `lavish` skill exclusively for `agentic-swe` and `ai-agent-engineering`; enforced programmatic exit-code-2 exclusion in `data-science` and zero global exposure.
+- **Real Transcript Telemetry (`agentsview v0.48.0`) & Strict Verification Stack:** Packaged `agentsview`, `mypy` (`1.20.1`), and `hypothesis` (`6.151.10`) declaratively in `home.nix`; tightened `ruff.toml` to `["E", "F", "W", "B", "S", "I", "UP"]`; added property-based fuzz tests (`tests/test_property_based.py`) and 3-domain isolation tests (`tests/test_two_layer_isolation.py`).
+- **Standard 5 & 6 Upgrades:** Added Pattern 3 (multi-turn SQLite state/memory) and Pattern 4 (multi-agent Builder -> Fresh-Context Validator handoff) to `eval_4layer_template.py`; added dynamic semantic KB updater, semantic duplicate detector, and `ComputeBudgetGuard` to `data_contract_and_gates.py`.
 
-### Changed
-- **Telemetry Schema (`home/ops/agent_ops_db.py`):** Added `gate_status`, `retries`, and `duration_ms` columns with automatic SQLite migration.
-- **Runnable Domain Templates:** Upgraded `templates/ai-agent-arch/eval_4layer_template.py` to native `pytest` tests and `templates/crisp-dm-ds/data_contract_and_gates.py` to execute real memory-capped DuckDB + Polars `LazyFrame` pipelines.
-- **Clean-Slate `README.md` & Skills:** Rebuilt `README.md` with Mermaid architecture diagram and verified benchmarks; updated all 6 `skills/*/SKILL.md` manifests to remove legacy links.
+### Changed & Security Fixes (9/9 Red-Team Bypasses Remediated)
+- **`verify_gate.py`:** Eliminated silent pass on dirty repos without `.verify-gate.json`, enforced fail-closed exit `2` on empty `"commands": []`, switched anti-cheat inspection to full working tree (`git diff HEAD`), added `--sandbox` execution mode, and fixed honest `NULL` `gate_only` telemetry.
+- **`anti_cheat_hook.py`:** Added assertion-dilution tautology detection (`assert True`), multi-language test/skip coverage (Python, JS/TS, Go, Rust), `.verify-gate.json`/`.agent-env.json` protection, and interactive-only override guard.
+- **`agent_policy_guard.py`:** Removed dead `copilot` code, blocked `ALLOW_GUARD_CHANGE` env overrides, write-protected `.verify-gate.json`/`.agent-env.json`/`.git/hooks/`, and blocked inline `python3 -c`/`node -e` secret access.
+- **`run-bwrap.sh`:** Added `--clearenv` environment sanitization and recursive workspace `.env*` masking.
+- **`home.nix`:** Wired `~/.codex/hooks.json` directly instead of a passive blueprint path.
 
-### Removed
-- Pruned **37 legacy files**: unused OpenCode & Copilot harness configs, unwired baseline snapshots, 15 stale 9-layer/7-harness prose docs and legacy SVGs, 7 duplicate generic templates, and 9 synthetic static JSON replay stubs (`evaluation/`).
+### Migrated & Removed
+- **Migrated & Removed All 6 Obsolete Built-In Skills (`skills/*`):** Replaced with curated `obra/superpowers` (11 skills, MIT) + `mattpocock/skills` (`grilling`, `handoff` global; `improve-codebase-architecture`, `domain-modeling`, `diagnosing-bugs` project-scoped, MIT) and moved `audit_repo_hygiene.sh` into `home/guards/audit_repo_hygiene.sh`.
 
-## [2.0.0] — 2026-11-29 (Agentic v2 Overhaul — `D-012`)
+## [3.0.0] — 2026-11-29 (Clean-Slate GreenSlate Overhaul — `D-013`)
+- Pruned 37 legacy files, wired initial `Stop` hooks, added cgroup v2 `run-bwrap.sh`, enterprise docs, and `H1–H4` benchmarks.
 
-- Hardened OpenCode guard fail-closed handling, introduced `home/sandbox/`, `verify_gate.py`, `retry_breaker.py`, `anti_cheat_hook.py`, `agent_ops_db.py`, and initial domain templates.
-
-## [1.0.0] — 2026-11-28 (Initial Declarative Dotfiles & PreToolUse Guards — `D-010`)
-
-- Established Nix Flakes + Home Manager dotfiles, canonical `home/AGENTS.md`, shared `agent_policy_guard.py`, 6 portable skills, and GitHub Actions CI.
+## [2.0.0] — 2026-11-29 (`D-012`) & [1.0.0] — 2026-11-28 (`D-010`)
+- Initial Nix Flakes + Home Manager dotfiles, `agent_policy_guard.py`, and GitHub Actions CI.

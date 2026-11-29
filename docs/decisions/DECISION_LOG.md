@@ -207,3 +207,18 @@
   4. Author enterprise open-source governance (`README.md`, `ARCHITECTURE.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`, `LICENSE`, `.github/` templates) and real local empirical benchmark suite (`benchmarks/run_benchmarks.py` -> `benchmarks/RESULTS.md`) validating `H1–H4`.
 - **Consequences:** Zero passive enforcement scripts, zero dead harness clutter, zero broken documentation links, real runnable `pytest` + DuckDB/Polars domain smoke tests, and live measured host benchmarks.
 - **Provenance:** Clean-Slate Autonomous Dotfiles & Agentic Workflow Architect (`overhaul/greenslate-v3`, `2026-11-29`).
+
+---
+
+### D-014 — Two-Layer Capability Platform, 9/9 Red-Team Remediations, Direct Codex Hook Wiring, agentsview, and Mandatory Upstream Migrations (Superpowers, Matt Pocock, lavish-axi)
+
+- **Date:** 2026-11-29
+- **Status:** ACCEPTED
+- **Context:** Adversarial red-teaming reproduced 9 real vulnerabilities in v3 (silent Stop pass without `.verify-gate.json`, empty `commands: []` bypass, unstaged test deletion bypass, `ALLOW_GUARD_CHANGE=1` env bypass, assertion dilution `assert True`, Python-only anti-cheat blindness, unprotected `.verify-gate.json`, inline `python3 -c` `.env` bypass, and misleading 0-token telemetry), plus indirect Codex hook wiring (`~/.config/...` instead of `~/.codex/hooks.json`) and dead `copilot` guard code. Additionally, supporting three distinct project domains (Agentic SWE, AI Agent Engineering, Data Science) required isolating domain-specific capabilities from the global profile and migrating from bespoke built-in skills to authoritative upstream methodologies.
+- **Decision:**
+  1. Remediate all 9 red-team vulnerabilities structurally across `agent_policy_guard.py` (remove dead `copilot` code, block `ALLOW_GUARD_CHANGE`, protect `.verify-gate.json`/`.agent-env.json`/`.git/hooks/`, block inline interpreter secret reads), `anti_cheat_hook.py` (working-tree `git diff HEAD`, tautology detection, Python/TS/JS/Go/Rust skips), `verify_gate.py` (fail-closed empty commands, dirty-repo anti-cheat without config, honest `gate_only` NULL telemetry), `run-bwrap.sh` (`--clearenv` + `.env*` masking), and `home.nix` (direct `~/.codex/hooks.json` wiring).
+  2. Strengthen Standard 2/5/6 verification: tighten `ruff.toml` to `["E","F","W","B","S","I","UP"]`, add `mypy`, `hypothesis`, and `agentsview v0.48.0` to `home.nix`, add Pattern 3/4 multi-turn & multi-agent evals, and add dynamic semantic KB updater, semantic duplicate detection, and `ComputeBudgetGuard`.
+  3. Implement the Two-Layer Architecture (`home/ops/agent_env.py` + `profiles/{agentic-swe,ai-agent-engineering,data-science,skill_policy.json}`), replacing all 6 obsolete built-in skills (`skills/*`) with curated `obra/superpowers` (11 global skills) + `mattpocock/skills` (`grilling`/`handoff` global; 3 project skills) and migrating `audit_repo_hygiene.sh` into `home/guards/`.
+  4. Adopt `kunchenguid/lavish-axi@0.1.99` strictly inside Layer 2 for `agentic-swe` and `ai-agent-engineering`, and programmatically forbid it (exit code `2`) in `data-science` and Layer 1 global.
+- **Consequences:** All 9 reproduced attacks are deterministically blocked and regression-tested (including Hypothesis fuzzing), zero legacy built-in skill duplicates remain, real `agentsview` telemetry is available globally, and cross-domain tool/skill leakage is prevented in executable code.
+- **Provenance:** Autonomous Dotfiles & Agentic Engineering Architect (`arch/two-layer-platform-v4`, `2026-11-29`).

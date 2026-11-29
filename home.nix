@@ -1,11 +1,31 @@
 { config, pkgs, username ? "user", homeDirectory ? "/home/${username}", ... }:
 
 let
+  # Universal verification, typing, property-testing, and local DS/eval Python runtime
   agentPython = pkgs.python3.withPackages (ps: [
     ps.duckdb
+    ps.hypothesis
+    ps.mypy
     ps.polars
     ps.pytest
   ]);
+
+  # Local-first coding-agent transcript & token analytics binary (kenn-io/agentsview v0.48.0)
+  agentsview = pkgs.stdenvNoCC.mkDerivation rec {
+    pname = "agentsview";
+    version = "0.48.0";
+
+    src = pkgs.fetchurl {
+      url = "https://github.com/kenn-io/agentsview/releases/download/v${version}/agentsview_${version}_linux_amd64.tar.gz";
+      sha256 = "4ea250e9de87530d2850ad3903185982db89a99b45d41363458e05cd18f5e5fc";
+    };
+
+    sourceRoot = ".";
+    installPhase = ''
+      mkdir -p $out/bin
+      install -m755 agentsview $out/bin/agentsview
+    '';
+  };
 in
 {
   # Identity is supplied at evaluation time via flake arguments or --impure USER/HOME.
@@ -13,9 +33,11 @@ in
   home.homeDirectory = homeDirectory;
   home.stateVersion = "26.05";
 
-  # Declarative user-space CLI, lint, eval, and local data-science stack (zero pacman/sudo).
+  # Layer 1 Global Profile: lean universal CLI, verification, and telemetry stack.
+  # Domain-specific tools and skills live strictly in Layer 2 (.agent-env).
   home.packages = with pkgs; [
     agentPython
+    agentsview
     duckdb
     fd
     gitleaks
@@ -40,12 +62,11 @@ in
     };
     ".gemini/config/hooks.json".source = ./home/harnesses/antigravity/hooks.json;
 
-    # Active Role 2: Codex CLI execpolicy rules (directory-level link for auto-discovery)
-    # and wired PreToolUse + Stop hooks blueprint
+    # Active Role 2: Codex CLI execpolicy rules AND directly wired ~/.codex/hooks.json (PreToolUse + Stop)
     ".codex/rules".source = ./home/harnesses/codex/rules;
-    ".config/agent-workflow/harnesses/codex/hooks.json".source = ./home/harnesses/codex/hooks.json;
+    ".codex/hooks.json".source = ./home/harnesses/codex/hooks.json;
 
-    # Deterministic shared guards: PreToolUse, Stop/Verify (exit 2), MAX_RETRIES=3, Anti-Cheat
+    # Deterministic shared guards: PreToolUse, Stop/Verify (exit 2), MAX_RETRIES=3, Anti-Cheat, Publication Hygiene
     ".config/agent-workflow/guards/agent_policy_guard.py" = {
       source = ./home/guards/agent_policy_guard.py;
       executable = true;
@@ -66,6 +87,10 @@ in
       source = ./home/guards/anti_cheat_hook.py;
       executable = true;
     };
+    ".config/agent-workflow/guards/audit_repo_hygiene.sh" = {
+      source = ./home/guards/audit_repo_hygiene.sh;
+      executable = true;
+    };
 
     # Local OS/cgroup v2 & rootless container sandbox wrappers + storage hygiene
     ".config/agent-workflow/sandbox/run-bwrap.sh" = {
@@ -81,19 +106,32 @@ in
       executable = true;
     };
 
-    # Local SQLite 5-metric token telemetry & trace ledger (~/.local/share/agent-ops/)
+    # Layer 1 telemetry ledger & Layer 2 project environment manager
     ".config/agent-workflow/ops/agent_ops_db.py" = {
       source = ./home/ops/agent_ops_db.py;
       executable = true;
     };
+    ".config/agent-workflow/ops/agent_env.py" = {
+      source = ./home/ops/agent_env.py;
+      executable = true;
+    };
 
-    # Progressive-disclosure portable skills (~/.agents/skills/<name>)
-    ".agents/skills/intent-and-contract".source = ./skills/intent-and-contract;
-    ".agents/skills/repo-plan-and-execute".source = ./skills/repo-plan-and-execute;
-    ".agents/skills/checkpoint-and-handoff".source = ./skills/checkpoint-and-handoff;
-    ".agents/skills/evidence-verification".source = ./skills/evidence-verification;
-    ".agents/skills/independent-review".source = ./skills/independent-review;
-    ".agents/skills/publication-gate".source = ./skills/publication-gate;
+    # Layer 1 Global Skills — Migrated Authoritative Superpowers Methodology (MIT, obra/superpowers)
+    ".agents/skills/brainstorming".source = ./vendor/superpowers/skills/brainstorming;
+    ".agents/skills/writing-plans".source = ./vendor/superpowers/skills/writing-plans;
+    ".agents/skills/executing-plans".source = ./vendor/superpowers/skills/executing-plans;
+    ".agents/skills/test-driven-development".source = ./vendor/superpowers/skills/test-driven-development;
+    ".agents/skills/systematic-debugging".source = ./vendor/superpowers/skills/systematic-debugging;
+    ".agents/skills/verification-before-completion".source = ./vendor/superpowers/skills/verification-before-completion;
+    ".agents/skills/requesting-code-review".source = ./vendor/superpowers/skills/requesting-code-review;
+    ".agents/skills/receiving-code-review".source = ./vendor/superpowers/skills/receiving-code-review;
+    ".agents/skills/using-git-worktrees".source = ./vendor/superpowers/skills/using-git-worktrees;
+    ".agents/skills/finishing-a-development-branch".source = ./vendor/superpowers/skills/finishing-a-development-branch;
+    ".agents/skills/writing-skills".source = ./vendor/superpowers/skills/writing-skills;
+
+    # Layer 1 Global Skills — Non-Overlapping Matt Pocock Skills (MIT, mattpocock/skills)
+    ".agents/skills/grilling".source = ./vendor/mattpocock/global/grilling;
+    ".agents/skills/handoff".source = ./vendor/mattpocock/global/handoff;
   };
 
   home.sessionVariables = {};

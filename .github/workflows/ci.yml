@@ -17,20 +17,6 @@ jobs:
       - name: Check diff & whitespace hygiene
         run: git diff --check
 
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-
-      - name: Run deterministic workflow, wiring & link validator
-        run: python3 scripts/validate_workflow.py
-
-      - name: Run full unit test suite
-        run: python3 -m unittest discover -s tests -v
-
-      - name: Check shell syntax across all repository scripts
-        run: find home skills templates -name '*.sh' -exec bash -n {} +
-
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@v17
 
@@ -39,7 +25,14 @@ jobs:
           nix flake check --no-build
           nix build --no-link .#homeConfigurations.default.activationPackage
 
-      - name: Run ruff lint & full-history gitleaks secret scan
+      - name: Run deterministic workflow validator, ruff, mypy, pytest, bash -n & gitleaks
         run: |
-          nix shell --inputs-from . nixpkgs#ruff -c ruff check home scripts tests templates benchmarks
-          nix shell --inputs-from . nixpkgs#gitleaks -c bash skills/publication-gate/scripts/audit_repo_hygiene.sh
+          nix shell --inputs-from . nixpkgs#ruff nixpkgs#gitleaks nixpkgs#ripgrep -c bash -euo pipefail -c '
+            PY="$(nix build --no-link --print-out-paths .#homeConfigurations.default.activationPackage)/home-path/bin/python3"
+            "$PY" scripts/validate_workflow.py
+            ruff check home scripts tests templates benchmarks
+            "$PY" -m mypy --ignore-missing-imports home/guards home/ops scripts templates/ai-agent-arch templates/crisp-dm-ds benchmarks
+            "$PY" -m pytest -q tests templates/ai-agent-arch/eval_4layer_template.py
+            find home templates -name "*.sh" -exec bash -n {} +
+            bash home/guards/audit_repo_hygiene.sh
+          '

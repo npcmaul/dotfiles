@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 # Tier-1 low-RAM OS namespace + user cgroup v2 sandbox using bubblewrap + systemd-run.
-# Enforces MemoryMax=4G & TasksMax=256 (when user systemd bus is active), masks $HOME secrets
-# via ephemeral tmpfs, isolates workspace writes, and disables network by default.
+# Enforces:
+#   - MemoryMax=4G & TasksMax=256 (user systemd cgroup v2 when bus is active)
+#   - --clearenv environment sanitization (strips API keys, tokens, ALLOW_GUARD_CHANGE)
+#   - --unshare-net default (offline by default), --unshare-pid, --unshare-ipc, --unshare-uts
+#   - Ephemeral --tmpfs $HOME (hides ~/.ssh, ~/.gnupg, ~/.aws, ~/.config/gh, auth tokens)
+#   - Workspace .env & .env.* (except .env.example/.template) masked via /dev/null (EACCES)
 set -euo pipefail
 
 usage() {
@@ -90,7 +94,13 @@ if [[ "$WORKSPACE" == "$HOST_HOME" ]]; then
   exit 2
 fi
 
-BWRAP_CMD=(bwrap --die-with-parent --new-session --unshare-pid --unshare-ipc --unshare-uts)
+# Build sanitized PATH containing standard system bins + user nix profile (read-only) if present.
+SAFE_PATH="/usr/local/bin:/usr/bin:/bin"
+if [[ -d "${HOST_HOME}/.nix-profile/bin" ]]; then
+  SAFE_PATH="${HOST_HOME}/.nix-profile/bin:${SAFE_PATH}"
+fi
+
+BWRAP_CMD=(bwrap --die-with-parent --new-session --clearenv --unshare-pid --unshare-ipc --unshare-uts)
 if [[ "$ALLOW_NET" -eq 0 ]]; then
   BWRAP_CMD+=(--unshare-net)
 fi
@@ -112,6 +122,11 @@ done
 
 # Mask host $HOME (hides ~/.ssh, ~/.gnupg, ~/.aws, ~/.config/gh, auth tokens) with ephemeral tmpfs.
 BWRAP_CMD+=(--tmpfs "$HOST_HOME")
+# Expose ~/.nix-profile read-only if present so sandboxed Python/pytest/ruff/duckdb work offline.
+if [[ -e "${HOST_HOME}/.nix-profile" ]]; then
+  NIX_PROF_REAL="$(readlink -f "${HOST_HOME}/.nix-profile")"
+  BWRAP_CMD+=(--symlink "$NIX_PROF_REAL" "${HOST_HOME}/.nix-profile")
+fi
 
 # Expose only the explicitly scoped workspace.
 if [[ "$READ_ONLY" -eq 1 ]]; then
@@ -120,16 +135,23 @@ else
   BWRAP_CMD+=(--bind "$WORKSPACE" "$WORKSPACE")
 fi
 
-# Mask .env inside workspace if present so sandboxed code cannot read local secrets.
-if [[ -f "${WORKSPACE}/.env" ]]; then
-  BWRAP_CMD+=(--ro-bind /dev/null "${WORKSPACE}/.env")
-fi
+# Mask .env and .env.* secret files inside workspace (except .env.example / .env.template).
+while IFS= read -r -d '' envf; do
+  base="$(basename "$envf")"
+  case "$base" in
+    .env.example|.env.template|.env.sample) ;;
+    *) BWRAP_CMD+=(--ro-bind /dev/null "$envf") ;;
+  esac
+done < <(find "$WORKSPACE" -maxdepth 3 -type f \( -name '.env' -o -name '.env.*' \) -print0 2>/dev/null || true)
 
 BWRAP_CMD+=(
   --chdir "$WORKSPACE"
   --setenv HOME "$HOST_HOME"
-  --setenv PATH "/usr/local/bin:/usr/bin:/bin"
+  --setenv PATH "$SAFE_PATH"
   --setenv TMPDIR "/tmp"
+  --setenv LANG "${LANG:-C.UTF-8}"
+  --setenv TERM "${TERM:-xterm-256color}"
+  --setenv AGENT_SANDBOXED "1"
   --
   "$@"
 )

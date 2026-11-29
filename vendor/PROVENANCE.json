@@ -1,0 +1,32 @@
+{
+  "sources": {
+    "obra/superpowers": {
+      "repo": "https://github.com/obra/superpowers",
+      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "license": "MIT",
+      "layer": "global",
+      "pruned_overlapping_or_meta_skills": [
+        "using-superpowers",
+        "diagnosing-superpowers",
+        "dispatching-parallel-agents",
+        "subagent-driven-development"
+      ]
+    },
+    "mattpocock/skills": {
+      "repo": "https://github.com/mattpocock/skills",
+      "commit": "bbadaa631c37af594e5a05c9cefacd9956136b18",
+      "license": "MIT",
+      "global_skills": ["grilling", "handoff"],
+      "project_skills": ["improve-codebase-architecture", "domain-modeling", "diagnosing-bugs"]
+    },
+    "kunchenguid/lavish-axi": {
+      "repo": "https://github.com/kunchenguid/lavish-axi",
+      "commit": "0159b443b7f999ac09f0aa2605e3a1d9ced81e6e",
+      "version": "0.1.99",
+      "license": "MIT",
+      "layer": "project_only",
+      "allowed_domains": ["agentic-swe", "ai-agent-engineering"],
+      "forbidden_domains": ["data-science"]
+    }
+  }
+}

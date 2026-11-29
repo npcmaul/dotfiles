@@ -1,0 +1,48 @@
+{
+  "domain": "agentic-swe",
+  "description": "Agentic Software Development environment with deterministic verification, visual HTML review (lavish-axi), and optional web/security opt-ins.",
+  "mandatory_tools": ["git", "ruff", "pytest", "mypy", "lavish-axi"],
+  "optional_tools": {
+    "web": ["agent-browser"],
+    "security": ["gitleaks"]
+  },
+  "mandatory_skills": [
+    {
+      "name": "lavish",
+      "source_rel": "vendor/lavish-axi/skills/lavish",
+      "repo": "kunchenguid/lavish-axi",
+      "license": "MIT"
+    },
+    {
+      "name": "improve-codebase-architecture",
+      "source_rel": "vendor/mattpocock/project/improve-codebase-architecture",
+      "repo": "mattpocock/skills",
+      "license": "MIT"
+    }
+  ],
+  "optional_skills": [
+    "domain-modeling",
+    "diagnosing-bugs",
+    "vercel-react-best-practices",
+    "vercel-composition-patterns",
+    "frontend-design",
+    "design-taste-frontend",
+    "web-design-guidelines",
+    "trailofbits-security"
+  ],
+  "forbidden_tools": [],
+  "forbidden_skills": ["find-skills", "caveman-compress"],
+  "default_verify_gate": {
+    "sandbox": true,
+    "commands": [
+      "git diff --check",
+      "ruff check .",
+      "python3 -m pytest -q"
+    ]
+  },
+  "permissions": {
+    "sandbox_default": "run-bwrap.sh",
+    "network_default": "none",
+    "memory_max": "4G"
+  }
+}

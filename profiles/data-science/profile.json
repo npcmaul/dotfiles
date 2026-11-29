@@ -1,0 +1,34 @@
+{
+  "domain": "data-science",
+  "description": "Agentic Data Science Pipeline environment (CRISP-DM) using local-first DuckDB + Polars lazy execution, semantic lineage cards, and anti-leakage contracts. Explicitly excludes lavish-axi and frontend/UI tooling.",
+  "mandatory_tools": ["python3", "duckdb", "sqlite3", "pytest", "ruff"],
+  "optional_tools": {},
+  "mandatory_skills": [],
+  "optional_skills": ["domain-modeling"],
+  "forbidden_tools": ["lavish-axi", "agent-browser"],
+  "forbidden_skills": [
+    "lavish",
+    "find-skills",
+    "caveman-compress",
+    "vercel-react-best-practices",
+    "vercel-composition-patterns",
+    "frontend-design",
+    "design-taste-frontend",
+    "web-design-guidelines"
+  ],
+  "default_verify_gate": {
+    "sandbox": true,
+    "commands": [
+      "git diff --check",
+      "ruff check .",
+      "python3 -m pytest -q"
+    ]
+  },
+  "permissions": {
+    "sandbox_default": "run-bwrap.sh",
+    "network_default": "none",
+    "memory_max": "4G",
+    "duckdb_memory_limit": "4GB",
+    "duckdb_threads": 4
+  }
+}

@@ -22,7 +22,6 @@ import sys
 from pathlib import Path
 from typing import Any
 
-
 SECRET_FILE_NAMES = {
     ".env",
     ".netrc",
@@ -61,6 +60,21 @@ PROTECTED_SYSTEM_PREFIXES = (
 
 PROTECTED_POLICY_SUBPATHS = (
     ".config/agent-workflow/guards",
+    ".gemini/config/hooks.json",
+    ".codex/hooks.json",
+    ".codex/rules",
+)
+
+PROTECTED_PROJECT_POLICY_NAMES = {
+    ".verify-gate.json",
+    ".agent-env.json",
+}
+
+INLINE_INTERPRETERS = {"python", "python3", "node", "perl", "ruby", "awk", "sed"}
+INLINE_SECRET_RE = re.compile(
+    r"(?:['\"/\s(]|^)(?:\.env(?!\.(?:example|template|sample)\b)(?:\.[A-Za-z0-9._-]+)?|"
+    r"\.ssh(?:/|$)|id_rsa\b|id_ed25519\b|\.gnupg(?:/|$)|\.aws/credentials\b|"
+    r"\.codex/auth\.json\b|\.config/gh/hosts\.yml\b)"
 )
 
 SHELL_SEPARATORS = ("&&", "||", ";", "|", "\n")
@@ -133,6 +147,9 @@ def is_write_protected_path(raw_path: str, tool_kind: str) -> str | None:
         return reason
     if tool_kind == "write":
         norm = normalize_path(raw_path)
+        base = posixpath.basename(norm)
+        if base in PROTECTED_PROJECT_POLICY_NAMES or "/.git/hooks/" in f"{norm}/" or norm.endswith("/.git/hooks"):
+            return f"Self-modification of verification/hook policy config blocked: {raw_path}"
         home = posixpath.normpath(str(Path.home()))
         for sub in PROTECTED_POLICY_SUBPATHS:
             target = f"{home}/{sub}"
@@ -175,16 +192,16 @@ def _consume_wrapper_options(
     """Skip wrapper options, consuming their values instead of mistaking values for commands."""
     short_value_chars = {opt[1:] for opt in value_options if len(opt) == 2 and opt.startswith("-")}
     while idx < len(tokens):
-        token = tokens[idx]
-        if token == "--":
+        arg = tokens[idx]
+        if arg == "--":
             return idx + 1
-        if not token.startswith("-") or token == "-":
+        if not arg.startswith("-") or arg == "-":
             break
-        option = token.split("=", 1)[0]
+        option = arg.split("=", 1)[0]
         if option in value_options:
-            idx += 2 if "=" not in token else 1
-        elif token.startswith("-") and not token.startswith("--"):
-            cluster = token[1:]
+            idx += 2 if "=" not in arg else 1
+        elif arg.startswith("-") and not arg.startswith("--"):
+            cluster = arg[1:]
             if cluster.isdigit():
                 idx += 1
                 continue
@@ -271,6 +288,10 @@ def _unwrap_cmd_tokens(tokens: list[str]) -> list[str]:
 
 def check_shell_segment(raw_tokens: list[str]) -> str | None:
     """Evaluate a single parsed command segment against hard DENY policies."""
+    for raw_tok in raw_tokens:
+        if re.search(r"\bALLOW_GUARD_CHANGE\b", raw_tok):
+            return "Blocked: ALLOW_GUARD_CHANGE override is forbidden in agent shell commands."
+
     tokens = _unwrap_cmd_tokens(raw_tokens)
     if tokens and tokens[0] == "__policy_parse_error__":
         return "Blocked: malformed or incomplete command-wrapper arguments."
@@ -280,19 +301,29 @@ def check_shell_segment(raw_tokens: list[str]) -> str | None:
     exe = posixpath.basename(tokens[0])
     args = tokens[1:]
 
+    # Block inline interpreter child-process secret reads (e.g. python3 -c "open('.env').read()")
+    if exe in INLINE_INTERPRETERS:
+        for i, token in enumerate(args):
+            if token in {"-c", "-e", "--eval"} and i + 1 < len(args):
+                snippet = args[i + 1]
+                if INLINE_SECRET_RE.search(snippet):
+                    return f"Blocked: inline {exe} script accesses protected secret/env path."
+            elif exe in {"awk", "sed"} and INLINE_SECRET_RE.search(token):
+                return f"Blocked: inline {exe} expression accesses protected secret/env path."
+
     # Shell interpreters can wrap a second command in -c / --command.
     # Re-evaluate that script rather than treating "bash" or "sh" as harmless.
     if exe in {"sh", "ash", "bash", "dash", "zsh"}:
-        for i, token in enumerate(args):
-            if token == "--command" or token.startswith("--command="):
-                if token.startswith("--command="):
-                    nested = token.split("=", 1)[1]
+        for i, arg in enumerate(args):
+            if arg == "--command" or arg.startswith("--command="):
+                if arg.startswith("--command="):
+                    nested = arg.split("=", 1)[1]
                 elif i + 1 < len(args):
                     nested = args[i + 1]
                 else:
                     return "Blocked: shell wrapper is missing its command string."
                 return evaluate_command(nested)
-            if token.startswith("-") and token != "--" and "c" in token[1:]:
+            if arg.startswith("-") and arg != "--" and "c" in arg[1:]:
                 if i + 1 >= len(args):
                     return "Blocked: shell wrapper is missing its command string."
                 return evaluate_command(args[i + 1])
@@ -453,22 +484,6 @@ def extract_tool_action(payload: dict[str, Any]) -> tuple[str, str, dict[str, An
             return "agy", name, {"__policy_error__": "Antigravity tool args must be an object."}
         return "agy", name, raw_args
 
-    if "toolName" in payload or "toolArgs" in payload:
-        name = payload.get("toolName")
-        raw_args = payload.get("toolArgs", {})
-        if not isinstance(name, str) or not name.strip():
-            return "copilot", "", {"__policy_error__": "Copilot payload has no valid toolName."}
-        if raw_args is None:
-            raw_args = {}
-        if isinstance(raw_args, str):
-            try:
-                raw_args = json.loads(raw_args)
-            except json.JSONDecodeError as exc:
-                return "copilot", name, {"__policy_error__": f"Malformed Copilot toolArgs JSON: {exc}"}
-        if not isinstance(raw_args, dict):
-            return "copilot", name, {"__policy_error__": "Copilot toolArgs must decode to an object."}
-        return "copilot", name, raw_args
-
     if "tool_name" in payload or "tool_input" in payload:
         name = payload.get("tool_name")
         raw_input = payload.get("tool_input")
@@ -476,11 +491,7 @@ def extract_tool_action(payload: dict[str, Any]) -> tuple[str, str, dict[str, An
             return "codex", "", {"__policy_error__": "Codex hook payload has no valid tool_name."}
         if not isinstance(raw_input, dict):
             return "codex", name, {"__policy_error__": "Codex tool_input must be an object for guarded tool execution."}
-        # Codex's current hook envelope includes turn_id/tool_use_id; Claude-style
-        # aliases used by Copilot do not. The explicit CLI override remains
-        # authoritative for Codex's own configured hook.
-        harness = "codex" if ("turn_id" in payload or "tool_use_id" in payload) else "copilot"
-        return harness, name, raw_input
+        return "codex", name, raw_input
 
     return "unknown", "", {"__policy_error__": "Unrecognized PreToolUse payload schema; blocked fail-closed."}
 
@@ -547,25 +558,20 @@ def evaluate_payload(payload: dict[str, Any], harness_override: str | None = Non
     return harness, None
 
 def format_output(harness: str, reason: str | None) -> tuple[str, int]:
-    """Format harness-specific stdout JSON and exit code."""
+    """Format harness-specific stdout JSON and exit code (2 active harnesses: agy + codex)."""
     if harness == "agy":
-        # Antigravity requires an explicit PreToolUse decision. Returning {}
-        # is not a neutral allow: the runtime rejects the missing decision and
-        # can block every matched tool call with an empty reason.
         if reason is None:
             return json.dumps({"decision": "allow"}), 0
         return json.dumps({"decision": "deny", "reason": reason}), 0
     if reason is None:
         return "{}", 0
-    if harness == "copilot":
-        return json.dumps({"permissionDecision": "deny", "permissionDecisionReason": reason}), 0
     # Codex PreToolUse blocks cleanly with exit code 2 + JSON reason
     return json.dumps({"decision": "block", "reason": reason}), 2
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--harness", choices=["agy", "copilot", "codex"], default=None)
+    parser.add_argument("--harness", choices=["agy", "codex"], default=None)
     parser.add_argument(
         "--payload",
         help="Hook JSON supplied as an argument when the caller cannot safely stream stdin.",

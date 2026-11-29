@@ -64,7 +64,7 @@ def record_fail(
     key = make_key(task, gate)
     prev = state["entries"].get(key, {})
     failures = int(prev.get("failures", 0)) + 1
-    now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    now = dt.datetime.now(dt.UTC).isoformat(timespec="seconds")
     circuit_open = failures >= max_retries
     entry = {
         "task": task,
@@ -83,7 +83,7 @@ def record_fail(
 def record_pass(state_file: pathlib.Path, task: str, gate: str) -> tuple[dict[str, Any], int]:
     state = load_state(state_file)
     key = make_key(task, gate)
-    now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    now = dt.datetime.now(dt.UTC).isoformat(timespec="seconds")
     entry = {
         "task": task,
         "gate": gate,

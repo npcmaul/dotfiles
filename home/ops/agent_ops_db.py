@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Local SQLite trace index and 5-metric token telemetry ledger (stdlib-only).
+"""Local SQLite trace index and honest 5-metric token telemetry ledger (stdlib-only).
 
-Stores lightweight local operational telemetry in ~/.local/share/agent-ops/telemetry.sqlite3
-with zero background daemons. Tracks the 5 canonical token metrics plus gate diagnostics:
-  uncached_in, cached_in, cache_write, visible_out, reasoning_out,
-  gate_status, retries, duration_ms
+Distinguishes real token-tracked runs (`transcript` / `agentsview` / `manual`) from
+`gate_only` Stop-hook runs (stored with NULL token/cost fields rather than misleading 0s).
+Integrates directly with `agentsview` when available on PATH.
 """
 
 from __future__ import annotations
@@ -15,12 +14,14 @@ import datetime as dt
 import json
 import os
 import pathlib
+import shutil
 import sqlite3
+import subprocess
+from collections.abc import Iterator
 from typing import Any
 
 DEFAULT_DB = pathlib.Path.home() / ".local" / "share" / "agent-ops" / "telemetry.sqlite3"
 
-# Default USD per 1M tokens (Gemini 4 Neon reference: 95% cached discount, 5x output vs fresh input)
 DEFAULT_RATES_PER_M = {
     "uncached_in": 3.00,
     "cached_in": 0.15,
@@ -39,16 +40,17 @@ CREATE TABLE IF NOT EXISTS telemetry_runs (
     harness TEXT NOT NULL,
     role TEXT NOT NULL,
     effort_level TEXT NOT NULL CHECK (effort_level IN ('low', 'medium', 'high')),
-    uncached_in INTEGER NOT NULL DEFAULT 0,
-    cached_in INTEGER NOT NULL DEFAULT 0,
-    cache_write INTEGER NOT NULL DEFAULT 0,
-    visible_out INTEGER NOT NULL DEFAULT 0,
-    reasoning_out INTEGER NOT NULL DEFAULT 0,
+    telemetry_source TEXT NOT NULL DEFAULT 'manual',
+    uncached_in INTEGER,
+    cached_in INTEGER,
+    cache_write INTEGER,
+    visible_out INTEGER,
+    reasoning_out INTEGER,
     gate_status TEXT NOT NULL DEFAULT 'PASS',
     retries INTEGER NOT NULL DEFAULT 0,
     duration_ms INTEGER NOT NULL DEFAULT 0,
     accepted INTEGER NOT NULL CHECK (accepted IN (0, 1)),
-    est_cost_usd REAL NOT NULL DEFAULT 0.0,
+    est_cost_usd REAL,
     notes TEXT NOT NULL DEFAULT ''
 );
 
@@ -85,10 +87,12 @@ def _ensure_migrations(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE telemetry_runs ADD COLUMN retries INTEGER NOT NULL DEFAULT 0")
     if "duration_ms" not in cols:
         conn.execute("ALTER TABLE telemetry_runs ADD COLUMN duration_ms INTEGER NOT NULL DEFAULT 0")
+    if "telemetry_source" not in cols:
+        conn.execute("ALTER TABLE telemetry_runs ADD COLUMN telemetry_source TEXT NOT NULL DEFAULT 'legacy'")
 
 
 @contextlib.contextmanager
-def connect_db(db_path: pathlib.Path):
+def connect_db(db_path: pathlib.Path) -> Iterator[sqlite3.Connection]:
     db_path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(db_path))
     conn.row_factory = sqlite3.Row
@@ -123,27 +127,45 @@ def estimate_cost_usd(
 
 
 def log_run(db_path: pathlib.Path, record: dict[str, Any]) -> dict[str, Any]:
-    ts = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
-    uncached_in = int(record.get("uncached_in", 0))
-    cached_in = int(record.get("cached_in", 0))
-    cache_write = int(record.get("cache_write", 0))
-    visible_out = int(record.get("visible_out", 0))
-    reasoning_out = int(record.get("reasoning_out", 0))
+    ts = dt.datetime.now(dt.UTC).isoformat(timespec="seconds")
+    source = str(record.get("telemetry_source", "manual"))
+    token_fields = ("uncached_in", "cached_in", "cache_write", "visible_out", "reasoning_out")
+    has_token_data = any(record.get(k) is not None for k in token_fields) and source != "gate_only"
+
+    if has_token_data:
+        ui = int(record.get("uncached_in") or 0)
+        ci = int(record.get("cached_in") or 0)
+        cw = int(record.get("cache_write") or 0)
+        vo = int(record.get("visible_out") or 0)
+        ro = int(record.get("reasoning_out") or 0)
+        u_in: int | None = ui
+        c_in: int | None = ci
+        c_wr: int | None = cw
+        v_out: int | None = vo
+        r_out: int | None = ro
+        raw_cost = record.get("est_cost_usd")
+        cost: float | None = (
+            float(raw_cost)
+            if raw_cost is not None
+            else estimate_cost_usd(ui, ci, cw, vo, ro)
+        )
+    else:
+        source = "gate_only"
+        u_in = c_in = c_wr = v_out = r_out = None
+        cost = None
+
     retries = int(record.get("retries", record.get("retry_count", 0)))
     duration_ms = int(record.get("duration_ms", 0))
     gate_status = str(record.get("gate_status", "PASS" if record.get("accepted") else "FAIL"))
-    cost = record.get("est_cost_usd")
-    if cost is None:
-        cost = estimate_cost_usd(uncached_in, cached_in, cache_write, visible_out, reasoning_out)
 
     with connect_db(db_path) as conn:
         cur = conn.execute(
             """
             INSERT INTO telemetry_runs (
                 ts_utc, project, domain, task_id, harness, role, effort_level,
-                uncached_in, cached_in, cache_write, visible_out, reasoning_out,
+                telemetry_source, uncached_in, cached_in, cache_write, visible_out, reasoning_out,
                 gate_status, retries, duration_ms, accepted, est_cost_usd, notes
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 ts,
@@ -153,16 +175,17 @@ def log_run(db_path: pathlib.Path, record: dict[str, Any]) -> dict[str, Any]:
                 record.get("harness", "agy"),
                 record.get("role", "builder"),
                 record.get("effort_level", "medium"),
-                uncached_in,
-                cached_in,
-                cache_write,
-                visible_out,
-                reasoning_out,
+                source,
+                u_in,
+                c_in,
+                c_wr,
+                v_out,
+                r_out,
                 gate_status,
                 retries,
                 duration_ms,
                 1 if record.get("accepted") else 0,
-                float(cost),
+                cost,
                 record.get("notes", ""),
             ),
         )
@@ -170,59 +193,62 @@ def log_run(db_path: pathlib.Path, record: dict[str, Any]) -> dict[str, Any]:
     return {
         "id": run_id,
         "ts_utc": ts,
+        "telemetry_source": source,
         "gate_status": gate_status,
         "retries": retries,
         "duration_ms": duration_ms,
-        "est_cost_usd": float(cost),
+        "est_cost_usd": cost,
         "status": "LOGGED",
     }
 
 
 def generate_report(db_path: pathlib.Path, domain: str | None = None) -> dict[str, Any]:
-    where = "WHERE domain = ?" if domain else ""
-    params = (domain,) if domain else ()
-    with connect_db(db_path) as conn:
-        rows = conn.execute(
-            f"""
+    base_select = """
             SELECT
                 domain,
                 effort_level,
                 COUNT(*) AS total_runs,
                 SUM(accepted) AS accepted_runs,
-                SUM(uncached_in) AS sum_uncached_in,
-                SUM(cached_in) AS sum_cached_in,
-                SUM(cache_write) AS sum_cache_write,
-                SUM(visible_out) AS sum_visible_out,
-                SUM(reasoning_out) AS sum_reasoning_out,
+                SUM(CASE WHEN telemetry_source != 'gate_only' AND uncached_in IS NOT NULL THEN 1 ELSE 0 END) AS token_tracked_runs,
+                SUM(CASE WHEN telemetry_source != 'gate_only' THEN COALESCE(uncached_in, 0) ELSE 0 END) AS sum_uncached_in,
+                SUM(CASE WHEN telemetry_source != 'gate_only' THEN COALESCE(cached_in, 0) ELSE 0 END) AS sum_cached_in,
+                SUM(CASE WHEN telemetry_source != 'gate_only' THEN COALESCE(cache_write, 0) ELSE 0 END) AS sum_cache_write,
+                SUM(CASE WHEN telemetry_source != 'gate_only' THEN COALESCE(visible_out, 0) ELSE 0 END) AS sum_visible_out,
+                SUM(CASE WHEN telemetry_source != 'gate_only' THEN COALESCE(reasoning_out, 0) ELSE 0 END) AS sum_reasoning_out,
                 SUM(retries) AS sum_retries,
                 SUM(CASE WHEN gate_status != 'PASS' THEN 1 ELSE 0 END) AS gate_failures,
                 ROUND(AVG(duration_ms), 2) AS avg_duration_ms,
-                SUM(est_cost_usd) AS total_cost_usd
+                SUM(CASE WHEN telemetry_source != 'gate_only' THEN COALESCE(est_cost_usd, 0.0) ELSE 0.0 END) AS total_cost_usd,
+                SUM(CASE WHEN telemetry_source != 'gate_only' AND accepted = 1 THEN 1 ELSE 0 END) AS token_tracked_accepted
             FROM telemetry_runs
-            {where}
-            GROUP BY domain, effort_level
-            ORDER BY domain, effort_level
-            """,
-            params,
-        ).fetchall()
+    """
+    group_clause = " GROUP BY domain, effort_level ORDER BY domain, effort_level"
+    with connect_db(db_path) as conn:
+        if domain:
+            rows = conn.execute(base_select + " WHERE domain = ?" + group_clause, (domain,)).fetchall()
+        else:
+            rows = conn.execute(base_select + group_clause).fetchall()
 
     groups: list[dict[str, Any]] = []
     for row in rows:
         total_runs = int(row["total_runs"])
         accepted = int(row["accepted_runs"] or 0)
+        token_runs = int(row["token_tracked_runs"] or 0)
+        token_acc = int(row["token_tracked_accepted"] or 0)
         uncached = int(row["sum_uncached_in"] or 0)
         cached = int(row["sum_cached_in"] or 0)
         total_in = uncached + cached
-        total_cost = round(float(row["total_cost_usd"] or 0.0), 6)
+        total_cost = round(float(row["total_cost_usd"] or 0.0), 6) if token_runs else None
         acceptance_rate = round(accepted / total_runs, 4) if total_runs else 0.0
-        cache_hit_ratio = round(cached / total_in, 4) if total_in else 0.0
-        cost_per_accepted = round(total_cost / accepted, 6) if accepted else None
+        cache_hit_ratio = round(cached / total_in, 4) if (token_runs and total_in) else None
+        cost_per_accepted = round(total_cost / token_acc, 6) if (total_cost is not None and token_acc) else None
         groups.append(
             {
                 "domain": row["domain"],
                 "effort_level": row["effort_level"],
                 "total_runs": total_runs,
                 "accepted_runs": accepted,
+                "token_tracked_runs": token_runs,
                 "acceptance_rate": acceptance_rate,
                 "cache_hit_ratio": cache_hit_ratio,
                 "tokens": {
@@ -231,7 +257,9 @@ def generate_report(db_path: pathlib.Path, domain: str | None = None) -> dict[st
                     "cache_write": int(row["sum_cache_write"] or 0),
                     "visible_out": int(row["sum_visible_out"] or 0),
                     "reasoning_out": int(row["sum_reasoning_out"] or 0),
-                },
+                }
+                if token_runs
+                else None,
                 "retries": int(row["sum_retries"] or 0),
                 "gate_failures": int(row["gate_failures"] or 0),
                 "avg_duration_ms": float(row["avg_duration_ms"] or 0.0),
@@ -239,7 +267,20 @@ def generate_report(db_path: pathlib.Path, domain: str | None = None) -> dict[st
                 "cost_per_accepted_task_usd": cost_per_accepted,
             }
         )
-    return {"db": str(db_path), "groups": groups}
+    return {"db": str(db_path), "agentsview_installed": bool(shutil.which("agentsview")), "groups": groups}
+
+
+def query_agentsview_usage() -> dict[str, Any]:
+    binary = shutil.which("agentsview")
+    if not binary:
+        return {"available": False, "error": "agentsview binary not on PATH"}
+    proc = subprocess.run([binary, "usage", "--json"], capture_output=True, text=True, check=False, timeout=20)
+    if proc.returncode != 0:
+        return {"available": True, "returncode": proc.returncode, "stderr": proc.stderr.strip()[:300]}
+    try:
+        return {"available": True, "usage": json.loads(proc.stdout)}
+    except json.JSONDecodeError:
+        return {"available": True, "raw": proc.stdout.strip()[:500]}
 
 
 def index_trace(
@@ -251,7 +292,7 @@ def index_trace(
     summary: str,
     commit_sha: str = "",
 ) -> dict[str, Any]:
-    ts = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    ts = dt.datetime.now(dt.UTC).isoformat(timespec="seconds")
     with connect_db(db_path) as conn:
         cur = conn.execute(
             """
@@ -286,19 +327,21 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
 
     sub.add_parser("init")
+    sub.add_parser("agentsview-usage")
 
     p_log = sub.add_parser("log")
     p_log.add_argument("--project", required=True)
-    p_log.add_argument("--domain", choices=["agentic-swe", "ai-agent-arch", "crisp-dm-ds", "dotfiles"], required=True)
+    p_log.add_argument("--domain", choices=["agentic-swe", "ai-agent-engineering", "data-science", "dotfiles", "unscoped"], required=True)
     p_log.add_argument("--task-id", required=True)
     p_log.add_argument("--harness", default="agy")
     p_log.add_argument("--role", choices=["builder", "validator"], default="builder")
     p_log.add_argument("--effort", choices=["low", "medium", "high"], default="medium")
-    p_log.add_argument("--uncached-in", type=int, default=0)
-    p_log.add_argument("--cached-in", type=int, default=0)
-    p_log.add_argument("--cache-write", type=int, default=0)
-    p_log.add_argument("--visible-out", type=int, default=0)
-    p_log.add_argument("--reasoning-out", type=int, default=0)
+    p_log.add_argument("--source", default="manual")
+    p_log.add_argument("--uncached-in", type=int, default=None)
+    p_log.add_argument("--cached-in", type=int, default=None)
+    p_log.add_argument("--cache-write", type=int, default=None)
+    p_log.add_argument("--visible-out", type=int, default=None)
+    p_log.add_argument("--reasoning-out", type=int, default=None)
     p_log.add_argument("--gate-status", default="PASS")
     p_log.add_argument("--retries", type=int, default=0)
     p_log.add_argument("--duration-ms", type=int, default=0)
@@ -329,6 +372,9 @@ def main(argv: list[str] | None = None) -> int:
             pass
         print(json.dumps({"db": str(db_path), "status": "INITIALIZED"}))
         return 0
+    if args.command == "agentsview-usage":
+        print(json.dumps(query_agentsview_usage(), indent=2))
+        return 0
     if args.command == "log":
         res = log_run(
             db_path,
@@ -339,6 +385,7 @@ def main(argv: list[str] | None = None) -> int:
                 "harness": args.harness,
                 "role": args.role,
                 "effort_level": args.effort,
+                "telemetry_source": args.source,
                 "uncached_in": args.uncached_in,
                 "cached_in": args.cached_in,
                 "cache_write": args.cache_write,

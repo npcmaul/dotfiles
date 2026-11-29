@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for repository validator, live hook wiring, and Codex execpolicy rules."""
+"""Unit tests for two-layer repository validator, live hook wiring, and Codex execpolicy rules."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ class WorkflowValidationTests(unittest.TestCase):
     def test_real_repo_passes_validator(self) -> None:
         errors, stats = validate_workflow.validate_repo(REPO_ROOT)
         self.assertEqual(errors, [], f"Unexpected validator errors: {errors}")
-        self.assertEqual(stats["skills"], 6)
+        self.assertEqual(stats["skills"], 17)
         self.assertLessEqual(stats["agents_lines"], 60)
 
     def test_validator_rejects_personal_home_path_leak(self) -> None:
@@ -30,27 +30,32 @@ class WorkflowValidationTests(unittest.TestCase):
             shutil.copytree(
                 REPO_ROOT,
                 root,
-                ignore=shutil.ignore_patterns(".git", "__pycache__", "graphify-out", ".agent-audit", ".greenslate-audit"),
+                ignore=shutil.ignore_patterns(".git", "__pycache__", "graphify-out", ".agent-audit", ".greenslate-audit", "ter"),
             )
             bad = root / "home" / "AGENTS.md"
             bad.write_text(bad.read_text(encoding="utf-8") + "\n/home/someuser/secret\n", encoding="utf-8")
             errors, _ = validate_workflow.validate_repo(root)
             self.assertTrue(any("Potential personal absolute /home path" in e for e in errors))
 
-    def test_validator_detects_unwired_stop_hook(self) -> None:
+    def test_validator_detects_unwired_stop_hook_and_global_lavish_pollution(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp) / "repo"
             shutil.copytree(
                 REPO_ROOT,
                 root,
-                ignore=shutil.ignore_patterns(".git", "__pycache__", "graphify-out", ".agent-audit", ".greenslate-audit"),
+                ignore=shutil.ignore_patterns(".git", "__pycache__", "graphify-out", ".agent-audit", ".greenslate-audit", "ter"),
             )
             agy_hooks = root / "home" / "harnesses" / "antigravity" / "hooks.json"
             data = json.loads(agy_hooks.read_text(encoding="utf-8"))
             del data["dotfiles-policy-guard"]["Stop"]
             agy_hooks.write_text(json.dumps(data), encoding="utf-8")
+
+            hn = root / "home.nix"
+            hn.write_text(hn.read_text(encoding="utf-8") + "\n# lavish leak\n", encoding="utf-8")
+
             errors, _ = validate_workflow.validate_repo(root)
             self.assertTrue(any("missing Stop verify_gate.py wiring" in e for e in errors))
+            self.assertTrue(any("Global pollution" in e for e in errors))
 
     def test_codex_execpolicy_rules_validate_with_real_binary(self) -> None:
         if shutil.which("codex") is None:
