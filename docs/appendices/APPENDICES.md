@@ -71,12 +71,16 @@ Every document in this repository uses one term for one concept:
 
 ## Appendix C — Architecture and Workflow Diagrams Index
 
-All diagrams are authored in GitHub-compatible Mermaid syntax and match verified executable behavior:
+All diagrams are authored as theme-aware SVG figures (transparent background, light and dark variants in [`docs/assets/`](../assets/)) and match verified executable behavior:
 
-1. **System Overview & End-to-End Flow:** [README.md — Section 4](../../README.md#4-high-level-system-architecture-and-execution-lifecycle)
-2. **Chronological 9-Stage Workflow (`W0–W8`):** [docs/02-END-TO-END-WORKFLOW.md](../02-END-TO-END-WORKFLOW.md)
-3. **Guarded Tool Execution & Stop Verification Sequence Diagram:** [ARCHITECTURE.md — Section 2.1](../../ARCHITECTURE.md#21-guarded-tool-execution-and-stop-verification-sequence)
-4. **Retry Breaker & Escalation State Diagram:** [ARCHITECTURE.md — Section 2.2](../../ARCHITECTURE.md#22-retry-breaker-and-escalation-state-machine)
+1. **System Architecture & Execution Lifecycle (`W0–W8`):** [README.md — Section 4](../../README.md#4-high-level-system-architecture-and-execution-lifecycle), [docs/02-END-TO-END-WORKFLOW.md](../02-END-TO-END-WORKFLOW.md)
+2. **Two Active Roles (Builder & Validator):** [README.md — Section 2](../../README.md#2-core-engineering-principles)
+3. **Design Principles:** [docs/01-CONCEPTS-AND-FOUNDATIONS.md](../01-CONCEPTS-AND-FOUNDATIONS.md)
+4. **Guarded Tool Execution & Stop Verification:** [ARCHITECTURE.md — Section 2.1](../../ARCHITECTURE.md#21-guarded-tool-execution-and-stop-verification-sequence)
+5. **Retry Breaker & Escalation (Circuit Breaker band):** [ARCHITECTURE.md — Section 2.2](../../ARCHITECTURE.md#22-retry-breaker-and-escalation-state-machine)
+6. **Sandbox Threat Model:** [SECURITY.md](../../SECURITY.md#sandbox-threat-model)
+7. **Token Economics & Telemetry:** [docs/02-END-TO-END-WORKFLOW.md — Stage W7](../02-END-TO-END-WORKFLOW.md)
+8. **Benchmark Scoreboard (`H1–H5`):** [README.md — Section 6.1](../../README.md#61-automated-host-benchmarks-h1h5--verified)
 
 ---
 

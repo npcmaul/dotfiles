@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="560" viewBox="0 0 1240 560" fill="none" font-family="ui-sans-serif,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
+<text x="4" y="26" font-size="12.5" fill="#818C98" text-anchor="start" font-weight="700" letter-spacing="1.8">DESIGN PRINCIPLES</text>
+<text x="4" y="58" font-size="25" fill="#1F2328" text-anchor="start" font-weight="700">Six Core Engineering Principles</text>
+<text x="4" y="82" font-size="13.5" fill="#59636E" text-anchor="start">README §2 — the rules every architectural unit in this repository must satisfy</text>
+<rect x="4" y="104" width="404" height="200" rx="12" fill="#FFFFFF" stroke="#D1D9E0" stroke-width="1.2"/>
+<rect x="20" y="120" width="84.0" height="22" rx="11" fill="#DDF4FF"/>
+<text x="29" y="135" font-size="10" fill="#0969DA" text-anchor="start" font-weight="700" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">PRINCIPLE 1</text>
+<text x="20" y="180" font-size="16.5" fill="#1F2328" text-anchor="start" font-weight="700">Deterministic Enforcement</text>
+<text x="20" y="201" font-size="16.5" fill="#1F2328" text-anchor="start" font-weight="700">Before Prose</text>
+<text x="20" y="230" font-size="12" fill="#59636E" text-anchor="start">Executable guards, static types, linters,</text>
+<text x="20" y="248" font-size="12" fill="#59636E" text-anchor="start">tests, and OS namespaces enforce invariants</text>
+<text x="20" y="266" font-size="12" fill="#59636E" text-anchor="start">before instruction text is consulted.</text>
+<rect x="420" y="104" width="404" height="200" rx="12" fill="#FFFFFF" stroke="#D1D9E0" stroke-width="1.2"/>
+<rect x="436" y="120" width="84.0" height="22" rx="11" fill="#DDF4FF"/>
+<text x="445" y="135" font-size="10" fill="#0969DA" text-anchor="start" font-weight="700" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">PRINCIPLE 2</text>
+<text x="436" y="180" font-size="16.5" fill="#1F2328" text-anchor="start" font-weight="700">Two Active Roles Only</text>
+<text x="436" y="209" font-size="12" fill="#59636E" text-anchor="start">One Primary Builder (agy) and one</text>
+<text x="436" y="227" font-size="12" fill="#59636E" text-anchor="start">Independent Validator (codex read-only).</text>
+<text x="436" y="245" font-size="12" fill="#59636E" text-anchor="start">No multi-harness drift, no RAM contention.</text>
+<rect x="836" y="104" width="404" height="200" rx="12" fill="#FFFFFF" stroke="#D1D9E0" stroke-width="1.2"/>
+<rect x="852" y="120" width="84.0" height="22" rx="11" fill="#DDF4FF"/>
+<text x="861" y="135" font-size="10" fill="#0969DA" text-anchor="start" font-weight="700" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">PRINCIPLE 3</text>
+<text x="852" y="180" font-size="16.5" fill="#1F2328" text-anchor="start" font-weight="700">Two-Layer Capability</text>
+<text x="852" y="201" font-size="16.5" fill="#1F2328" text-anchor="start" font-weight="700">Isolation</text>
+<text x="852" y="230" font-size="12" fill="#59636E" text-anchor="start">The Global Layer holds cross-domain</text>
+<text x="852" y="248" font-size="12" fill="#59636E" text-anchor="start">primitives and 5 universal skills only.</text>
+<text x="852" y="266" font-size="12" fill="#59636E" text-anchor="start">Domain tools live in Project Environments.</text>
+<rect x="4" y="322" width="404" height="200" rx="12" fill="#FFFFFF" stroke="#D1D9E0" stroke-width="1.2"/>
+<rect x="20" y="338" width="84.0" height="22" rx="11" fill="#DDF4FF"/>
+<text x="29" y="353" font-size="10" fill="#0969DA" text-anchor="start" font-weight="700" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">PRINCIPLE 4</text>
+<text x="20" y="398" font-size="16.5" fill="#1F2328" text-anchor="start" font-weight="700">Fail-Closed Defaults</text>
+<text x="20" y="427" font-size="12" fill="#59636E" text-anchor="start">Missing, empty, or malformed hook payloads</text>
+<text x="20" y="445" font-size="12" fill="#59636E" text-anchor="start">and verification configs return blocking</text>
+<text x="20" y="463" font-size="12" fill="#59636E" text-anchor="start">exit code 2 or explicit deny decisions.</text>
+<rect x="420" y="322" width="404" height="200" rx="12" fill="#FFFFFF" stroke="#D1D9E0" stroke-width="1.2"/>
+<rect x="436" y="338" width="84.0" height="22" rx="11" fill="#DDF4FF"/>
+<text x="445" y="353" font-size="10" fill="#0969DA" text-anchor="start" font-weight="700" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">PRINCIPLE 5</text>
+<text x="436" y="398" font-size="16.5" fill="#1F2328" text-anchor="start" font-weight="700">Append-Only Static Prefix</text>
+<text x="436" y="427" font-size="12" fill="#59636E" text-anchor="start">Global instructions (home/AGENTS.md,</text>
+<text x="436" y="445" font-size="12" fill="#59636E" text-anchor="start">31 lines) contain zero timestamps and zero</text>
+<text x="436" y="463" font-size="12" fill="#59636E" text-anchor="start">volatile state — prompt caches stay warm.</text>
+<rect x="836" y="322" width="404" height="200" rx="12" fill="#FFFFFF" stroke="#D1D9E0" stroke-width="1.2"/>
+<rect x="852" y="338" width="84.0" height="22" rx="11" fill="#DDF4FF"/>
+<text x="861" y="353" font-size="10" fill="#0969DA" text-anchor="start" font-weight="700" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">PRINCIPLE 6</text>
+<text x="852" y="398" font-size="16.5" fill="#1F2328" text-anchor="start" font-weight="700">Evidence Before Completion</text>
+<text x="852" y="427" font-size="12" fill="#59636E" text-anchor="start">Every capability claim carries an explicit</text>
+<text x="852" y="445" font-size="12" fill="#59636E" text-anchor="start">status: VERIFIED, PARTIALLY VERIFIED,</text>
+<text x="852" y="463" font-size="12" fill="#59636E" text-anchor="start">PROPOSED, UNVALIDATED, or REJECTED.</text>
+</svg>

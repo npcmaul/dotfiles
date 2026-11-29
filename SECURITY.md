@@ -9,6 +9,13 @@ This repository manages **declarative user-space dotfiles, isolated Layer 2 proj
 - **OS Sandbox Isolation (`home/sandbox/run-bwrap.sh`):** Enforces `--clearenv` (stripping API keys/tokens), `--unshare-net`, `--tmpfs $HOME`, workspace `.env*` `/dev/null` masking (`EACCES`), and kernel cgroup v2 `MemoryMax=4G` + `TasksMax=256`.
 - **Pre-Install Skill Auditing (`home/ops/agent_env.py`):** Scans candidate Layer 2 skills for prompt-injection and `curl | sh` patterns and records SHA256 digests in `.agent-env/skill-lock.json`.
 
+## Sandbox Threat Model
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/sandbox-threat-model-dark.svg">
+  <img alt="Sandbox threat model for run-bwrap.sh" src="docs/assets/sandbox-threat-model-light.svg" width="100%">
+</picture>
+
 ## Secret Scanning & Publication Gate
 
 Every commit and CI run executes `home/guards/audit_repo_hygiene.sh` (full-history `gitleaks detect --source . -v`) plus `scripts/validate_workflow.py`.

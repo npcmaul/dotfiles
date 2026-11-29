@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="540" viewBox="0 0 1240 540" fill="none" font-family="ui-sans-serif,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
+<text x="4" y="26" font-size="12.5" fill="#6E7681" text-anchor="start" font-weight="700" letter-spacing="1.8">TOKEN ECONOMICS</text>
+<text x="4" y="58" font-size="25" fill="#E6EDF3" text-anchor="start" font-weight="700">Cost-per-Accepted-Task &amp; Honest Telemetry</text>
+<text x="4" y="82" font-size="13.5" fill="#9198A1" text-anchor="start">Workflow stage W7 — measured on the live host, recorded locally, never estimated silently</text>
+<rect x="4" y="104" width="700" height="240" rx="16" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+<text x="24" y="134" font-size="12.5" fill="#6E7681" text-anchor="start" font-weight="700" letter-spacing="1.6">THE METRIC</text>
+<text x="24" y="168" font-size="17" fill="#E6EDF3" text-anchor="start" font-weight="700" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">Cost-per-Accepted-Task  =  total_cost_usd / accepted_tasks</text>
+<text x="24" y="204" font-size="12" fill="#9198A1" text-anchor="start">•  Static append-only prefix gives ~95% prompt-cache stability (cached input ≈ 95% cheaper)</text>
+<text x="24" y="230" font-size="12" fill="#9198A1" text-anchor="start">•  CLI-first filtered reads (rg / fd / jq / git diff --stat) before any raw file enters context</text>
+<text x="24" y="256" font-size="12" fill="#9198A1" text-anchor="start">•  Default effort = medium · escalate to high only on gate failure or architectural trade-offs</text>
+<text x="24" y="282" font-size="12" fill="#9198A1" text-anchor="start">•  Reset context before 150k–200k tokens · offload state to PLAN_CONTRACT / STATE_OFFLOAD</text>
+<text x="24" y="322" font-size="12.5" fill="#3FB950" text-anchor="start" font-weight="700">Measured effect (H3): raw repo 135,477 tok to CLI-filtered 491 tok (−99.64%)</text>
+<rect x="724" y="104" width="512" height="240" rx="16" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+<text x="744" y="134" font-size="12.5" fill="#6E7681" text-anchor="start" font-weight="700" letter-spacing="1.6">TELEMETRY — agent_ops_db.py + agentsview</text>
+<rect x="744" y="140" width="40" height="40" rx="9.6" fill="#262C36"/>
+<path transform="translate(752.4,148.4) scale(0.9667)" fill="#54A9D6" d="M21.678.521c-1.032-.92-2.28-.55-3.513.544a8.71 8.71 0 0 0-.547.535c-2.109 2.237-4.066 6.38-4.674 9.544.237.48.422 1.093.544 1.561a13.044 13.044 0 0 1 .164.703s-.019-.071-.096-.296l-.05-.146a1.689 1.689 0 0 0-.033-.08c-.138-.32-.518-.995-.686-1.289-.143.423-.27.818-.376 1.176.484.884.778 2.4.778 2.4s-.025-.099-.147-.442c-.107-.303-.644-1.244-.772-1.464-.217.804-.304 1.346-.226 1.478.152.256.296.698.422 1.186.286 1.1.485 2.44.485 2.44l.017.224a22.41 22.41 0 0 0 .056 2.748c.095 1.146.273 2.13.5 2.657l.155-.084c-.334-1.038-.47-2.399-.41-3.967.09-2.398.642-5.29 1.661-8.304 1.723-4.55 4.113-8.201 6.3-9.945-1.993 1.8-4.692 7.63-5.5 9.788-.904 2.416-1.545 4.684-1.931 6.857.666-2.037 2.821-2.912 2.821-2.912s1.057-1.304 2.292-3.166c-.74.169-1.955.458-2.362.629-.6.251-.762.337-.762.337s1.945-1.184 3.613-1.72C21.695 7.9 24.195 2.767 21.678.521m-18.573.543A1.842 1.842 0 0 0 1.27 2.9v16.608a1.84 1.84 0 0 0 1.835 1.834h9.418a22.953 22.953 0 0 1-.052-2.707c-.006-.062-.011-.141-.016-.2a27.01 27.01 0 0 0-.473-2.378c-.121-.47-.275-.898-.369-1.057-.116-.197-.098-.31-.097-.432 0-.12.015-.245.037-.386a9.98 9.98 0 0 1 .234-1.045l.217-.028c-.017-.035-.014-.065-.031-.097l-.041-.381a32.8 32.8 0 0 1 .382-1.194l.2-.019c-.008-.016-.01-.038-.018-.053l-.043-.316c.63-3.28 2.587-7.443 4.8-9.791.066-.069.133-.128.198-.194Z"/>
+<text x="796" y="158" font-size="14" fill="#E6EDF3" text-anchor="start" font-weight="700" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">telemetry.sqlite3</text>
+<text x="796" y="178" font-size="11.5" fill="#9198A1" text-anchor="start">local only · zero daemons · zero cloud sync</text>
+<rect x="744" y="200" width="90.6" height="24" rx="7" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<text x="753" y="216.5" font-size="11" fill="#9198A1" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">uncached_in</text>
+<rect x="840.6" y="200" width="77.4" height="24" rx="7" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<text x="849.6" y="216.5" font-size="11" fill="#9198A1" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">cached_in</text>
+<rect x="924.0" y="200" width="90.6" height="24" rx="7" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<text x="933.0" y="216.5" font-size="11" fill="#9198A1" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">cache_write</text>
+<rect x="1020.6" y="200" width="90.6" height="24" rx="7" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<text x="1029.6" y="216.5" font-size="11" fill="#9198A1" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">visible_out</text>
+<rect x="744" y="232" width="103.8" height="24" rx="7" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<text x="753" y="248.5" font-size="11" fill="#9198A1" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">reasoning_out</text>
+<rect x="853.8" y="232" width="90.6" height="24" rx="7" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<text x="862.8" y="248.5" font-size="11" fill="#9198A1" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">gate_status</text>
+<rect x="950.4" y="232" width="64.19999999999999" height="24" rx="7" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<text x="959.4" y="248.5" font-size="11" fill="#9198A1" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">retries</text>
+<rect x="1020.5999999999999" y="232" width="90.6" height="24" rx="7" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<text x="1029.6" y="248.5" font-size="11" fill="#9198A1" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">duration_ms</text>
+<rect x="1117.1999999999998" y="232" width="97.2" height="24" rx="7" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<text x="1126.1999999999998" y="248.5" font-size="11" fill="#9198A1" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">effort_level</text>
+<rect x="744" y="264" width="70.8" height="24" rx="7" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<text x="753" y="280.5" font-size="11" fill="#9198A1" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">accepted</text>
+<rect x="820.8" y="264" width="97.2" height="24" rx="7" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<text x="829.8" y="280.5" font-size="11" fill="#9198A1" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">est_cost_usd</text>
+<text x="744" y="322" font-size="11.5" fill="#9198A1" text-anchor="start">agentsview v0.48.0 (kenn-io) supplies real transcript token + USD cost</text>
+<rect x="4" y="364" width="1232" height="130" rx="16" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+<text x="24" y="394" font-size="12.5" fill="#6E7681" text-anchor="start" font-weight="700" letter-spacing="1.6">EVIDENCE DISCIPLINE — WHY THE NUMBERS CAN BE TRUSTED</text>
+<rect x="24" y="400" width="170.9" height="22" rx="11" fill="#2B2111"/>
+<circle cx="35" cy="411" r="3.4" fill="#D29922"/>
+<text x="43" y="415" font-size="10.5" fill="#D29922" text-anchor="start" font-weight="700" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">gate_only = NULL TOKENS</text>
+<text x="262" y="415" font-size="12.5" fill="#9198A1" text-anchor="start">Gate-only runs log NULL token fields — the ledger never invents 0-token rows</text>
+<rect x="24" y="434" width="152.0" height="22" rx="11" fill="#2B2111"/>
+<circle cx="35" cy="445" r="3.4" fill="#D29922"/>
+<text x="43" y="449" font-size="10.5" fill="#D29922" text-anchor="start" font-weight="700" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">ADOPTION GATE ≤ +30%</text>
+<text x="262" y="449" font-size="12.5" fill="#9198A1" text-anchor="start">New layers must benchmark within +30% cost/time of the baseline — no-mistakes breached it (+289%) and was rolled back (D-017)</text>
+</svg>

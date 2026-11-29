@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="606" viewBox="0 0 1240 606" fill="none" font-family="ui-sans-serif,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
+<text x="4" y="26" font-size="12.5" fill="#818C98" text-anchor="start" font-weight="700" letter-spacing="1.8">SECURITY</text>
+<text x="4" y="58" font-size="25" fill="#1F2328" text-anchor="start" font-weight="700">Sandbox Threat Model — run-bwrap.sh</text>
+<text x="4" y="82" font-size="13.5" fill="#59636E" text-anchor="start">Tier-1 user-space isolation: Bubblewrap namespaces + systemd user cgroup v2 · no root, no Docker required</text>
+<rect x="4" y="104" width="1232" height="452" rx="16" fill="#F6F8FA" stroke="#D1D9E0" stroke-width="1.2"/>
+<text x="24" y="140" font-size="11" fill="#818C98" text-anchor="start" font-weight="700" letter-spacing="1.2">THREAT VECTOR</text>
+<text x="250" y="140" font-size="11" fill="#818C98" text-anchor="start" font-weight="700" letter-spacing="1.2">ATTACK</text>
+<text x="560" y="140" font-size="11" fill="#818C98" text-anchor="start" font-weight="700" letter-spacing="1.2">MITIGATION IN run-bwrap.sh</text>
+<text x="950" y="140" font-size="11" fill="#818C98" text-anchor="start" font-weight="700" letter-spacing="1.2">RESIDUAL BOUNDARY</text>
+<line x1="24" y1="152" x2="1216" y2="152" stroke="#D1D9E0" stroke-width="1.6"/>
+<text x="24" y="178" font-size="13.5" fill="#1F2328" text-anchor="start" font-weight="700">Credential theft</text>
+<text x="250" y="178" font-size="11.5" fill="#59636E" text-anchor="start">Child reads ~/.ssh, ~/.gnupg, ~/.aws, gh /</text>
+<text x="250" y="194" font-size="11.5" fill="#59636E" text-anchor="start">codex auth stores</text>
+<text x="560" y="178" font-size="11.5" fill="#59636E" text-anchor="start">$HOME shadowed by ephemeral --tmpfs; secret stores</text>
+<text x="560" y="194" font-size="11.5" fill="#59636E" text-anchor="start">unreachable</text>
+<text x="950" y="178" font-size="11.5" fill="#818C98" text-anchor="start">Only the bound --workspace is visible</text>
+<line x1="24" y1="212" x2="1216" y2="212" stroke="#D1D9E0" stroke-width="0.8"/>
+<text x="24" y="254" font-size="13.5" fill="#1F2328" text-anchor="start" font-weight="700">Workspace secret leak</text>
+<text x="250" y="254" font-size="11.5" fill="#59636E" text-anchor="start">Process reads project .env files</text>
+<text x="560" y="254" font-size="11.5" fill="#59636E" text-anchor="start">.env* masked with /dev/null (EACCES on read)</text>
+<text x="950" y="254" font-size="11.5" fill="#818C98" text-anchor="start">Non-standard secret names fall to the</text>
+<text x="950" y="270" font-size="11.5" fill="#818C98" text-anchor="start">Policy Guard</text>
+<line x1="24" y1="288" x2="1216" y2="288" stroke="#D1D9E0" stroke-width="0.8"/>
+<text x="24" y="330" font-size="13.5" fill="#1F2328" text-anchor="start" font-weight="700">Data exfiltration</text>
+<text x="250" y="330" font-size="11.5" fill="#59636E" text-anchor="start">Compromised child sends data over the</text>
+<text x="250" y="346" font-size="11.5" fill="#59636E" text-anchor="start">network</text>
+<text x="560" y="330" font-size="11.5" fill="#59636E" text-anchor="start">--unshare-net by default; --clearenv strips host env</text>
+<text x="560" y="346" font-size="11.5" fill="#59636E" text-anchor="start">vars</text>
+<text x="950" y="330" font-size="11.5" fill="#818C98" text-anchor="start">Disabled only by explicit --allow-net</text>
+<line x1="24" y1="364" x2="1216" y2="364" stroke="#D1D9E0" stroke-width="0.8"/>
+<text x="24" y="406" font-size="13.5" fill="#1F2328" text-anchor="start" font-weight="700">Memory / fork exhaustion</text>
+<text x="250" y="406" font-size="11.5" fill="#59636E" text-anchor="start">Runaway process triggers swap thrashing on</text>
+<text x="250" y="422" font-size="11.5" fill="#59636E" text-anchor="start">15 GiB host</text>
+<text x="560" y="406" font-size="11.5" fill="#59636E" text-anchor="start">cgroup v2 MemoryMax=4G + TasksMax=256 via</text>
+<text x="560" y="422" font-size="11.5" fill="#59636E" text-anchor="start">systemd-run --user</text>
+<text x="950" y="406" font-size="11.5" fill="#818C98" text-anchor="start">Needs an active user systemd session</text>
+<text x="950" y="422" font-size="11.5" fill="#818C98" text-anchor="start">(--no-cgroup fallback)</text>
+<line x1="24" y1="440" x2="1216" y2="440" stroke="#D1D9E0" stroke-width="0.8"/>
+<text x="24" y="482" font-size="13.5" fill="#1F2328" text-anchor="start" font-weight="700">Host mutation</text>
+<text x="250" y="482" font-size="11.5" fill="#59636E" text-anchor="start">Child writes /usr, /etc, /nix or</text>
+<text x="250" y="498" font-size="11.5" fill="#59636E" text-anchor="start">OS-managed paths</text>
+<text x="560" y="482" font-size="11.5" fill="#59636E" text-anchor="start">OS trees mounted read-only (--ro-bind); user-space</text>
+<text x="560" y="498" font-size="11.5" fill="#59636E" text-anchor="start">only</text>
+<text x="950" y="482" font-size="11.5" fill="#818C98" text-anchor="start">Kernel-level exploits are outside</text>
+<text x="950" y="498" font-size="11.5" fill="#818C98" text-anchor="start">laptop scope (VM-grade)</text>
+<rect x="24" y="520" width="116.0" height="22" rx="11" fill="#DDF4FF"/>
+<circle cx="35" cy="531" r="3.4" fill="#0969DA"/>
+<text x="43" y="535" font-size="10" fill="#0969DA" text-anchor="start" font-weight="700" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">TIER-2 FALLBACK</text>
+<text x="190" y="535" font-size="12" fill="#59636E" text-anchor="start">run-container.sh — rootless Docker: --memory=4g · --cpus=4 · --pids-limit=256 · --network=none · --cap-drop=ALL · read-only rootfs</text>
+</svg>

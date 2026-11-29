@@ -2,6 +2,19 @@
 
 All notable changes to this repository are documented in this file.
 
+## [Unreleased]
+
+### Added
+- **Theme-Aware SVG Figure Set (`docs/assets/`, `D-019`):** 7 professional figures (system architecture & `W0–W8` lifecycle, enforcement lifecycle, two-role workflow, design principles, sandbox threat model, token economics, `H1–H5` benchmark scoreboard), each as transparent light/dark SVG pairs embedded contextually via `<picture>`.
+- **References and Acknowledgements (`README.md` Section 10):** Public summary of the Appendix A source registry — `obra/superpowers`, `mattpocock/skills`, `kunchenguid/lavish-axi`, `kunchenguid/firstmate`, `kunchenguid/no-mistakes` (evaluated, rolled back), `kenn-io/agentsview`, Anthropic guidance, Agent Skills specification, Bubblewrap/systemd, Nix/Home Manager, CRISP-DM/DuckDB/Polars, and ASD-STE100 — with provenance classifications and licenses.
+
+### Changed
+- **README Header:** Centered title, tagline, badge row, and section navigation links.
+- **Appendix C:** Diagram index now references the SVG figure set.
+
+### Removed
+- **Mermaid Diagrams:** All Mermaid blocks removed from `README.md`, `ARCHITECTURE.md`, and `docs/02-END-TO-END-WORKFLOW.md` (vendored upstream files under `vendor/` unchanged).
+
 ## [4.0.0] — 2026-11-29 (Two-Layer Platform, Red-Team Hardening & Upstream Skill Migrations — `D-014`)
 
 ### Added
