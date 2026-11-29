@@ -100,6 +100,34 @@ def _write_agent_browser_shim(bin_dir: pathlib.Path) -> pathlib.Path:
     return shim
 
 
+def _write_no_mistakes_config(project_dir: pathlib.Path, domain: str) -> pathlib.Path:
+    """Bind deterministic verify_gate.py and anti_cheat_hook.py checks into .no-mistakes.yaml."""
+    cfg = project_dir / ".no-mistakes.yaml"
+    cfg.write_text(
+        f"# Deterministic no-mistakes pipeline config for Layer 2 domain `{domain}`.\n"
+        "# Gate-control commands and gates[] are read from the trusted default branch.\n"
+        "commands:\n"
+        '  lint: "ruff check ."\n'
+        '  test: "python3 -m pytest -q"\n'
+        "\n"
+        "auto_fix:\n"
+        "  review: 0\n"
+        "\n"
+        "gates:\n"
+        "  - name: anti-cheat-guard\n"
+        "    after: review\n"
+        "    command: 'BASE=$(git merge-base origin/main HEAD 2>/dev/null "
+        "|| git merge-base origin/master HEAD 2>/dev/null || git rev-parse HEAD~1 2>/dev/null || true); "
+        'if [ -n "$BASE" ]; then "$HOME/.config/agent-workflow/guards/anti_cheat_hook.py" --range "${BASE}..HEAD"; '
+        'else "$HOME/.config/agent-workflow/guards/anti_cheat_hook.py" --working-tree; fi\'\n'
+        "  - name: verify-gate\n"
+        "    after: test\n"
+        "    command: '\"$HOME/.config/agent-workflow/guards/verify_gate.py\" --harness cli --cwd . --log-telemetry'\n",
+        encoding="utf-8",
+    )
+    return cfg
+
+
 def _write_activate_script(
     project_dir: pathlib.Path,
     domain: str,
@@ -242,6 +270,9 @@ def init_project(
             json.dumps(profile["default_verify_gate"], indent=2) + "\n",
             encoding="utf-8",
         )
+
+    if "no-mistakes" in installed_tools and not (project_dir / ".no-mistakes.yaml").exists():
+        _write_no_mistakes_config(project_dir, domain)
 
     env_manifest = {
         "schema_version": "1.0.0",

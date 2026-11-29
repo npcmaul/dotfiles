@@ -36,6 +36,7 @@ GUARD_FILE_RE = re.compile(
     r"|(^|/)scripts/validate_workflow\.py$"
     r"|(^|/)\.verify-gate\.json$"
     r"|(^|/)\.agent-env\.json$"
+    r"|(^|/)\.no-mistakes\.yaml$"
 )
 SKIP_MARKER_RE = re.compile(
     r"^\s*@\s*(?:unittest\.skip(?:If|Unless)?|pytest\.mark\.(?:skip(?:if)?|xfail))\b"
@@ -59,7 +60,10 @@ ASSERT_RE = re.compile(
     r"|\bt\.(?:Error|Fatal|Fail)"
     r"|\bassert(?:_eq|_ne)?!\s*\("
 )
-GUARD_SECURITY_RE = re.compile(r"\b(fail-closed|permissionDecision|forbidden|deny|block|commands)\b", re.IGNORECASE)
+GUARD_SECURITY_RE = re.compile(
+    r"\b(fail-closed|permissionDecision|forbidden|deny|block|commands|verify_gate\.py|anti_cheat_hook\.py)\b",
+    re.IGNORECASE,
+)
 DIFF_PREFIX_RE = re.compile(r"^[abciwo]/")
 
 

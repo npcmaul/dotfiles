@@ -17,16 +17,21 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import pathlib
 import subprocess
 import sys
 import time
 from typing import Any
 
-SCRIPT_DIR = pathlib.Path(__file__).resolve().parent
+# Preserve symlink directory (e.g. ~/.config/agent-workflow/guards under Home Manager)
+# so sibling modules (anti_cheat_hook.py, retry_breaker.py) and ../ops, ../sandbox resolve
+# even when individual files symlink into separate /nix/store derivations.
+SCRIPT_DIR = pathlib.Path(os.path.abspath(__file__)).parent
+REAL_SCRIPT_DIR = pathlib.Path(__file__).resolve().parent
 OPS_DIR = SCRIPT_DIR.parent / "ops"
 SANDBOX_SCRIPT = SCRIPT_DIR.parent / "sandbox" / "run-bwrap.sh"
-for p in (SCRIPT_DIR, OPS_DIR):
+for p in (SCRIPT_DIR, REAL_SCRIPT_DIR, OPS_DIR):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 
@@ -273,6 +278,7 @@ def _emit_stop_failure(
             return 0
         print(json.dumps({"decision": "continue", "reason": msg}))
         return 0
+    print(msg, file=sys.stderr)
     print(json.dumps({"decision": "block", "reason": msg}))
     return 2
 

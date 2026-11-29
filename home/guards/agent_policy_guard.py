@@ -68,6 +68,7 @@ PROTECTED_POLICY_SUBPATHS = (
 PROTECTED_PROJECT_POLICY_NAMES = {
     ".verify-gate.json",
     ".agent-env.json",
+    ".no-mistakes.yaml",
 }
 
 INLINE_INTERPRETERS = {"python", "python3", "node", "perl", "ruby", "awk", "sed"}
@@ -590,7 +591,7 @@ def evaluate_payload(payload: dict[str, Any], harness_override: str | None = Non
 
     low_tool = tool_name.lower()
 
-    if low_tool in {"run_command", "bash", "shell", "powershell"}:
+    if low_tool in {"run_command", "bash", "shell", "powershell", "exec_command", "exec"}:
         cmd = (
             args.get("CommandLine")
             if "CommandLine" in args
@@ -663,24 +664,35 @@ def main(argv: list[str] | None = None) -> int:
     raw = args.payload if args.payload is not None else sys.stdin.read()
     raw = raw.strip()
     if not raw:
-        out, code = format_output(default_harness, "Empty hook payload blocked (fail-closed).")
+        err_reason = "Empty hook payload blocked (fail-closed)."
+        out, code = format_output(default_harness, err_reason)
+        if default_harness == "codex" and code == 2:
+            print(err_reason, file=sys.stderr)
         print(out)
         return code
 
     try:
         payload = json.loads(raw)
     except json.JSONDecodeError as exc:
-        out, code = format_output(default_harness, f"Malformed hook JSON payload blocked (fail-closed): {exc}")
+        err_reason = f"Malformed hook JSON payload blocked (fail-closed): {exc}"
+        out, code = format_output(default_harness, err_reason)
+        if default_harness == "codex" and code == 2:
+            print(err_reason, file=sys.stderr)
         print(out)
         return code
 
     if not isinstance(payload, dict):
-        out, code = format_output(default_harness, "Non-object hook JSON payload blocked (fail-closed).")
+        err_reason = "Non-object hook JSON payload blocked (fail-closed)."
+        out, code = format_output(default_harness, err_reason)
+        if default_harness == "codex" and code == 2:
+            print(err_reason, file=sys.stderr)
         print(out)
         return code
 
     harness, reason = evaluate_payload(payload, harness_override=args.harness)
     out, code = format_output(harness, reason)
+    if harness == "codex" and code == 2 and reason is not None:
+        print(reason, file=sys.stderr)
     print(out)
     return code
 

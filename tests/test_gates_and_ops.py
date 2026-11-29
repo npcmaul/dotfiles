@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import os
 import pathlib
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -280,6 +281,32 @@ class Layer3TelemetryAndDomainTests(unittest.TestCase):
                     data_contract_and_gates.ComputeBudget(max_rows=10, max_est_cost_usd=0.05)
                 ) as guard:
                     guard.check(row_count=100, est_cost_usd=0.10)
+
+    def test_symlinked_verify_gate_resolves_sibling_guards_under_home_manager_layout(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            store_a = root / "store_a"
+            store_b = root / "store_b"
+            store_c = root / "store_c"
+            guards_dir = root / "hm_guards"
+            for d in (store_a, store_b, store_c, guards_dir):
+                d.mkdir()
+            shutil.copy2(REPO_ROOT / "home" / "guards" / "verify_gate.py", store_a / "verify_gate.py")
+            shutil.copy2(REPO_ROOT / "home" / "guards" / "anti_cheat_hook.py", store_b / "anti_cheat_hook.py")
+            shutil.copy2(REPO_ROOT / "home" / "guards" / "retry_breaker.py", store_c / "retry_breaker.py")
+            (guards_dir / "verify_gate.py").symlink_to(store_a / "verify_gate.py")
+            (guards_dir / "anti_cheat_hook.py").symlink_to(store_b / "anti_cheat_hook.py")
+            (guards_dir / "retry_breaker.py").symlink_to(store_c / "retry_breaker.py")
+
+            proc = subprocess.run(
+                [sys.executable, str(guards_dir / "verify_gate.py"), "--harness", "codex-stop"],
+                input=json.dumps({"cwd": str(root), "hook_event_name": "Stop"}),
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertNotIn("ModuleNotFoundError", proc.stderr)
 
 
 if __name__ == "__main__":

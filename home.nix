@@ -26,6 +26,24 @@ let
       install -m755 agentsview $out/bin/agentsview
     '';
   };
+
+  # Local Git validation proxy binary (kunchenguid/no-mistakes v1.111.0, MIT)
+  # Binary is packaged declaratively; the /no-mistakes skill lives strictly in Layer 2 project profiles.
+  noMistakes = pkgs.stdenvNoCC.mkDerivation rec {
+    pname = "no-mistakes";
+    version = "1.111.0";
+
+    src = pkgs.fetchurl {
+      url = "https://github.com/kunchenguid/no-mistakes/releases/download/v${version}/no-mistakes-v${version}-linux-amd64.tar.gz";
+      sha256 = "61022147dece3ceb3936a6ef5538e6ac841b0be4a7080c039627238ae92da7ac";
+    };
+
+    sourceRoot = ".";
+    installPhase = ''
+      mkdir -p $out/bin
+      install -m755 no-mistakes $out/bin/no-mistakes
+    '';
+  };
 in
 {
   # Identity is supplied at evaluation time via flake arguments or --impure USER/HOME.
@@ -42,6 +60,7 @@ in
     fd
     gitleaks
     jq
+    noMistakes
     ripgrep
     ruff
     sqlite
@@ -116,14 +135,12 @@ in
       executable = true;
     };
 
-    # Layer 1 Global Skills (Lean 7 Universal Skills: 5 Superpowers + 2 Matt Pocock)
-    # Domain-specific Superpowers skills (writing-plans, executing-plans, using-git-worktrees,
-    # receiving-code-review, writing-skills) live in Layer 2 project environments only.
+    # Layer 1 Global Skills (Lean 5 Universal Skills: 3 Superpowers + 2 Matt Pocock)
+    # requesting-code-review & finishing-a-development-branch are replaced by Layer 2 /no-mistakes.
+    # verification-before-completion remains global for inner-loop verification before push.
     ".agents/skills/test-driven-development".source = ./vendor/superpowers/skills/test-driven-development;
     ".agents/skills/systematic-debugging".source = ./vendor/superpowers/skills/systematic-debugging;
     ".agents/skills/verification-before-completion".source = ./vendor/superpowers/skills/verification-before-completion;
-    ".agents/skills/requesting-code-review".source = ./vendor/superpowers/skills/requesting-code-review;
-    ".agents/skills/finishing-a-development-branch".source = ./vendor/superpowers/skills/finishing-a-development-branch;
 
     # Non-Overlapping Matt Pocock Skills (MIT; grilling replaces deleted brainstorming)
     ".agents/skills/grilling".source = ./vendor/mattpocock/global/grilling;

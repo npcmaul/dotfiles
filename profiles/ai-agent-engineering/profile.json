@@ -4,10 +4,11 @@
   "default_visual_artifact_editor": "lavish-axi",
   "skill_priority": [
     "lavish",
+    "no-mistakes",
     "domain-modeling",
     "writing-skills"
   ],
-  "mandatory_tools": ["lavish-axi", "python3", "pytest", "mypy", "hypothesis", "ruff", "sqlite3", "agentsview"],
+  "mandatory_tools": ["lavish-axi", "no-mistakes", "python3", "pytest", "mypy", "hypothesis", "ruff", "sqlite3", "agentsview"],
   "optional_tools": {
     "security": ["gitleaks"]
   },
@@ -16,6 +17,12 @@
       "name": "lavish",
       "source_rel": "vendor/lavish-axi/skills/lavish",
       "repo": "kunchenguid/lavish-axi",
+      "license": "MIT"
+    },
+    {
+      "name": "no-mistakes",
+      "source_rel": "vendor/no-mistakes/skills/no-mistakes",
+      "repo": "kunchenguid/no-mistakes",
       "license": "MIT"
     },
     {

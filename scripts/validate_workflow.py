@@ -17,8 +17,6 @@ EXPECTED_GLOBAL_SUPERPOWERS = (
     "test-driven-development",
     "systematic-debugging",
     "verification-before-completion",
-    "requesting-code-review",
-    "finishing-a-development-branch",
 )
 
 EXPECTED_GLOBAL_MATTPOCOCK = (
@@ -26,8 +24,15 @@ EXPECTED_GLOBAL_MATTPOCOCK = (
     "handoff",
 )
 
+REMOVED_DUPLICATE_SKILLS = (
+    "brainstorming",
+    "requesting-code-review",
+    "finishing-a-development-branch",
+)
+
 EXPECTED_PROJECT_SKILLS = (
     "vendor/lavish-axi/skills/lavish",
+    "vendor/no-mistakes/skills/no-mistakes",
     "vendor/superpowers/skills/writing-plans",
     "vendor/superpowers/skills/executing-plans",
     "vendor/superpowers/skills/using-git-worktrees",
@@ -101,6 +106,48 @@ def check_two_layer_skills(errors: list[str], repo_root: pathlib.Path = REPO_ROO
     home_nix = (repo_root / "home.nix").read_text(encoding="utf-8")
     if "lavish" in home_nix:
         errors.append("Global pollution: home.nix must NOT expose lavish-axi globally (Layer 2 project-only)")
+    if '".agents/skills/no-mistakes"' in home_nix:
+        errors.append("Global pollution: home.nix must NOT expose /no-mistakes skill globally (Layer 2 project-only)")
+    if "noMistakes" not in home_nix or "no-mistakes-v" not in home_nix:
+        errors.append("home.nix must declaratively package pinned kunchenguid/no-mistakes binary")
+    for removed in REMOVED_DUPLICATE_SKILLS:
+        if (repo_root / "vendor" / "superpowers" / "skills" / removed).exists():
+            errors.append(f"Removed overlapping skill still present in vendor/superpowers: {removed}")
+        if f'".agents/skills/{removed}"' in home_nix:
+            errors.append(f"Removed overlapping skill still exposed in home.nix: {removed}")
+
+    # Verify zero duplicate skills between Layer 1 global_skills and Layer 2 domain mandatory_skills
+    policy_path = repo_root / "profiles" / "skill_policy.json"
+    if policy_path.is_file():
+        policy = json.loads(policy_path.read_text(encoding="utf-8"))
+        global_set = set(policy.get("global_skills", []))
+        expected_global = set(EXPECTED_GLOBAL_SUPERPOWERS) | set(EXPECTED_GLOBAL_MATTPOCOCK)
+        if global_set != expected_global:
+            errors.append(
+                f"profiles/skill_policy.json global_skills mismatch: {sorted(global_set)} != {sorted(expected_global)}"
+            )
+        for domain in ("agentic-swe", "ai-agent-engineering", "data-science"):
+            pfile = repo_root / "profiles" / domain / "profile.json"
+            if pfile.is_file():
+                pdata = json.loads(pfile.read_text(encoding="utf-8"))
+                mand_names = [s["name"] for s in pdata.get("mandatory_skills", [])]
+                if len(mand_names) != len(set(mand_names)):
+                    errors.append(f"Duplicate mandatory_skills in profiles/{domain}/profile.json")
+                overlap = global_set & set(mand_names)
+                if overlap:
+                    errors.append(f"Duplicate Layer 1/Layer 2 skills in {domain}: {sorted(overlap)}")
+
+    # Verify unmodified upstream /no-mistakes SKILL.md SHA256 against vendor/PROVENANCE.json
+    prov_path = repo_root / "vendor" / "PROVENANCE.json"
+    nm_skill = repo_root / "vendor" / "no-mistakes" / "skills" / "no-mistakes" / "SKILL.md"
+    if prov_path.is_file() and nm_skill.is_file():
+        import hashlib
+
+        prov = json.loads(prov_path.read_text(encoding="utf-8"))
+        expected_sha = prov.get("sources", {}).get("kunchenguid/no-mistakes", {}).get("unmodified_upstream_skill_sha256")
+        actual_sha = hashlib.sha256(nm_skill.read_bytes()).hexdigest()
+        if expected_sha and actual_sha != expected_sha:
+            errors.append(f"Upstream /no-mistakes SKILL.md modified ({actual_sha} != {expected_sha}); edits forbidden")
 
     skill_count = 0
     for sk in EXPECTED_GLOBAL_SUPERPOWERS:

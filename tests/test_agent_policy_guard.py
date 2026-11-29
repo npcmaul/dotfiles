@@ -292,6 +292,27 @@ class PolicyGuardEvalTests(unittest.TestCase):
             )
             self.assertIsNone(swe_reason)
 
+    def test_codex_harness_writes_blocking_reason_to_stderr_and_protects_no_mistakes_yaml(self) -> None:
+        payload = json.dumps(
+            {"tool_name": "Bash", "tool_input": {"command": "ALLOW_GUARD_CHANGE=1 echo test"}}
+        )
+        proc = subprocess.run(
+            [sys.executable, str(REPO_ROOT / "home" / "guards" / "agent_policy_guard.py"), "--harness", "codex"],
+            input=payload,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("ALLOW_GUARD_CHANGE", proc.stderr)
+        self.assertIn('"decision": "block"', proc.stdout)
+
+        _, nm_reason = guard.evaluate_payload(
+            {"toolCall": {"name": "write_file", "args": {"Path": "/tmp/demo/.no-mistakes.yaml"}}}
+        )
+        self.assertIsNotNone(nm_reason)
+        self.assertIn("blocked", (nm_reason or "").lower())
+
 
 if __name__ == "__main__":
     unittest.main()

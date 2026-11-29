@@ -135,6 +135,20 @@ else
   BWRAP_CMD+=(--bind "$WORKSPACE" "$WORKSPACE")
 fi
 
+# If workspace is a git worktree (regular .git file pointing outside WORKSPACE,
+# e.g. `git worktree add` or `no-mistakes` disposable worktrees), expose its
+# resolved gitdir / common git dir read-only so `git diff --check` works offline.
+if [[ -f "${WORKSPACE}/.git" ]] && command -v git >/dev/null 2>&1; then
+  WT_GIT_COMMON="$(git -C "$WORKSPACE" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
+  WT_GIT_DIR="$(git -C "$WORKSPACE" rev-parse --path-format=absolute --git-dir 2>/dev/null || true)"
+  if [[ -n "$WT_GIT_COMMON" && -d "$WT_GIT_COMMON" && "$WT_GIT_COMMON" != "$WORKSPACE" && "$WT_GIT_COMMON" != "$WORKSPACE/"* ]]; then
+    BWRAP_CMD+=(--ro-bind "$WT_GIT_COMMON" "$WT_GIT_COMMON")
+  fi
+  if [[ -n "$WT_GIT_DIR" && -d "$WT_GIT_DIR" && "$WT_GIT_DIR" != "$WT_GIT_COMMON" && "$WT_GIT_DIR" != "$WT_GIT_COMMON/"* && "$WT_GIT_DIR" != "$WORKSPACE" && "$WT_GIT_DIR" != "$WORKSPACE/"* ]]; then
+    BWRAP_CMD+=(--ro-bind "$WT_GIT_DIR" "$WT_GIT_DIR")
+  fi
+fi
+
 # Mask .env and .env.* secret files inside workspace (except .env.example / .env.template).
 while IFS= read -r -d '' envf; do
   base="$(basename "$envf")"
