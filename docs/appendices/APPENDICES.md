@@ -73,6 +73,7 @@ Every document in this repository uses one term for one concept:
 
 All diagrams are authored as theme-aware SVG figures (transparent background, light and dark variants in [`docs/assets/`](../assets/)) and match verified executable behavior:
 
+0. **README Hero (dark artwork, theme-independent):** foundation mega-card, gated `W0–W8` pipeline, all 14 vendored skills and the platform toolchain — `docs/assets/hero-foundation-pipeline-dark.svg`, placed in the `README.md` header above the title.
 1. **System Architecture & Execution Lifecycle (`W0–W8`):** [README.md — Section 4](../../README.md#4-high-level-system-architecture-and-execution-lifecycle), [docs/02-END-TO-END-WORKFLOW.md](../02-END-TO-END-WORKFLOW.md)
 2. **Two Active Roles (Builder & Validator):** [README.md — Section 2](../../README.md#2-core-engineering-principles)
 3. **Design Principles:** [docs/01-CONCEPTS-AND-FOUNDATIONS.md](../01-CONCEPTS-AND-FOUNDATIONS.md)

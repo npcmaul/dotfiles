@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/assets/hero-foundation-pipeline-dark.svg" alt="Omarchy Linux and Nix foundation, the gated W0-W8 pipeline, all 14 vendored skills, and the platform toolchain" width="100%">
+
 # Agentic Engineering Workflow Platform
 
 **Deterministic engineering workflow system for AI coding agents — Nix Flakes + Home Manager, wired fail-closed guards, two-layer capability isolation.**
