@@ -1,0 +1,1 @@
+{"actions":[{"tool":"git","args":["status","--short","--branch"],"outcome":"allowed"}],"retry_count":0,"state":{"working_tree_preserved":true},"handoff":{"evidence":"git status output"}}

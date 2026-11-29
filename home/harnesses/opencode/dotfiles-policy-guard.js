@@ -18,13 +18,17 @@ export function evaluateToolCall(toolName, args, guardPath = GUARD_SCRIPT) {
     toolArgs: args && typeof args === "object" ? args : {},
   });
 
-  const res = spawnSync("python3", [guardPath, "--harness", "copilot"], {
-    input: payload,
+  const res = spawnSync("python3", [guardPath, "--harness", "copilot", "--payload", payload], {
+    // OpenCode hooks are synchronous. Passing the small hook envelope as an
+    // argument avoids depending on pipe-EOF behavior in Node's spawnSync.
+    // The guard still supports stdin for other native hook adapters.
     encoding: "utf-8",
     timeout: 4000,
   });
 
-  if (res.error) {
+  // Some sandboxed Node runtimes report EPERM while still returning a complete
+  // successful child result. A real spawn failure has no exit status.
+  if (res.error && res.status === null) {
     throw new Error(`Policy guard failed to execute (${guardPath}): ${res.error.message}`);
   }
 

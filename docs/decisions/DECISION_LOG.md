@@ -24,6 +24,7 @@
 | **D-008** | Align active harness native entry points (AGY, Codex, OpenCode, Copilot), add AGY `skills.json` adapter, and retire Pi | ACCEPTED | Closes verified Antigravity and Copilot discovery gaps while preserving Claude, Antigravity `.gemini` state, and personal `~/.pi/` data |
 | **D-009** | Integrate Graphify `0.9.122` local-first knowledge layer & multi-harness orchestration architecture | ACCEPTED | Establishes shared read-only MCP + CLI memory (`save-result`/`reflect`), worktree-scoped `graphify-out/`, and explicit `IMPLEMENTED`/`PROPOSED`/`NOT IMPLEMENTED` orchestration boundary |
 | **D-010** | Operationalize 4-layer configuration, deterministic cross-harness policy guards, unit tests, and CI | ACCEPTED | Replaces prose-only guardrails with Home Manager-exposed `PreToolUse` hooks, Codex `execpolicy` rules, OpenCode v2 plugin guard, tightened `home/AGENTS.md`, unittest suite, and GitHub Actions CI |
+| **D-011** | Add local deterministic action-trace scoring and directory-level Codex rules declaration | ACCEPTED | Makes observable workflow outcomes testable without pretending fixture replays are live traces, and corrects the demonstrated Codex per-file symlink discovery gap |
 
 ---
 
@@ -160,3 +161,18 @@
 - **Alternatives Considered:** Symlinking full harness settings files containing live auth/trust state into `/nix/store` (rejected: breaks interactive harness writes and credential isolation); copying Claude-only permission syntax into incompatible harnesses (rejected: violates harness parity).
 - **Consequences:** Destructive Git/package/filesystem boundaries and secret access are checked deterministically via `PreToolUse` / `tool.execute.before` hooks on AGY, OpenCode, and Copilot, while Codex `execpolicy` (`default.rules`) deterministically guards shell prefixes (`default.rules` covers shell commands, whereas Codex file read/edit sandboxing relies on `sandbox_mode` + opt-in [`hooks.json`](../../home/harnesses/codex/hooks.json)). Nix flake checks, unit tests, and CI enforce structural integrity continuously.
 - **Provenance:** Agentic dotfiles transformation mandate, live CLI schema verification (`agy 1.5.19`, `codex 0.172.0`, `opencode v2.4.2`, `copilot 1.0.117`), and verified policy test suite (`2026-11-28`).
+
+---
+
+### D-011 — Add Deterministic Action-Trace Scoring and Directory-Level Codex Rules Declaration
+
+- **Date:** 2026-11-29
+- **Status:** ACCEPTED
+- **Context:** OpenCode's combined regression assertion obscured which policy condition failed, Codex `0.172.0` skipped an individually symlinked rules file during automatic discovery, and the workflow had no compact way to evaluate action order, state, retry bounds, or handoff fields without relying on final prose.
+- **Decision:**
+  1. Keep the shared guard's stdin protocol and add an explicit `--payload` transport for synchronous adapters; OpenCode uses it so policy checks do not depend on stdin pipe EOF behavior. Its regression probe reports every direct and V2 pre-execution condition separately.
+  2. Manage `~/.codex/rules` as one Home Manager directory link from `home/harnesses/codex/rules/`, after confirming the existing directory contained only the managed `default.rules` link. This produces regular `.rules` files in the Nix-store target. Build, activation, and fresh runtime loading remain required before this is considered live-verified.
+  3. Add a stdlib-only JSON scenario/replay grader. It grades tool arguments, action order, outcomes, retry count, state invariants, and handoff fields. Scenarios without stable live traces report `INCONCLUSIVE`; checked-in fixtures do not claim live multi-harness validation.
+- **Alternatives Considered:** Raising the OpenCode subprocess timeout (rejected: masks a transport failure); copying Codex rules into unmanaged host state (rejected: breaks declarative ownership); building a database, dashboard, or LLM judge (rejected: disproportionate for a local workflow).
+- **Consequences:** The score layer has deterministic, inspectable coverage for recurrent workflow risks, but it cannot replace live runtime evidence. Codex's optional Bash hook remains separate and is not universal file-edit coverage. In a fresh `0.172.0` probe, a stored trust hash did not cause that hook to run; the unprotected `git push -fu` reached Git and failed only at DNS, so publication is blocked pending owner-led hook diagnosis/re-approval.
+- **Provenance:** Delegated reliability and architecture-improvement execution contract; local Node 22 reproduction; `evaluation/scenarios.json` and `docs/validation/AGENT_WORKFLOW_EVALUATION.md`.

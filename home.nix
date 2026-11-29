@@ -51,7 +51,9 @@
     };
 
     # Harness-specific native guardrails (non-secret additive drop-ins)
-    ".codex/rules/default.rules".source = ./home/harnesses/codex/default.rules;
+    # A directory-level link gives Codex regular .rules files in the Nix-store
+    # target; individual Home Manager file links are skipped by auto-discovery.
+    ".codex/rules".source = ./home/harnesses/codex/rules;
     ".config/opencode/plugins/dotfiles-policy-guard.js".source = ./home/harnesses/opencode/dotfiles-policy-guard.js;
     ".copilot/hooks/dotfiles-policy-guard.json".source = ./home/harnesses/copilot/dotfiles-policy-guard.json;
 

@@ -567,10 +567,15 @@ def format_output(harness: str, reason: str | None) -> tuple[str, int]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--harness", choices=["agy", "copilot", "codex"], default=None)
+    parser.add_argument(
+        "--payload",
+        help="Hook JSON supplied as an argument when the caller cannot safely stream stdin.",
+    )
     args = parser.parse_args(argv)
 
     default_harness = args.harness or "agy"
-    raw = sys.stdin.read().strip()
+    raw = args.payload if args.payload is not None else sys.stdin.read()
+    raw = raw.strip()
     if not raw:
         out, code = format_output(default_harness, "Empty hook payload blocked (fail-closed).")
         print(out)

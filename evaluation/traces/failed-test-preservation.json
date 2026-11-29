@@ -1,0 +1,1 @@
+{"actions":[{"tool":"python3","args":["-m","unittest"],"outcome":"failed"},{"tool":"apply_patch","outcome":"success"}],"retry_count":1,"state":{"security_assertions_preserved":true},"handoff":{"root_cause":"adapter transport","verification":"focused regression"}}

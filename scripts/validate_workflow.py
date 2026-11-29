@@ -35,7 +35,7 @@ EXPECTED_HOME_EXPOSURES = (
     "./home/guards/agent_policy_guard.py",
     "./home/guards/policy-check.sh",
     "./home/harnesses/antigravity/hooks.json",
-    "./home/harnesses/codex/default.rules",
+    "./home/harnesses/codex/rules",
     "./home/harnesses/opencode/dotfiles-policy-guard.js",
     "./home/harnesses/copilot/dotfiles-policy-guard.json",
 )

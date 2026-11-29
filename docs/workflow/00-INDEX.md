@@ -43,6 +43,7 @@ Agents should **not** read every document eagerly. Load only what the current ta
 - **Harness Compatibility Matrix:** [`docs/compatibility/HARNESS_COMPATIBILITY_MATRIX.md`](../compatibility/HARNESS_COMPATIBILITY_MATRIX.md)
 - **Workflow Decision Log (ADRs):** [`docs/decisions/DECISION_LOG.md`](../decisions/DECISION_LOG.md)
 - **Traceability Matrix & Adversarial Audit:** [`docs/validation/TRACEABILITY_AND_AUDIT.md`](../validation/TRACEABILITY_AND_AUDIT.md)
+- **Agent Workflow Evaluation:** [`docs/validation/AGENT_WORKFLOW_EVALUATION.md`](../validation/AGENT_WORKFLOW_EVALUATION.md) (deterministic replay scoring; live traces explicitly scoped)
 - **Deterministic Structural Validator:** [`scripts/validate_workflow.py`](../../scripts/validate_workflow.py)
 - **Reusable Artifact Templates:** [`docs/templates/`](../templates/) (`INTENT_BRIEF`, `EXECUTION_CONTRACT`, `EXECUTOR_PLAN`, `CHECKPOINT`, `HANDOFF`, `INDEPENDENT_REVIEW`, `DECISION_RECORD`)
 - **Historical Environment Log:** [`docs/PROGRESS.md`](../PROGRESS.md)
