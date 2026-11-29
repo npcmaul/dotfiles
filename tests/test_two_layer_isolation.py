@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Integration tests validating Two-Layer capability isolation across all 3 project domains:
-  - agentic-swe (lavish-axi ADOPTED)
-  - ai-agent-engineering (lavish-axi ADOPTED)
-  - data-science (lavish-axi STRICTLY EXCLUDED — enforced in code, exit 2)
+  - swe (lavish-axi ADOPTED)
+  - agent (lavish-axi ADOPTED)
+  - ds (lavish-axi STRICTLY EXCLUDED — enforced in code, exit 2)
 """
 
 from __future__ import annotations
@@ -36,9 +36,9 @@ class TwoLayerProjectIsolationTests(unittest.TestCase):
 
             # 1. Initialize all 3 isolated environments
             for proj, dom in (
-                (swe_dir, "agentic-swe"),
-                (agt_dir, "ai-agent-engineering"),
-                (ds_dir, "data-science"),
+                (swe_dir, "swe"),
+                (agt_dir, "agent"),
+                (ds_dir, "ds"),
             ):
                 p = self._run_env("init", "--project", str(proj), "--domain", dom)
                 self.assertEqual(p.returncode, 0, p.stderr)
@@ -102,7 +102,7 @@ class TwoLayerProjectIsolationTests(unittest.TestCase):
                 check=False,
             )
             self.assertEqual(shell_probe.returncode, 0, shell_probe.stderr)
-            self.assertIn(f"ACTIVE:agentic-swe:{swe_dir}/.agent-env/bin/lavish-axi", shell_probe.stdout)
+            self.assertIn(f"ACTIVE:swe:{swe_dir}/.agent-env/bin/lavish-axi", shell_probe.stdout)
             self.assertIn("DEACT:none:missing", shell_probe.stdout)
 
             # 6. Activated Data Science shell deterministically blocks lavish-axi with exit code 2
@@ -119,7 +119,7 @@ class TwoLayerProjectIsolationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)
             swe_dir = root / "proj_swe"
-            self.assertEqual(self._run_env("init", "--project", str(swe_dir), "--domain", "agentic-swe").returncode, 0)
+            self.assertEqual(self._run_env("init", "--project", str(swe_dir), "--domain", "swe").returncode, 0)
 
             # Create two competing UI skills + one malicious skill
             sk_fe = root / "frontend-design"
@@ -171,27 +171,23 @@ class TwoLayerProjectIsolationTests(unittest.TestCase):
             self.assertIn("frontend-design", lock["skills"])
             self.assertEqual(self._run_env("verify-isolation", "--project", str(swe_dir)).returncode, 0)
 
-    def test_short_domain_aliases_normalize_to_canonical_profiles(self) -> None:
+    def test_only_short_canonical_domains_are_accepted(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)
-            cases = (
-                (root / "sub_swe", "swe", "agentic-swe"),
-                (root / "sub_agent", "agent", "ai-agent-engineering"),
-                (root / "sub_ds", "ds", "data-science"),
-            )
-            for proj, alias, canonical in cases:
-                p = self._run_env("init", "--project", str(proj), "--domain", alias)
+            for domain in ("swe", "agent", "ds"):
+                proj = root / f"sub_{domain}"
+                p = self._run_env("init", "--project", str(proj), "--domain", domain)
                 self.assertEqual(p.returncode, 0, p.stderr)
                 manifest = json.loads((proj / ".agent-env.json").read_text(encoding="utf-8"))
-                self.assertEqual(manifest["domain"], canonical)
+                self.assertEqual(manifest["domain"], domain)
                 v = self._run_env("verify-isolation", "--project", str(proj))
                 self.assertEqual(v.returncode, 0, v.stdout + v.stderr)
 
-            # Confirm short alias `ds` enforces the same lavish-axi exclusion as `data-science`
-            ds_dir = root / "sub_ds"
-            self.assertFalse((ds_dir / ".agent-env" / "bin" / "lavish-axi").exists())
-            bad_tool = self._run_env("add-tool", "--project", str(ds_dir), "--tool", "lavish-axi")
-            self.assertEqual(bad_tool.returncode, 2)
+            # Retired long domain names must be rejected (no legacy aliases)
+            for retired in ("agentic-swe", "ai-agent-engineering", "data-science"):
+                bad = self._run_env("init", "--project", str(root / "bad"), "--domain", retired)
+                self.assertNotEqual(bad.returncode, 0)
+                self.assertIn("invalid choice", bad.stderr)
 
 
 if __name__ == "__main__":

@@ -208,7 +208,7 @@ class Layer3TelemetryAndDomainTests(unittest.TestCase):
                 db,
                 {
                     "project": "demo",
-                    "domain": "agentic-swe",
+                    "domain": "swe",
                     "task_id": "g1",
                     "telemetry_source": "gate_only",
                     "gate_status": "PASS",
@@ -217,7 +217,7 @@ class Layer3TelemetryAndDomainTests(unittest.TestCase):
                 },
             )
             self.assertIsNone(r_gate["est_cost_usd"])
-            rep_gate = agent_ops_db.generate_report(db, domain="agentic-swe")
+            rep_gate = agent_ops_db.generate_report(db, domain="swe")
             self.assertEqual(rep_gate["groups"][0]["token_tracked_runs"], 0)
             self.assertIsNone(rep_gate["groups"][0]["tokens"])
 
@@ -226,7 +226,7 @@ class Layer3TelemetryAndDomainTests(unittest.TestCase):
                 db,
                 {
                     "project": "demo",
-                    "domain": "agentic-swe",
+                    "domain": "swe",
                     "task_id": "t1",
                     "telemetry_source": "transcript",
                     "uncached_in": 100_000,
@@ -239,7 +239,7 @@ class Layer3TelemetryAndDomainTests(unittest.TestCase):
                     "accepted": True,
                 },
             )
-            rep = agent_ops_db.generate_report(db, domain="agentic-swe")
+            rep = agent_ops_db.generate_report(db, domain="swe")
             grp = rep["groups"][0]
             self.assertEqual(grp["token_tracked_runs"], 1)
             self.assertAlmostEqual(grp["cache_hit_ratio"], 0.9, places=4)

@@ -45,12 +45,12 @@ flowchart TD
 ## Stage W1 — Project Environment Initialization
 
 1. **Stage Identifier and Name:** `W1` — Project Environment Initialization.
-2. **Objective:** Isolate Layer 2 project capabilities for one target domain (`swe` / `agentic-swe`, `agent` / `ai-agent-engineering`, or `ds` / `data-science`).
+2. **Objective:** Isolate Layer 2 project capabilities for one target domain (`swe`, `agent`, or `ds`).
 3. **Entry Conditions:** `W0` complete; target Git repository path exists.
-4. **Input:** Target project directory, domain identifier (`swe` | `agent` | `ds` or canonical profile name), optional `--with-web` or `--ui-skill` flags (`swe` / `agentic-swe` only).
+4. **Input:** Target project directory, domain identifier (`swe` | `agent` | `ds`), optional `--with-web` or `--ui-skill` flags (`swe` only).
 5. **Responsible Actor or Component:** Human Engineer or Primary Builder invoking `agent_env.py` (`~/.local/bin/agent_env.py` or `~/.config/agent-workflow/ops/agent_env.py`).
 6. **Ordered Operations:**
-   1. Execute `agent_env.py init --project <dir> --domain <domain>` (short aliases `swe`, `agent`, `ds` normalize to `agentic-swe`, `ai-agent-engineering`, `data-science`).
+   1. Execute `agent_env.py init --project <dir> --domain <domain>` (`swe`, `agent`, or `ds`).
    2. Verify isolation with `agent_env.py verify-isolation --project <dir>`.
    3. Source `<dir>/.agent-env/activate.sh` in the active terminal shell (and in any newly spawned `tmux` / `tdl` agent or terminal panes).
    4. For multi-subrepo products (e.g., `<product>/software/` and `<product>/agent/`), establish **Shared Product Memory** via `<product>/AGENTS.md` and add a pointer in each subrepo's `<subrepo>/AGENTS.md` to read `../AGENTS.md` (separate `.git` roots stop automatic parent `AGENTS.md` traversal).
@@ -77,7 +77,7 @@ flowchart TD
    3. Record explicit scope boundaries, acceptance criteria, and non-goals.
 7. **Decision Points:** Proceed only when all blocking ambiguities and risk boundaries (destructive ops, network needs, schema changes) are explicitly resolved by the human.
 8. **Information Exchanged:** Structured Q&A decisions and agreed acceptance criteria.
-9. **Output:** Explicit task contract (inline agreement or `PLAN_CONTRACT.md` using `templates/agentic-swe/PLAN_CONTRACT.md`).
+9. **Output:** Explicit task contract (inline agreement or `PLAN_CONTRACT.md` using `templates/swe/PLAN_CONTRACT.md`).
 10. **Exit Conditions:** Human confirms requirements and constraints; zero unresolved blocking questions remain.
 11. **Validation Method:** Human confirmation of scope and verifiable acceptance checks.
 12. **Failure and Recovery Behavior:** If requirements contradict repository constraints or security rules, escalate conflict to human and revise scope before planning.
@@ -116,8 +116,8 @@ flowchart TD
 6. **Ordered Operations:**
    1. Write failing automated tests (unit, property-based `hypothesis`, 4-pattern agent eval, or CRISP-DM data contract).
    2. Implement minimal code changes to satisfy the tests.
-   3. In `agentic-swe` or `ai-agent-engineering`, generate reviewable HTML artifacts with `lavish-axi` when visual review clarifies diffs, diagrams, or reports.
-   4. In `data-science`, run streaming Polars (`scan_csv` -> `sink_parquet`) and DuckDB (`memory_limit='4GB'`) pipelines inside `run-bwrap.sh` and generate `DATA_SEMANTIC_LINEAGE_CARD.md`.
+   3. In `swe` or `agent`, generate reviewable HTML artifacts with `lavish-axi` when visual review clarifies diffs, diagrams, or reports.
+   4. In `ds`, run streaming Polars (`scan_csv` -> `sink_parquet`) and DuckDB (`memory_limit='4GB'`) pipelines inside `run-bwrap.sh` and generate `DATA_SEMANTIC_LINEAGE_CARD.md`.
 7. **Decision Points:** On every tool call, `agent_policy_guard.py` allows or denies execution based on destructive Git/OS rules, secret path protection, protected guard files, and `.agent-env.json` domain `forbidden_tools`.
 8. **Information Exchanged:** Harness tool JSON payloads on stdin -> `agent_policy_guard.py` allow/deny JSON (`agy`) or exit `2` + stderr (`codex`).
 9. **Output:** Modified source files, new automated tests, and domain artifacts in the working tree.
@@ -159,7 +159,7 @@ flowchart TD
 1. **Stage Identifier and Name:** `W6` — Independent Fresh-Context Review.
 2. **Objective:** Detect semantic bugs, edge-case defects, security flaws, and scope leakage using a fresh, read-only validator separated from the builder.
 3. **Entry Conditions:** `W5` returned `PASS`; changes are committed or cleanly diffable against the base branch.
-4. **Input:** `git diff <base>..HEAD` (or working-tree diff) and review criteria (`templates/agentic-swe/FRESH_REVIEW_HANDOFF.md`).
+4. **Input:** `git diff <base>..HEAD` (or working-tree diff) and review criteria (`templates/swe/FRESH_REVIEW_HANDOFF.md`).
 5. **Responsible Actor or Component:** **Independent Validator** (`codex exec --ephemeral -s read-only`) guarded by `~/.codex/rules/default.rules` and `~/.codex/hooks.json`.
 6. **Ordered Operations:**
    1. Run `codex exec --ephemeral -s read-only -C <repo>` with the bounded diff and explicit audit checklist (privacy leaks, edge cases, contract violations, security regressions).
@@ -184,7 +184,7 @@ flowchart TD
 5. **Responsible Actor or Component:** Primary Builder (`agy`) or Human Engineer using `agentsview`, `agent_ops_db.py`, and Layer 1 `handoff` skill.
 6. **Ordered Operations:**
    1. Sync and inspect session token/cost metrics via `agentsview source sync`, `agentsview report stats --since 7d --json`, and `agentsview report usage daily --since 7d --json`.
-   2. If context approaches `150k` tokens or work spans multiple sessions, write `STATE_OFFLOAD.md` (`templates/agentic-swe/STATE_OFFLOAD.md`) or run `/handoff` before resetting context.
+   2. If context approaches `150k` tokens or work spans multiple sessions, write `STATE_OFFLOAD.md` (`templates/swe/STATE_OFFLOAD.md`) or run `/handoff` before resetting context.
    3. Inspect `agent_ops_db.py summary` for retry spikes or gate regressions.
 7. **Decision Points:** If peak session context exceeds `150,000` tokens, trigger context handoff before starting the next task.
 8. **Information Exchanged:** Local transcript JSONL -> `agentsview` SQLite index -> structured token/cost/peak-context metrics.

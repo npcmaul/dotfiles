@@ -1,5 +1,5 @@
 {
-  "domain": "ai-agent-engineering",
+  "domain": "agent",
   "description": "AI Agent Engineering environment prioritizing lavish-axi HTML artifact editor alongside 4-pattern evals, SQLite fact stores, and agentsview telemetry.",
   "default_visual_artifact_editor": "lavish-axi",
   "skill_priority": [

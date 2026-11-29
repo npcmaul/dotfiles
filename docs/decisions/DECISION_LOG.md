@@ -225,8 +225,8 @@
 - **Decision:**
   1. Remediate all 9 red-team vulnerabilities structurally across `agent_policy_guard.py` (remove dead `copilot` code, block `ALLOW_GUARD_CHANGE`, protect `.verify-gate.json`/`.agent-env.json`/`.git/hooks/`, block inline interpreter secret reads), `anti_cheat_hook.py` (working-tree `git diff HEAD`, tautology detection, Python/TS/JS/Go/Rust skips), `verify_gate.py` (fail-closed empty commands, dirty-repo anti-cheat without config, honest `gate_only` NULL telemetry), `run-bwrap.sh` (`--clearenv` + `.env*` masking), and `home.nix` (direct `~/.codex/hooks.json` wiring).
   2. Strengthen Standard 2/5/6 verification: tighten `ruff.toml` to `["E","F","W","B","S","I","UP"]`, add `mypy`, `hypothesis`, and `agentsview v0.48.0` to `home.nix`, add Pattern 3/4 multi-turn & multi-agent evals, and add dynamic semantic KB updater, semantic duplicate detection, and `ComputeBudgetGuard`.
-  3. Implement the Two-Layer Architecture (`home/ops/agent_env.py` + `profiles/{agentic-swe,ai-agent-engineering,data-science,skill_policy.json}`), replacing all 6 obsolete built-in skills (`skills/*`) with curated `obra/superpowers` (11 global skills) + `mattpocock/skills` (`grilling`/`handoff` global; 3 project skills) and migrating `audit_repo_hygiene.sh` into `home/guards/`.
-  4. Adopt `kunchenguid/lavish-axi@0.1.99` strictly inside Layer 2 for `agentic-swe` and `ai-agent-engineering`, and programmatically forbid it (exit code `2`) in `data-science` and Layer 1 global.
+  3. Implement the Two-Layer Architecture (`home/ops/agent_env.py` + `profiles/{swe,agent,ds,skill_policy.json}`), replacing all 6 obsolete built-in skills (`skills/*`) with curated `obra/superpowers` (11 global skills) + `mattpocock/skills` (`grilling`/`handoff` global; 3 project skills) and migrating `audit_repo_hygiene.sh` into `home/guards/`.
+  4. Adopt `kunchenguid/lavish-axi@0.1.99` strictly inside Layer 2 for `swe` and `agent`, and programmatically forbid it (exit code `2`) in `ds` and Layer 1 global.
 - **Consequences:** All 9 reproduced attacks are deterministically blocked and regression-tested (including Hypothesis fuzzing), zero legacy built-in skill duplicates remain, real `agentsview` telemetry is available globally, and cross-domain tool/skill leakage is prevented in executable code.
 - **Provenance:** Autonomous Dotfiles & Agentic Engineering Architect (`arch/two-layer-platform-v4`, `2026-11-29`).
 
@@ -236,10 +236,10 @@
 
 - **Date:** 2026-11-29
 - **Status:** ACCEPTED
-- **Context:** Fresh-context `codex exec -s read-only` review of `arch/two-layer-platform-v4` identified three improvements: (1) `13` global skills created hobbling risk in `data-science`; (2) `npx -y lavish-axi` could bypass shell-function blockers inside `data-science`; and (3) blind system `python3 -m unittest` fallback in `verify_gate.py` could trigger false-positive `ModuleNotFoundError` in external projects using `.venv`.
+- **Context:** Fresh-context `codex exec -s read-only` review of `arch/two-layer-platform-v4` identified three improvements: (1) `13` global skills created hobbling risk in `ds`; (2) `npx -y lavish-axi` could bypass shell-function blockers inside `ds`; and (3) blind system `python3 -m unittest` fallback in `verify_gate.py` could trigger false-positive `ModuleNotFoundError` in external projects using `.venv`.
 - **Decision:**
   1. Delete overlapping `brainstorming`, `requesting-code-review`, and `finishing-a-development-branch` from Layer 1; move domain Superpowers skills to Layer 2, leaving `5` universal Layer 1 global skills (`test-driven-development`, `systematic-debugging`, `verification-before-completion`, `grilling`, `handoff`).
-  2. Set `lavish-axi` as #1 visual artifact editor priority in `agentic-swe` and `ai-agent-engineering` (`AGENT_VISUAL_EDITOR=lavish-axi`).
+  2. Set `lavish-axi` as #1 visual artifact editor priority in `swe` and `agent` (`AGENT_VISUAL_EDITOR=lavish-axi`).
   3. Extend `agent_policy_guard.py` to locate `.agent-env.json` and block direct or runner (`npx`/`pnpx`/`bunx`/`uvx`/`pnpm dlx`/`npm exec`) calls to domain `forbidden_tools`.
   4. Update `verify_gate.py` fallback test detection to prefer `.venv/bin/python` + `pytest` and skip blind system `unittest` when external dependency manifests exist without a `.venv`.
 - **Consequences:** Lean global skill footprint (`0` duplicates), runtime `PreToolUse` enforcement of Layer 2 domain exclusions, and zero false-positive fallback failures on `.venv` Python repos.
@@ -265,7 +265,7 @@
 
 - **Date:** 2026-11-29
 - **Status:** ACCEPTED
-- **Context:** `kunchenguid/no-mistakes v1.111.0` was packaged in `home.nix`, vendored verbatim into Layer 2 (`agentic-swe`, `ai-agent-engineering`), bound to `verify_gate.py` and `anti_cheat_hook.py`, and benchmarked live against standalone `codex exec -s read-only` under an explicit `<= +30%` cost/time overhead guardrail.
+- **Context:** `kunchenguid/no-mistakes v1.111.0` was packaged in `home.nix`, vendored verbatim into Layer 2 (`swe`, `agent`), bound to `verify_gate.py` and `anti_cheat_hook.py`, and benchmarked live against standalone `codex exec -s read-only` under an explicit `<= +30%` cost/time overhead guardrail.
 - **Decision:** Roll back `no-mistakes` completely (`home.nix`, `vendor/no-mistakes/`, `profiles/`, `agent_env.py`) and add a negative regression check in `scripts/validate_workflow.py`, while retaining all three Phase 0/1 runtime guard fixes (`D-016`) and the lean `5`-skill global profile (`D-015`).
 - **Alternatives Considered:** Keeping `no-mistakes` as default push proxy (rejected: measured `67.05 s` vs `17.22 s` = `+289%` wall time, `95,266` vs `18,767` input tokens = `+408%`, `2,372` vs `434` output tokens = `+447%`, exhausting Codex quota in two mini-projects without exceeding `verify_gate.py` + `codex exec -s read-only`).
 - **Consequences:** Preserves low-latency, quota-efficient `codex exec -s read-only` independent review alongside `3/3` first-pass deterministic local gates (`Peak RSS < 20 MiB`).

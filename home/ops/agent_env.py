@@ -2,13 +2,13 @@
 """Two-Layer Agent Project Environment Manager (virtualenv-style capability isolation).
 
 Manages isolated Layer 2 project environments for three distinct domains:
-  - agentic-swe
-  - ai-agent-engineering
-  - data-science
+  - swe
+  - agent
+  - ds
 
 Enforces:
   - Deterministic skill priority (explicit project policy > domain mandatory > optional > audited discovery)
-  - Hard domain exclusions (e.g., lavish-axi is adopted for agentic-swe & ai-agent-engineering and FORBIDDEN in data-science)
+  - Hard domain exclusions (e.g., lavish-axi is adopted for swe & agent and FORBIDDEN in ds)
   - Mutual-exclusion conflict groups (e.g., frontend-design XOR design-taste-frontend)
   - Zero duplicate installation of global skills
   - Pre-install security auditing and SHA256 provenance lockfile (.agent-env/skill-lock.json)
@@ -27,19 +27,8 @@ import shutil
 import sys
 from typing import Any
 
-DOMAINS = ("agentic-swe", "ai-agent-engineering", "data-science")
-DOMAIN_ALIASES: dict[str, str] = {
-    "swe": "agentic-swe",
-    "agent": "ai-agent-engineering",
-    "ds": "data-science",
-}
-DOMAIN_CHOICES = (*DOMAINS, *DOMAIN_ALIASES.keys())
+DOMAINS = ("swe", "agent", "ds")
 LAVISH_PINNED_VERSION = "0.1.99"
-
-
-def normalize_domain(domain: str) -> str:
-    """Resolve short CLI domain aliases (swe, agent, ds) to canonical profile names."""
-    return DOMAIN_ALIASES.get(domain, domain)
 
 
 def resolve_dotfiles_root(override: str | None = None) -> pathlib.Path:
@@ -163,9 +152,8 @@ def init_project(
     with_web: bool = False,
     ui_skill: str | None = None,
 ) -> dict[str, Any]:
-    domain = normalize_domain(domain)
     if domain not in DOMAINS:
-        raise ValueError(f"Unsupported domain `{domain}` (expected one of {DOMAIN_CHOICES})")
+        raise ValueError(f"Unsupported domain `{domain}` (expected one of {DOMAINS})")
 
     policy = load_json(dotfiles_root / "profiles" / "skill_policy.json")
     profile = load_json(dotfiles_root / "profiles" / domain / "profile.json")
@@ -415,7 +403,7 @@ def main(argv: list[str] | None = None) -> int:
 
     p_init = sub.add_parser("init")
     p_init.add_argument("--project", required=True)
-    p_init.add_argument("--domain", choices=list(DOMAIN_CHOICES), required=True)
+    p_init.add_argument("--domain", choices=list(DOMAINS), required=True)
     p_init.add_argument("--with-web", action="store_true")
     p_init.add_argument("--ui-skill", default=None)
 

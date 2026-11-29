@@ -40,8 +40,8 @@
       "version": "0.1.99",
       "license": "MIT",
       "layer": "project_only",
-      "allowed_domains": ["agentic-swe", "ai-agent-engineering"],
-      "forbidden_domains": ["data-science"]
+      "allowed_domains": ["swe", "agent"],
+      "forbidden_domains": ["ds"]
     }
   }
 }

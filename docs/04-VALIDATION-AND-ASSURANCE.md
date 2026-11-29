@@ -13,7 +13,7 @@ Every claim carries an explicit evidence status: `VERIFIED`, `PARTIALLY VERIFIED
 | **V2** | Component Validation | `VERIFIED` | `mypy`, `ruff check .`, `bash -n`, `codex execpolicy check` | CI + `.verify-gate.json` |
 | **V3** | Workflow Structural Validation | `VERIFIED` | `python3 scripts/validate_workflow.py` | CI + `tests/test_validate_workflow.py` |
 | **V4** | Integration Validation | `VERIFIED` | `tests/test_two_layer_isolation.py` + `nix flake check --no-build` | Local + CI |
-| **V5** | End-to-End Validation | `VERIFIED` | Live 3-domain benchmark (`agentic-swe`, `ai-agent-engineering`, `data-science`) | [Appendix D](appendices/APPENDICES.md#appendix-d--validation-and-test-evidence) |
+| **V5** | End-to-End Validation | `VERIFIED` | Live 3-domain benchmark (`swe`, `agent`, `ds`) | [Appendix D](appendices/APPENDICES.md#appendix-d--validation-and-test-evidence) |
 | **V6** | Security Validation | `VERIFIED` | `H1` sandbox probe + `audit_repo_hygiene.sh` (`gitleaks`) + `ruff` (`S` rules) | `benchmarks/RESULTS.md` |
 | **V7** | Adversarial & Red-Team Validation | `VERIFIED` | `RT1–RT9` reproductions + `Hypothesis` fuzzing + live Codex `PreToolUse` probe | `tests/test_property_based.py`, `H2`, Phase 0 log |
 | **V8** | Regression Validation | `VERIFIED` | `.github/workflows/ci.yml` + `anti_cheat_hook.py` pre-commit/Stop | GitHub Actions + local hooks |
@@ -65,9 +65,9 @@ Every claim carries an explicit evidence status: `VERIFIED`, `PARTIALLY VERIFIED
 ## Layer V5 — End-to-End Live Domain Validation (`VERIFIED`)
 
 - **What It Tests:** Three real mini-projects built from scratch using `agent_env.py init`:
-  1. `agentic-swe`: SLA CLI/API + HTML report + `lavish-axi` activation + `verify_gate.py` in `run-bwrap.sh` + `codex exec -s read-only` review.
-  2. `ai-agent-engineering`: SQLite tool-calling node + 4-pattern `pytest` eval + `verify_gate.py` in `run-bwrap.sh`.
-  3. `data-science`: 60,000-row streaming `Polars sink_parquet -> DuckDB` pipeline + temporal anti-leakage + `DATA_SEMANTIC_LINEAGE_CARD.md` + `lavish-axi` exit `2` enforcement.
+  1. `swe`: SLA CLI/API + HTML report + `lavish-axi` activation + `verify_gate.py` in `run-bwrap.sh` + `codex exec -s read-only` review.
+  2. `agent`: SQLite tool-calling node + 4-pattern `pytest` eval + `verify_gate.py` in `run-bwrap.sh`.
+  3. `ds`: 60,000-row streaming `Polars sink_parquet -> DuckDB` pipeline + temporal anti-leakage + `DATA_SEMANTIC_LINEAGE_CARD.md` + `lavish-axi` exit `2` enforcement.
 - **What It Does Not Test:** Multi-month A/B skill ablation across `10+` production tasks (`PROPOSED` in [Appendix G](appendices/APPENDICES.md#appendix-g--known-limitations-and-unverified-claims)).
 - **Execution:** Isolated benchmark runner measuring `os.wait4(ru_maxrss)`, `telemetry.sqlite3`, `retries.json`, and `agentsview`.
 - **Success Criteria:** `3/3` deterministic gate `PASS`, `retries <= 2`, `CIRCUIT_OPEN == 0`, Peak RSS `< 4 GiB` (`17.02–19.67 MiB` measured), Peak Context `< 150k` tokens (`0–28,350` measured), `100%` domain isolation.

@@ -335,19 +335,9 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("init")
     sub.add_parser("agentsview-usage")
 
-    domain_aliases = {
-        "swe": "agentic-swe",
-        "agent": "ai-agent-engineering",
-        "ds": "data-science",
-    }
-
     p_log = sub.add_parser("log")
     p_log.add_argument("--project", required=True)
-    p_log.add_argument(
-        "--domain",
-        choices=["agentic-swe", "ai-agent-engineering", "data-science", "swe", "agent", "ds", "dotfiles", "unscoped"],
-        required=True,
-    )
+    p_log.add_argument("--domain", choices=["swe", "agent", "ds", "dotfiles", "unscoped"], required=True)
     p_log.add_argument("--task-id", required=True)
     p_log.add_argument("--harness", default="agy")
     p_log.add_argument("--role", choices=["builder", "validator"], default="builder")
@@ -396,7 +386,7 @@ def main(argv: list[str] | None = None) -> int:
             db_path,
             {
                 "project": args.project,
-                "domain": domain_aliases.get(args.domain, args.domain),
+                "domain": args.domain,
                 "task_id": args.task_id,
                 "harness": args.harness,
                 "role": args.role,
@@ -418,8 +408,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(res))
         return 0
     if args.command == "report":
-        resolved_domain = domain_aliases.get(args.domain, args.domain) if args.domain else None
-        print(json.dumps(generate_report(db_path, domain=resolved_domain), indent=2))
+        print(json.dumps(generate_report(db_path, domain=args.domain), indent=2))
         return 0
     if args.command == "index-trace":
         res = index_trace(db_path, args.workspace, args.task_id, args.artifact, args.status, args.summary, args.commit)

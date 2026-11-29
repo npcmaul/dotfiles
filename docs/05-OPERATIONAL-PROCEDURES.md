@@ -30,18 +30,18 @@ Every procedure uses observable commands and measurable exit criteria.
 
 - **Purpose:** Create an isolated Layer 2 Project Environment for one target repository domain.
 - **Preconditions:** `OP-01` complete; target directory exists and is a Git repository.
-- **Required Inputs:** Project path `<DIR>` and domain `<DOMAIN>` using short aliases (`swe`, `agent`, `ds`) or canonical names (`agentic-swe`, `ai-agent-engineering`, `data-science`).
+- **Required Inputs:** Project path `<DIR>` and domain `<DOMAIN>` (`swe`, `agent`, or `ds`).
 - **Responsible Actor:** Human Engineer or Primary Builder.
 - **Ordered Actions:**
   1. Run `agent_env.py init --project <DIR> --domain <DOMAIN>` (exposed on `PATH` via `~/.local/bin/agent_env.py`, or directly via `~/.config/agent-workflow/ops/agent_env.py`).
-  2. (Optional, `swe` / `agentic-swe` only) Pass `--with-web --ui-skill frontend-design` (or `design-taste-frontend`, never both).
+  2. (Optional, `swe` only) Pass `--with-web --ui-skill frontend-design` (or `design-taste-frontend`, never both).
   3. Verify isolation: `agent_env.py verify-isolation --project <DIR>`.
   4. Activate the project shell: `source <DIR>/.agent-env/activate.sh`. When launching a multi-pane `tmux` / `tdl` session per subrepo, source `<DIR>/.agent-env/activate.sh` inside each spawned agent and test/terminal pane (child `tmux split-window` shells do not inherit non-session shell exports).
   5. Confirm `.agent-env/` and `.agents/` are listed in `<DIR>/.gitignore` so local shims stay untracked.
   6. For multi-subrepo products, create product-level `<PRODUCT>/AGENTS.md` (Shared Product Memory: topology, subrepo boundaries, cross-subrepo contracts) and `<DIR>/AGENTS.md` with an explicit pointer to read `../AGENTS.md` so fresh sessions across separate `.git` boundaries inherit shared product context without sharing raw chat transcripts.
   7. On a brand-new repository with default `.verify-gate.json` (`python3 -m pytest -q`), seed at least one baseline smoke/environment test under `<DIR>/tests/` so `pytest` exits `0` instead of exit `5` (`no tests collected`) on the `Stop` hook.
 - **Expected Output:** `.agent-env.json`, `.agent-env/skill-lock.json`, `.agent-env/activate.sh`, `.agents/skills/`, `.verify-gate.json`, and `.codex/hooks.json` exist; `verify-isolation` prints `PASS`.
-- **Validation Criteria:** `verify-isolation` exits `0`; in `data-science`, `lavish-axi --help` exits `2`; in `agentic-swe` and `ai-agent-engineering`, `command -v lavish-axi` points to `<DIR>/.agent-env/bin/lavish-axi`.
+- **Validation Criteria:** `verify-isolation` exits `0`; in `ds`, `lavish-axi --help` exits `2`; in `swe` and `agent`, `command -v lavish-axi` points to `<DIR>/.agent-env/bin/lavish-axi`.
 - **Failure Conditions:** Policy violation exit `2` (forbidden tool, conflict-group collision, duplicate global skill, or failed skill security audit).
 - **Recovery Procedure:** Remove forbidden flags or conflicting skills and re-run step 1 and step 3.
 - **Next Workflow Stage:** `OP-03` (Normal Guarded Execution).
@@ -59,8 +59,8 @@ Every procedure uses observable commands and measurable exit criteria.
   2. Search codebase using bounded CLI commands (`fd`, `rg --max-count`, `git diff --stat`) instead of reading full unchanged files.
   3. Write failing automated tests covering new behavior and edge cases.
   4. Implement minimal production code changes.
-  5. For untrusted scripts or `data-science` pipelines, execute inside OS sandbox: `~/.config/agent-workflow/sandbox/run-bwrap.sh --workspace "$PWD" --mem-max 4G -- python3 <script.py>`.
-  6. For `agentic-swe` or `ai-agent-engineering` visual reviews, render HTML artifacts and open with `lavish-axi <artifact.html>`.
+  5. For untrusted scripts or `ds` pipelines, execute inside OS sandbox: `~/.config/agent-workflow/sandbox/run-bwrap.sh --workspace "$PWD" --mem-max 4G -- python3 <script.py>`.
+  6. For `swe` or `agent` visual reviews, render HTML artifacts and open with `lavish-axi <artifact.html>`.
 - **Expected Output:** Minimal, scoped working-tree diff passing tests with zero `PreToolUse` denials.
 - **Validation Criteria:** `git diff --stat` matches planned files; sandboxed commands exit `0` without touching host secrets.
 - **Failure Conditions:** `PreToolUse` deny decision, test failure, or sandbox OOM (`SIGKILL` at `4 GiB`).
@@ -73,7 +73,7 @@ Every procedure uses observable commands and measurable exit criteria.
 
 - **Purpose:** Execute an adversarial fresh-context code review without exposing mutable files or builder conversation bias.
 - **Preconditions:** `OP-05` deterministic verification returned `PASS`; changes are diffable against base branch.
-- **Required Inputs:** Repository path `<DIR>`, base ref (`master` or `main`), and review checklist (`templates/agentic-swe/FRESH_REVIEW_HANDOFF.md`).
+- **Required Inputs:** Repository path `<DIR>`, base ref (`master` or `main`), and review checklist (`templates/swe/FRESH_REVIEW_HANDOFF.md`).
 - **Responsible Actor:** Primary Builder or Human Engineer delegating to **Independent Validator** (`codex exec --ephemeral -s read-only`).
 - **Ordered Actions:**
   1. Generate a bounded diff: `git -C <DIR> diff <base>..HEAD > /tmp/review.diff`.
@@ -209,7 +209,7 @@ Every procedure uses observable commands and measurable exit criteria.
   2. **`verify_gate.py` `ModuleNotFoundError: anti_cheat_hook`:** Verify `verify_gate.py` uses `os.path.abspath(__file__)` (not `.resolve()`) so Home Manager Nix symlinks keep sibling directory `~/.config/agent-workflow/guards/` in `sys.path`.
   3. **`git diff --check` fails inside `run-bwrap.sh` in a worktree:** Confirm `run-bwrap.sh` binds `git rev-parse --git-common-dir` and `--git-dir` read-only (`--ro-bind`).
   4. **False-positive `pytest` import errors in external Python repo:** Create local `.venv` so `verify_gate.py` `_detect_fallback_test_cmd` automatically selects `.venv/bin/python`, or commit an explicit `.verify-gate.json`.
-  5. **`data-science` Polars/DuckDB `ModuleNotFoundError: pyarrow`:** Replace `df.to_arrow()` with streaming `filtered.sink_parquet(staged_path)` and DuckDB `read_parquet(staged_path)`.
+  5. **`ds` Polars/DuckDB `ModuleNotFoundError: pyarrow`:** Replace `df.to_arrow()` with streaming `filtered.sink_parquet(staged_path)` and DuckDB `read_parquet(staged_path)`.
 - **Expected Output:** Root cause isolated and verified with a fresh passing run.
 - **Validation Criteria:** Re-running the failing command exits `0` (or expected blocking exit `2` for policy probes).
 - **Failure Conditions:** Issue persists after `3` diagnostic iterations.

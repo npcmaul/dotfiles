@@ -15,7 +15,7 @@ Exact unit interface contracts live in [docs/03-COMPONENT-CONTRACTS.md](docs/03-
 - **Primary Responsibilities:**
   1. Provision universal verification tools and `5` lean global skills without polluting host OS directories (`/usr`, `/etc`, `/boot`).
   2. Enforce hard security, anti-cheating, domain-exclusion, and memory-ceiling boundaries deterministically.
-  3. Isolate project-specific tools and skills per domain (`agentic-swe`, `ai-agent-engineering`, `data-science`).
+  3. Isolate project-specific tools and skills per domain (`swe`, `agent`, `ds`).
   4. Provide verifiable gate telemetry and real session cost analytics.
 - **External Interfaces:**
   - **Human Interface:** Interactive terminal, Git CLI, Nix Home Manager CLI, and `lavish-axi` HTML review pages (in permitted domains).
@@ -67,7 +67,7 @@ Every architectural unit below owns a narrow responsibility with explicit inputs
 | **U-07: `agent_env`** | `SS-2` | `home/ops/agent_env.py` | Initializes, audits, lockfiles, activates, and verifies Layer 2 project environments across `3` domains |
 | **U-08: `agent_ops_db`** | `SS-7` | `home/ops/agent_ops_db.py` | Manages `telemetry.sqlite3` schema, logs gate/session runs without fake `0`-token rows, and summarizes `agentsview` daily usage |
 | **U-09: `validate_workflow`** | `SS-6` | `scripts/validate_workflow.py` | Verifies two-layer skill counts (`0` duplicates), hook wiring, `AGENTS.md <= 60` lines, markdown links/anchors, and zero personal `/home/<user>` leaks |
-| **U-10: `domain-templates`** | `SS-6` | `templates/{agentic-swe,ai-agent-arch,crisp-dm-ds}/` | Supplies executable 4-pattern agent evals, SQLite fact schema, and CRISP-DM DuckDB/Polars anti-leakage + `ComputeBudgetGuard` templates |
+| **U-10: `domain-templates`** | `SS-6` | `templates/{swe,ai-agent-arch,crisp-dm-ds}/` | Supplies executable 4-pattern agent evals, SQLite fact schema, and CRISP-DM DuckDB/Polars anti-leakage + `ComputeBudgetGuard` templates |
 
 ---
 

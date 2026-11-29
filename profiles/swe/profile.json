@@ -1,5 +1,5 @@
 {
-  "domain": "agentic-swe",
+  "domain": "swe",
   "description": "Agentic Software Development environment prioritizing lavish-axi visual HTML editor, deterministic verification, and optional web/security opt-ins.",
   "default_visual_artifact_editor": "lavish-axi",
   "skill_priority": [

@@ -141,7 +141,7 @@ No two units are claimed independent when they share state. The table below disc
 ## 7. `agent_env`
 
 - **Name:** `agent_env` (`home/ops/agent_env.py`).
-- **Responsibility:** Initializes, extends, audits, activates, and verifies isolated Layer 2 Project Environments for `agentic-swe`, `ai-agent-engineering`, and `data-science`.
+- **Responsibility:** Initializes, extends, audits, activates, and verifies isolated Layer 2 Project Environments for `swe`, `agent`, and `ds`.
 - **Scope:** Inside: domain profile validation, conflict-group mutual exclusion, global skill deduplication, pre-install security audit, SHA256 lockfile generation, shim creation (`lavish-axi@0.1.99`, optional `agent-browser`), activation shell script generation. Outside: Layer 1 Home Manager packages (`home.nix`).
 - **Inputs:** Subcommands `init`, `add-tool`, `add-skill`, `verify-isolation` with `--project`, `--domain`, `--dotfiles-root`, optional `--with-web`, `--ui-skill`.
 - **Outputs:** Exit `0` + JSON summary on success; exit `2` + `stderr` policy error on violation. Materializes `.agent-env/`, `.agent-env.json`, `.agents/skills/`, `.gemini/config/skills.json`, `.codex/hooks.json`, and `.verify-gate.json`.
@@ -150,7 +150,7 @@ No two units are claimed independent when they share state. The table below disc
 - **Dependencies:** Python stdlib only.
 - **Interfaces:** CLI + Python functions `init_project`, `audit_skill_directory`, `verify_isolation`.
 - **State Ownership:** Owns `.agent-env.json` and `.agent-env/*` inside each initialized project.
-- **Error Conditions:** Unknown domain, forbidden tool/skill (`lavish-axi` in `data-science`), conflict-group collision (`frontend-design` + `design-taste-frontend`), global skill duplicate, skill `>= 500` lines or blocked security pattern (`curl | bash`, `ALLOW_GUARD_CHANGE=1`, etc.) -> exit `2`.
+- **Error Conditions:** Unknown domain, forbidden tool/skill (`lavish-axi` in `ds`), conflict-group collision (`frontend-design` + `design-taste-frontend`), global skill duplicate, skill `>= 500` lines or blocked security pattern (`curl | bash`, `ALLOW_GUARD_CHANGE=1`, etc.) -> exit `2`.
 - **Recovery Behavior:** Remove offending flag/skill and re-run `verify-isolation`.
 - **Security Boundaries:** Enforces domain isolation at install time, shell activation time (blocker shell functions returning exit `2`), and runtime (manifest read by `agent_policy_guard`).
 - **Validation Criteria:** `tests/test_two_layer_isolation.py`, `H5` benchmark, and Phase 2 3-domain live runs.
@@ -197,7 +197,7 @@ No two units are claimed independent when they share state. The table below disc
 
 ## 10. `domain-templates`
 
-- **Name:** `domain-templates` (`templates/agentic-swe/`, `templates/ai-agent-arch/`, `templates/crisp-dm-ds/`, `templates/effort-sweep/`).
+- **Name:** `domain-templates` (`templates/swe/`, `templates/ai-agent-arch/`, `templates/crisp-dm-ds/`, `templates/effort-sweep/`).
 - **Responsibility:** Provides runnable domain verification templates: 4-pattern multi-turn/multi-agent `pytest` evals (`eval_4layer_template.py`), SQLite fact schema (`schema_facts.sql`), CRISP-DM DuckDB/Polars lazy pipeline with dynamic lineage card, semantic dedup, and `ComputeBudgetGuard` (`data_contract_and_gates.py`), plus SWE contract/handoff/effort-sweep templates.
 - **Scope:** Inside: reusable domain patterns verified by automated tests. Outside: project-specific business logic.
 - **Inputs:** Sample CSV/JSON/SQLite test fixtures or project data paths.

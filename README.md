@@ -48,9 +48,9 @@ It replaces prose-only agent instructions with executable policy guards, operati
 
 | Domain Identifier | Engineering Focus | Mandatory Project Capabilities | Hard Exclusions (Exit Code `2`) |
 |---|---|---|---|
-| `agentic-swe` | Software APIs, CLIs, services, optional web UI | `lavish-axi` (priority #1 visual artifact editor), `lavish` skill, `improve-codebase-architecture`, `writing-plans`, `executing-plans`, `using-git-worktrees` | `find-skills`, `caveman-compress`, conflicting UI skills (`frontend-design` XOR `design-taste-frontend`) |
-| `ai-agent-engineering` | Agent nodes, tool routing, multi-turn and multi-agent evals | `lavish-axi` (priority #1 visual artifact editor), `lavish` skill, `domain-modeling`, `writing-skills`, `hypothesis`, 4-pattern `pytest` eval suite, `agentsview` | `agent-browser`, all frontend/UI skills, `find-skills`, `caveman-compress` |
-| `data-science` | CRISP-DM pipelines, DuckDB and Polars lazy analytics | DuckDB (`4GB` cap), Polars streaming (`sink_parquet`), SHA256 cache-freshness, temporal anti-leakage, dynamic `DATA_SEMANTIC_LINEAGE_CARD.md`, `ComputeBudgetGuard` | `lavish-axi`, `lavish` skill, `agent-browser`, all frontend/UI skills, `find-skills`, `caveman-compress` |
+| `swe` | Software APIs, CLIs, services, optional web UI | `lavish-axi` (priority #1 visual artifact editor), `lavish` skill, `improve-codebase-architecture`, `writing-plans`, `executing-plans`, `using-git-worktrees` | `find-skills`, `caveman-compress`, conflicting UI skills (`frontend-design` XOR `design-taste-frontend`) |
+| `agent` | Agent nodes, tool routing, multi-turn and multi-agent evals | `lavish-axi` (priority #1 visual artifact editor), `lavish` skill, `domain-modeling`, `writing-skills`, `hypothesis`, 4-pattern `pytest` eval suite, `agentsview` | `agent-browser`, all frontend/UI skills, `find-skills`, `caveman-compress` |
+| `ds` | CRISP-DM pipelines, DuckDB and Polars lazy analytics | DuckDB (`4GB` cap), Polars streaming (`sink_parquet`), SHA256 cache-freshness, temporal anti-leakage, dynamic `DATA_SEMANTIC_LINEAGE_CARD.md`, `ComputeBudgetGuard` | `lavish-axi`, `lavish` skill, `agent-browser`, all frontend/UI skills, `find-skills`, `caveman-compress` |
 
 ---
 
@@ -92,7 +92,7 @@ flowchart LR
 - **Required Host Primitives:** Linux kernel with user namespaces (`bwrap`), `systemd --user` cgroups v2, `git`, `bash`, and Nix with Flakes enabled (`home-manager`).
 - **Declaratively Pinned Layer 1 Packages (`home.nix`):** `python3` (`pytest`, `mypy`, `hypothesis`, `duckdb`, `polars`), `ruff`, `duckdb` CLI, `sqlite`, `ripgrep`, `fd`, `jq`, `gitleaks`, `tmux`, and `agentsview v0.48.0`.
 - **Active Agent Harnesses:** Antigravity CLI (`agy`) and OpenAI Codex CLI (`codex`).
-- **Layer 2 Conditional Runtime:** `node`/`npx` inside `agentic-swe` and `ai-agent-engineering` for pinned `lavish-axi@0.1.99` and optional `agent-browser`.
+- **Layer 2 Conditional Runtime:** `node`/`npx` inside `swe` and `agent` for pinned `lavish-axi@0.1.99` and optional `agent-browser`.
 
 ---
 
@@ -114,9 +114,9 @@ flowchart LR
 
 | Domain | Deterministic Gate (`verify_gate.py` + `run-bwrap.sh`) | Measured Peak RSS (`os.wait4`) | Peak Session Context (`agentsview`) | Domain Isolation Check |
 |---|---|---|---|---|
-| `agentic-swe` | **PASS** (`834 ms`, `retries=0`) | `19.63 MiB` (`< 4096 MiB`) | `18,767` tok (baseline review) | `lavish-axi` active (`AGENT_VISUAL_EDITOR=lavish-axi`) |
-| `ai-agent-engineering` | **PASS** (`652 ms`, `retries=0`) | `19.62 MiB` (`< 4096 MiB`) | `28,350` tok (review run) | `lavish-axi` active; `agent-browser` excluded |
-| `data-science` (60,000 rows) | **PASS** (`980 ms`, pipeline `0.23 s`, `retries=0`) | `17.02 MiB` (pipeline) / `19.67 MiB` (gate) | `0` LLM tok (local Polars + DuckDB) | `lavish-axi` & `npx -y lavish-axi` blocked (`exit 2` / `deny`) |
+| `swe` | **PASS** (`834 ms`, `retries=0`) | `19.63 MiB` (`< 4096 MiB`) | `18,767` tok (baseline review) | `lavish-axi` active (`AGENT_VISUAL_EDITOR=lavish-axi`) |
+| `agent` | **PASS** (`652 ms`, `retries=0`) | `19.62 MiB` (`< 4096 MiB`) | `28,350` tok (review run) | `lavish-axi` active; `agent-browser` excluded |
+| `ds` (60,000 rows) | **PASS** (`980 ms`, pipeline `0.23 s`, `retries=0`) | `17.02 MiB` (pipeline) / `19.67 MiB` (gate) | `0` LLM tok (local Polars + DuckDB) | `lavish-axi` & `npx -y lavish-axi` blocked (`exit 2` / `deny`) |
 
 > **Empirical Rollback Record (`D-017`):** `kunchenguid/no-mistakes v1.111.0` was evaluated live and **REJECTED / ROLLED BACK** because its `review` step measured `+289%` wall time (`67.05 s` vs `17.22 s`) and `+408%` input / `+447%` output tokens versus `codex exec -s read-only`, breaching the `<= +30%` overhead guardrail. See [Appendix D](docs/appendices/APPENDICES.md#appendix-d--validation-and-test-evidence) and [D-017](docs/decisions/DECISION_LOG.md#d-017--evaluate-and-rollback-no-mistakes-after-live-overhead-guardrail-breach).
 
@@ -135,8 +135,7 @@ python3 scripts/validate_workflow.py && ruff check . && python3 -m pytest -q tes
 # 2. Provision Layer 1 Global Profile via Nix Home Manager (creates safe .hm-backup files)
 home-manager switch --impure -b hm-backup --flake .#default
 
-# 3. Initialize an isolated Layer 2 Project Environment
-#    Short aliases: swe | agent | ds  (canonical: agentic-swe | ai-agent-engineering | data-science)
+# 3. Initialize an isolated Layer 2 Project Environment (swe | agent | ds)
 agent_env.py init --project ~/Projects/my-app --domain swe
 agent_env.py verify-isolation --project ~/Projects/my-app
 

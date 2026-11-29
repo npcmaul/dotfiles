@@ -5,8 +5,8 @@ All notable changes to this repository are documented in this file.
 ## [4.0.0] — 2026-11-29 (Two-Layer Platform, Red-Team Hardening & Upstream Skill Migrations — `D-014`)
 
 ### Added
-- **Two-Layer Capability Architecture (`home/ops/agent_env.py` + `profiles/`):** Isolated virtualenv-style project environments for `agentic-swe`, `ai-agent-engineering`, and `data-science` with deterministic skill priority, conflict-group exclusion (`frontend-design` XOR `design-taste-frontend`), pre-install security auditing, and SHA256 `skill-lock.json`.
-- **Mandatory `lavish-axi` Domain Adoption & Exclusion:** Adopted `lavish-axi@0.1.99` + `lavish` skill exclusively for `agentic-swe` and `ai-agent-engineering`; enforced programmatic exit-code-2 exclusion in `data-science` and zero global exposure.
+- **Two-Layer Capability Architecture (`home/ops/agent_env.py` + `profiles/`):** Isolated virtualenv-style project environments for `swe`, `agent`, and `ds` with deterministic skill priority, conflict-group exclusion (`frontend-design` XOR `design-taste-frontend`), pre-install security auditing, and SHA256 `skill-lock.json`.
+- **Mandatory `lavish-axi` Domain Adoption & Exclusion:** Adopted `lavish-axi@0.1.99` + `lavish` skill exclusively for `swe` and `agent`; enforced programmatic exit-code-2 exclusion in `ds` and zero global exposure.
 - **Real Transcript Telemetry (`agentsview v0.48.0`) & Strict Verification Stack:** Packaged `agentsview`, `mypy` (`1.20.1`), and `hypothesis` (`6.151.10`) declaratively in `home.nix`; tightened `ruff.toml` to `["E", "F", "W", "B", "S", "I", "UP"]`; added property-based fuzz tests (`tests/test_property_based.py`) and 3-domain isolation tests (`tests/test_two_layer_isolation.py`).
 - **Standard 5 & 6 Upgrades:** Added Pattern 3 (multi-turn SQLite state/memory) and Pattern 4 (multi-agent Builder -> Fresh-Context Validator handoff) to `eval_4layer_template.py`; added dynamic semantic KB updater, semantic duplicate detector, and `ComputeBudgetGuard` to `data_contract_and_gates.py`.
 

@@ -70,9 +70,9 @@ REQUIRED_ROOT_DOCS = (
     ".verify-gate.json",
     "ruff.toml",
     "profiles/skill_policy.json",
-    "profiles/agentic-swe/profile.json",
-    "profiles/ai-agent-engineering/profile.json",
-    "profiles/data-science/profile.json",
+    "profiles/swe/profile.json",
+    "profiles/agent/profile.json",
+    "profiles/ds/profile.json",
     "vendor/PROVENANCE.json",
 )
 
@@ -123,7 +123,7 @@ def check_two_layer_skills(errors: list[str], repo_root: pathlib.Path = REPO_ROO
             errors.append(
                 f"profiles/skill_policy.json global_skills mismatch: {sorted(global_set)} != {sorted(expected_global)}"
             )
-        for domain in ("agentic-swe", "ai-agent-engineering", "data-science"):
+        for domain in ("swe", "agent", "ds"):
             pfile = repo_root / "profiles" / domain / "profile.json"
             if pfile.is_file():
                 pdata = json.loads(pfile.read_text(encoding="utf-8"))

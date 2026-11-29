@@ -33,12 +33,12 @@ Each concept uses one canonical term defined in [Appendix B](appendices/APPENDIC
 ## 3. Two-Layer Capability Isolation
 
 1. **Definition:** A strict separation between the **Global Layer** (Layer 1, universal cross-domain primitives) and **Project Environments** (Layer 2, isolated domain-specific tools and skills).
-2. **Problem Addressed:** Installing frontend, visual review, and software tools globally creates **Context Clash** and leaks irrelevant binaries into data-science pipelines.
+2. **Problem Addressed:** Installing frontend, visual review, and software tools globally creates **Context Clash** and leaks irrelevant binaries into ds pipelines.
 3. **Operating Principle:** `home.nix` provisions only universal verification binaries and `5` global skills. `home/ops/agent_env.py` creates per-project `.agent-env/` directories, shell shims, `.agents/skills/`, `.agent-env.json`, and `.agent-env/skill-lock.json`.
-4. **Role in System:** Guarantees that `agentic-swe`, `ai-agent-engineering`, and `data-science` each receive only domain-valid capabilities.
+4. **Role in System:** Guarantees that `swe`, `agent`, and `ds` each receive only domain-valid capabilities.
 5. **Dependencies:** `profiles/skill_policy.json`, `profiles/<domain>/profile.json`, `home/ops/agent_env.py`, and `home/guards/agent_policy_guard.py`.
 6. **Limitations:** Shell shim isolation requires sourcing `.agent-env/activate.sh`. To close bypasses outside activated shells, `agent_policy_guard.py` reads `.agent-env.json` directly on every `PreToolUse` command.
-7. **Practical Example:** Running `lavish-axi` or `npx -y lavish-axi` inside a `data-science` project exits with code `2`, while the same tool runs normally inside `agentic-swe`.
+7. **Practical Example:** Running `lavish-axi` or `npx -y lavish-axi` inside a `ds` project exits with code `2`, while the same tool runs normally inside `swe`.
 
 ---
 
@@ -104,9 +104,9 @@ Each concept uses one canonical term defined in [Appendix B](appendices/APPENDIC
 
 ## 9. Evidence-Backed Telemetry and Data Lineage
 
-1. **Definition:** Separating deterministic gate logs (`agent_ops_db.py` in SQLite) from real session token/cost analytics (`agentsview`), paired with cryptographic SHA256 lineage cards in data-science workflows.
+1. **Definition:** Separating deterministic gate logs (`agent_ops_db.py` in SQLite) from real session token/cost analytics (`agentsview`), paired with cryptographic SHA256 lineage cards in ds workflows.
 2. **Problem Addressed:** Recording synthetic `0`-token rows hides real token spend, while unhashed datasets allow silent temporal leakage and stale-cache errors.
-3. **Operating Principle:** When a Stop hook runs without model token counts, `agent_ops_db.py` writes `NULL` token fields with `telemetry_source='gate_only'`. Operators inspect real session peak context and microdollar cost via `agentsview`. In `data-science`, `data_contract_and_gates.py` hashes inputs/outputs with SHA256 and enforces temporal cutoff checks before writing `DATA_SEMANTIC_LINEAGE_CARD.md`.
+3. **Operating Principle:** When a Stop hook runs without model token counts, `agent_ops_db.py` writes `NULL` token fields with `telemetry_source='gate_only'`. Operators inspect real session peak context and microdollar cost via `agentsview`. In `ds`, `data_contract_and_gates.py` hashes inputs/outputs with SHA256 and enforces temporal cutoff checks before writing `DATA_SEMANTIC_LINEAGE_CARD.md`.
 4. **Role in System:** Supplies verifiable evidence for architectural decisions, context-handoff triggers (`< 150k` tokens), and reproducible analytics.
 5. **Dependencies:** `sqlite3`, `agentsview v0.48.0`, `duckdb`, and `polars`.
 6. **Limitations:** `agentsview` reads local harness transcript logs; sessions run on remote machines or unsupported harnesses do not appear automatically.

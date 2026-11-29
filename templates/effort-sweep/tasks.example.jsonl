@@ -1,5 +1,5 @@
-{"task_id":"swe-01","domain":"agentic-swe","summary":"Fix edge case in CLI argument parser and add unit test","gate_cmd":"python3 -m unittest discover -s tests -v"}
-{"task_id":"swe-02","domain":"agentic-swe","summary":"Add deterministic JSON schema validation for config loader","gate_cmd":"python3 -m unittest discover -s tests -v"}
+{"task_id":"swe-01","domain":"swe","summary":"Fix edge case in CLI argument parser and add unit test","gate_cmd":"python3 -m unittest discover -s tests -v"}
+{"task_id":"swe-02","domain":"swe","summary":"Add deterministic JSON schema validation for config loader","gate_cmd":"python3 -m unittest discover -s tests -v"}
 {"task_id":"agt-01","domain":"ai-agent-arch","summary":"Add SQLite fact provenance query without vector fallback","gate_cmd":"pytest -q tests/test_facts.py"}
 {"task_id":"agt-02","domain":"ai-agent-arch","summary":"Enforce 4-layer eval latency and retry budget assertions","gate_cmd":"pytest -q tests/test_evals.py"}
 {"task_id":"ds-01","domain":"crisp-dm-ds","summary":"Verify raw dataset hash freshness before reading cached parquet","gate_cmd":"python3 data_contract_and_gates.py"}

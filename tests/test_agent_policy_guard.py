@@ -265,11 +265,11 @@ class PolicyGuardEvalTests(unittest.TestCase):
             ds_dir.mkdir()
             swe_dir.mkdir()
             (ds_dir / ".agent-env.json").write_text(
-                json.dumps({"domain": "data-science", "forbidden_tools": ["lavish-axi", "agent-browser"]}),
+                json.dumps({"domain": "ds", "forbidden_tools": ["lavish-axi", "agent-browser"]}),
                 encoding="utf-8",
             )
             (swe_dir / ".agent-env.json").write_text(
-                json.dumps({"domain": "agentic-swe", "forbidden_tools": []}),
+                json.dumps({"domain": "swe", "forbidden_tools": []}),
                 encoding="utf-8",
             )
 
@@ -284,8 +284,8 @@ class PolicyGuardEvalTests(unittest.TestCase):
                 _, ds_reason = guard.evaluate_payload(
                     {"cwd": str(ds_dir), "toolCall": {"name": "run_command", "args": {"CommandLine": cmd}}}
                 )
-                self.assertIsNotNone(ds_reason, f"Expected domain block in data-science for: {cmd}")
-                self.assertIn("data-science", ds_reason or "")
+                self.assertIsNotNone(ds_reason, f"Expected domain block in ds for: {cmd}")
+                self.assertIn("ds", ds_reason or "")
 
             _, swe_reason = guard.evaluate_payload(
                 {"cwd": str(swe_dir), "toolCall": {"name": "run_command", "args": {"CommandLine": "npx -y lavish-axi --help"}}}

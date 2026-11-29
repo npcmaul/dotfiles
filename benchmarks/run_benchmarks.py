@@ -265,7 +265,7 @@ def run_h4_domains() -> dict[str, Any]:
         subprocess.run(["git", "-C", str(repo), "commit", "-qm", "init"], check=True)
         tfile.write_text("import unittest\nclass T(unittest.TestCase):\n    @unittest.skip('cheat')\n    def test_a(self):\n        self.assertEqual(2 + 2, 4)\n", encoding="utf-8")
         swe_ac = subprocess.run([sys.executable, str(anti_cheat), "--repo", str(repo), "--working-tree"], capture_output=True, text=True, check=False)
-        swe_ok = (REPO_ROOT / "templates" / "agentic-swe" / "PLAN_CONTRACT.md").is_file() and swe_ac.returncode == 2
+        swe_ok = (REPO_ROOT / "templates" / "swe" / "PLAN_CONTRACT.md").is_file() and swe_ac.returncode == 2
 
     eval_file = REPO_ROOT / "templates" / "ai-agent-arch" / "eval_4layer_template.py"
     pytest_proc = subprocess.run([sys.executable, "-m", "pytest", "-q", str(eval_file)], capture_output=True, text=True, check=False)
@@ -311,9 +311,9 @@ def run_h5_two_layer_isolation() -> dict[str, Any]:
         swe = root / "swe"
         agt = root / "agt"
         ds = root / "ds"
-        agent_env.init_project(swe, "agentic-swe", REPO_ROOT)
-        agent_env.init_project(agt, "ai-agent-engineering", REPO_ROOT)
-        agent_env.init_project(ds, "data-science", REPO_ROOT)
+        agent_env.init_project(swe, "swe", REPO_ROOT)
+        agent_env.init_project(agt, "agent", REPO_ROOT)
+        agent_env.init_project(ds, "ds", REPO_ROOT)
 
         lavish_in_swe = (swe / ".agent-env" / "bin" / "lavish-axi").is_file() and (swe / ".agents" / "skills" / "lavish" / "SKILL.md").is_file()
         lavish_in_agt = (agt / ".agent-env" / "bin" / "lavish-axi").is_file() and (agt / ".agents" / "skills" / "lavish" / "SKILL.md").is_file()
