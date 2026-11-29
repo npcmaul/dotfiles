@@ -41,5 +41,5 @@ jobs:
 
       - name: Run ruff lint & full-history gitleaks secret scan
         run: |
-          nix shell nixpkgs#ruff -c ruff check home scripts tests templates benchmarks
-          nix shell nixpkgs#gitleaks -c bash skills/publication-gate/scripts/audit_repo_hygiene.sh
+          nix shell --inputs-from . nixpkgs#ruff -c ruff check home scripts tests templates benchmarks
+          nix shell --inputs-from . nixpkgs#gitleaks -c bash skills/publication-gate/scripts/audit_repo_hygiene.sh
