@@ -449,22 +449,101 @@ def check_shell_segment(raw_tokens: list[str]) -> str | None:
     return None
 
 
-def evaluate_command(command: str) -> str | None:
-    """Evaluate full shell command string across all segments."""
+def _find_project_env_policy(cwd: str | None) -> tuple[str, set[str]]:
+    """Locate nearest .agent-env.json from cwd up to git root and return (domain, forbidden_tools)."""
+    start = Path(cwd).expanduser().resolve() if cwd else Path.cwd().resolve()
+    for directory in (start, *start.parents):
+        env_file = directory / ".agent-env.json"
+        if env_file.is_file():
+            try:
+                data = json.loads(env_file.read_text(encoding="utf-8"))
+                if isinstance(data, dict):
+                    domain = str(data.get("domain", "")).strip()
+                    forb = {
+                        str(t).strip().lower()
+                        for t in data.get("forbidden_tools", [])
+                        if isinstance(t, str) and t.strip()
+                    }
+                    return domain, forb
+            except (OSError, json.JSONDecodeError):
+                return "", set()
+        if (directory / ".git").exists():
+            break
+    return "", set()
+
+
+def _check_domain_forbidden_tools(tokens: list[str], domain: str, forbidden_tools: set[str]) -> str | None:
+    """Block direct or package-runner (npx/pnpx/bunx/pnpm dlx/npm exec) invocations of domain-forbidden tools."""
+    if not forbidden_tools or not tokens:
+        return None
+    exe = posixpath.basename(tokens[0]).lower()
+    args = tokens[1:]
+
+    def _matches_forbidden(candidate: str) -> str | None:
+        base = candidate.strip().lower().split("@", 1)[0]
+        if base in forbidden_tools:
+            return f"Blocked: tool `{base}` is strictly forbidden in Layer 2 domain `{domain}` (.agent-env.json)."
+        return None
+
+    direct = _matches_forbidden(exe)
+    if direct:
+        return direct
+
+    runner_args: list[str] | None = None
+    if exe in {"npx", "pnpx", "bunx", "uvx"}:
+        runner_args = args
+    elif exe == "pnpm" and args and args[0] == "dlx":
+        runner_args = args[1:]
+    elif exe == "npm" and args and args[0] == "exec":
+        runner_args = args[1:]
+
+    if runner_args is not None:
+        skip_next = False
+        for a in runner_args:
+            if skip_next:
+                skip_next = False
+                continue
+            if a in {"-p", "--package", "-c", "--call", "--prefix"}:
+                skip_next = True
+                continue
+            if a.startswith("--package="):
+                hit = _matches_forbidden(a.split("=", 1)[1])
+                if hit:
+                    return hit
+                continue
+            if a == "--" or a.startswith("-"):
+                continue
+            hit = _matches_forbidden(a)
+            if hit:
+                return hit
+            break
+    return None
+
+
+def evaluate_command(command: str, cwd: str | None = None) -> str | None:
+    """Evaluate full shell command string across all segments and domain policies."""
     if not command or not command.strip():
         return None
-    # Detect command substitution patterns hiding destructive commands
+    domain, forbidden_tools = _find_project_env_policy(cwd)
+
+    # Detect command substitution patterns hiding destructive commands or forbidden tools
     for sub_match in re.findall(r"\$\(([^)]+)\)|`([^`]+)`", command):
         inner = sub_match[0] or sub_match[1]
         for seg in _split_shell_segments(inner):
             reason = check_shell_segment(seg)
             if reason:
                 return reason
+            domain_reason = _check_domain_forbidden_tools(_unwrap_cmd_tokens(seg), domain, forbidden_tools)
+            if domain_reason:
+                return domain_reason
 
     for seg in _split_shell_segments(command):
         reason = check_shell_segment(seg)
         if reason:
             return reason
+        domain_reason = _check_domain_forbidden_tools(_unwrap_cmd_tokens(seg), domain, forbidden_tools)
+        if domain_reason:
+            return domain_reason
     return None
 
 
@@ -519,7 +598,9 @@ def evaluate_payload(payload: dict[str, Any], harness_override: str | None = Non
         )
         if not isinstance(cmd, str) or not cmd.strip():
             return harness, f"{tool_name} payload is missing a non-empty string command; blocked fail-closed."
-        return harness, evaluate_command(cmd)
+        raw_cwd = payload.get("cwd") or args.get("Cwd") or args.get("cwd")
+        cwd_str = raw_cwd if isinstance(raw_cwd, str) and raw_cwd.strip() else None
+        return harness, evaluate_command(cmd, cwd=cwd_str)
 
     write_tools = {
         "write_file",

@@ -45,16 +45,21 @@ class TwoLayerProjectIsolationTests(unittest.TestCase):
                 v = self._run_env("verify-isolation", "--project", str(proj))
                 self.assertEqual(v.returncode, 0, v.stdout + v.stderr)
 
-            # 2. Verify lavish-axi + lavish skill ARE adopted in SWE & AI Agent Engineering
+            # 2. Verify lavish-axi + lavish skill ARE adopted & prioritized #1 in SWE & AI Agent Engineering
             for proj in (swe_dir, agt_dir):
                 self.assertTrue((proj / ".agent-env" / "bin" / "lavish-axi").is_file())
                 self.assertTrue((proj / ".agents" / "skills" / "lavish" / "SKILL.md").is_file())
                 self.assertTrue((proj / ".codex" / "hooks.json").is_file())
                 self.assertTrue((proj / ".verify-gate.json").is_file())
+                manifest = json.loads((proj / ".agent-env.json").read_text(encoding="utf-8"))
+                self.assertEqual(manifest["skill_priority"][0], "lavish")
+                self.assertEqual(manifest["default_visual_artifact_editor"], "lavish-axi")
 
             # 3. Verify lavish-axi + lavish skill are STRICTLY ABSENT from Data Science
             self.assertFalse((ds_dir / ".agent-env" / "bin" / "lavish-axi").exists())
             self.assertFalse((ds_dir / ".agents" / "skills" / "lavish").exists())
+            ds_manifest = json.loads((ds_dir / ".agent-env.json").read_text(encoding="utf-8"))
+            self.assertIsNone(ds_manifest.get("default_visual_artifact_editor"))
 
             # 4. Attempting to add lavish-axi tool or lavish skill to Data Science MUST FAIL CLOSED (exit 2)
             bad_tool = self._run_env("add-tool", "--project", str(ds_dir), "--tool", "lavish-axi")
@@ -133,15 +138,15 @@ class TwoLayerProjectIsolationTests(unittest.TestCase):
             self.assertEqual(p2.returncode, 2)
             self.assertIn("Conflict group", p2.stderr)
 
-            # Installing duplicate global skill (brainstorming) MUST fail closed (exit 2)
+            # Installing duplicate global skill (systematic-debugging) MUST fail closed (exit 2)
             p3 = self._run_env(
                 "add-skill",
                 "--project",
                 str(swe_dir),
                 "--skill",
-                "brainstorming",
+                "systematic-debugging",
                 "--source",
-                str(REPO_ROOT / "vendor" / "superpowers" / "skills" / "brainstorming"),
+                str(REPO_ROOT / "vendor" / "superpowers" / "skills" / "systematic-debugging"),
             )
             self.assertEqual(p3.returncode, 2)
             self.assertIn("Duplicate skill blocked", p3.stderr)

@@ -116,20 +116,16 @@ in
       executable = true;
     };
 
-    # Layer 1 Global Skills — Migrated Authoritative Superpowers Methodology (MIT, obra/superpowers)
-    ".agents/skills/brainstorming".source = ./vendor/superpowers/skills/brainstorming;
-    ".agents/skills/writing-plans".source = ./vendor/superpowers/skills/writing-plans;
-    ".agents/skills/executing-plans".source = ./vendor/superpowers/skills/executing-plans;
+    # Layer 1 Global Skills (Lean 7 Universal Skills: 5 Superpowers + 2 Matt Pocock)
+    # Domain-specific Superpowers skills (writing-plans, executing-plans, using-git-worktrees,
+    # receiving-code-review, writing-skills) live in Layer 2 project environments only.
     ".agents/skills/test-driven-development".source = ./vendor/superpowers/skills/test-driven-development;
     ".agents/skills/systematic-debugging".source = ./vendor/superpowers/skills/systematic-debugging;
     ".agents/skills/verification-before-completion".source = ./vendor/superpowers/skills/verification-before-completion;
     ".agents/skills/requesting-code-review".source = ./vendor/superpowers/skills/requesting-code-review;
-    ".agents/skills/receiving-code-review".source = ./vendor/superpowers/skills/receiving-code-review;
-    ".agents/skills/using-git-worktrees".source = ./vendor/superpowers/skills/using-git-worktrees;
     ".agents/skills/finishing-a-development-branch".source = ./vendor/superpowers/skills/finishing-a-development-branch;
-    ".agents/skills/writing-skills".source = ./vendor/superpowers/skills/writing-skills;
 
-    # Layer 1 Global Skills — Non-Overlapping Matt Pocock Skills (MIT, mattpocock/skills)
+    # Non-Overlapping Matt Pocock Skills (MIT; grilling replaces deleted brainstorming)
     ".agents/skills/grilling".source = ./vendor/mattpocock/global/grilling;
     ".agents/skills/handoff".source = ./vendor/mattpocock/global/handoff;
   };

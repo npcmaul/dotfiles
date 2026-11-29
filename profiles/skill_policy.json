@@ -7,17 +7,11 @@
     "audited_discovery"
   ],
   "global_skills": [
-    "brainstorming",
-    "writing-plans",
-    "executing-plans",
     "test-driven-development",
     "systematic-debugging",
     "verification-before-completion",
     "requesting-code-review",
-    "receiving-code-review",
-    "using-git-worktrees",
     "finishing-a-development-branch",
-    "writing-skills",
     "grilling",
     "handoff"
   ],

@@ -1,7 +1,15 @@
 {
   "domain": "agentic-swe",
-  "description": "Agentic Software Development environment with deterministic verification, visual HTML review (lavish-axi), and optional web/security opt-ins.",
-  "mandatory_tools": ["git", "ruff", "pytest", "mypy", "lavish-axi"],
+  "description": "Agentic Software Development environment prioritizing lavish-axi visual HTML editor, deterministic verification, and optional web/security opt-ins.",
+  "default_visual_artifact_editor": "lavish-axi",
+  "skill_priority": [
+    "lavish",
+    "improve-codebase-architecture",
+    "writing-plans",
+    "executing-plans",
+    "using-git-worktrees"
+  ],
+  "mandatory_tools": ["lavish-axi", "git", "ruff", "pytest", "mypy"],
   "optional_tools": {
     "web": ["agent-browser"],
     "security": ["gitleaks"]
@@ -17,6 +25,24 @@
       "name": "improve-codebase-architecture",
       "source_rel": "vendor/mattpocock/project/improve-codebase-architecture",
       "repo": "mattpocock/skills",
+      "license": "MIT"
+    },
+    {
+      "name": "writing-plans",
+      "source_rel": "vendor/superpowers/skills/writing-plans",
+      "repo": "obra/superpowers",
+      "license": "MIT"
+    },
+    {
+      "name": "executing-plans",
+      "source_rel": "vendor/superpowers/skills/executing-plans",
+      "repo": "obra/superpowers",
+      "license": "MIT"
+    },
+    {
+      "name": "using-git-worktrees",
+      "source_rel": "vendor/superpowers/skills/using-git-worktrees",
+      "repo": "obra/superpowers",
       "license": "MIT"
     }
   ],

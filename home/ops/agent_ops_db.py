@@ -270,11 +270,17 @@ def generate_report(db_path: pathlib.Path, domain: str | None = None) -> dict[st
     return {"db": str(db_path), "agentsview_installed": bool(shutil.which("agentsview")), "groups": groups}
 
 
-def query_agentsview_usage() -> dict[str, Any]:
+def query_agentsview_usage(since: str = "28d") -> dict[str, Any]:
     binary = shutil.which("agentsview")
     if not binary:
         return {"available": False, "error": "agentsview binary not on PATH"}
-    proc = subprocess.run([binary, "usage", "--json"], capture_output=True, text=True, check=False, timeout=20)
+    proc = subprocess.run(
+        [binary, "report", "usage", "daily", "--since", since, "--json"],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=20,
+    )
     if proc.returncode != 0:
         return {"available": True, "returncode": proc.returncode, "stderr": proc.stderr.strip()[:300]}
     try:

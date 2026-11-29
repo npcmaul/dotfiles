@@ -14,17 +14,11 @@ MAX_GLOBAL_AGENTS_LINES = 60
 MAX_SKILL_LINES = 500
 
 EXPECTED_GLOBAL_SUPERPOWERS = (
-    "brainstorming",
-    "writing-plans",
-    "executing-plans",
     "test-driven-development",
     "systematic-debugging",
     "verification-before-completion",
     "requesting-code-review",
-    "receiving-code-review",
-    "using-git-worktrees",
     "finishing-a-development-branch",
-    "writing-skills",
 )
 
 EXPECTED_GLOBAL_MATTPOCOCK = (
@@ -34,6 +28,11 @@ EXPECTED_GLOBAL_MATTPOCOCK = (
 
 EXPECTED_PROJECT_SKILLS = (
     "vendor/lavish-axi/skills/lavish",
+    "vendor/superpowers/skills/writing-plans",
+    "vendor/superpowers/skills/executing-plans",
+    "vendor/superpowers/skills/using-git-worktrees",
+    "vendor/superpowers/skills/receiving-code-review",
+    "vendor/superpowers/skills/writing-skills",
     "vendor/mattpocock/project/improve-codebase-architecture",
     "vendor/mattpocock/project/domain-modeling",
     "vendor/mattpocock/project/diagnosing-bugs",

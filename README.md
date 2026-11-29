@@ -13,7 +13,7 @@ A two-layer, red-team hardened **Nix Flakes + Home Manager** workstation and **A
 
 Instead of accumulating every tool and skill globally (causing Context Clash and skill hobbling), capabilities are strictly separated into two layers:
 
-- **Layer 1 — Global Profile (`home.nix`):** Lean universal CLI, verification (`ruff`, `mypy`, `pytest`, `hypothesis`), real session transcript telemetry (`agentsview v0.48.0`), wired OS sandbox (`run-bwrap.sh` with `--clearenv` + `MemoryMax=4G`), directly wired `PreToolUse` + `Stop` hooks for **2 active harnesses** (`agy` Primary Builder + `codex` Fresh-Context Validator), and **13 non-overlapping global skills** migrated from `obra/superpowers` (11 skills) + `mattpocock/skills` (`grilling`, `handoff`). All 6 legacy built-in skills have been migrated and deleted.
+- **Layer 1 — Global Profile (`home.nix`):** Lean universal CLI, verification (`ruff`, `mypy`, `pytest`, `hypothesis`), real session transcript telemetry (`agentsview v0.48.0`), wired OS sandbox (`run-bwrap.sh` with `--clearenv` + `MemoryMax=4G`), directly wired `PreToolUse` (including domain-aware `.agent-env.json` blocking of `npx -y lavish-axi` in Data Science) + `Stop` hooks for **2 active harnesses** (`agy` Primary Builder + `codex` Fresh-Context Validator), and **7 lean non-overlapping global skills** migrated from `obra/superpowers` (5 core skills) + `mattpocock/skills` (`grilling`, `handoff`). All 6 legacy built-in skills and overlapping `brainstorming` have been removed.
 - **Layer 2 — Isolated Project Environments (`home/ops/agent_env.py` + `profiles/`):** Virtual-environment-style capability isolation per project (`.agent-env.json`, `.agent-env/bin/`, `.agent-env/activate.sh`, `.agent-env/skill-lock.json`, `.agents/skills/`, `.verify-gate.json`, `.codex/hooks.json`). Enforces deterministic skill priority, conflict-group exclusion (`frontend-design` XOR `design-taste-frontend`), pre-install security auditing, and **hard domain boundaries**—including adopting `lavish-axi` for **Agentic SWE** & **AI Agent Engineering** while **programmatically blocking `lavish-axi` (exit code `2`) in Data Science**.
 
 ```mermaid
@@ -69,9 +69,9 @@ agent_env_deactivate
 <!-- BENCHMARK_TABLE_START -->
 | Hypothesis | Empirical Measurement (Live Host) | Status |
 |---|---|---|
-| **H1 — Isolation & `--clearenv`** | `bwrap` bare median: `13.88 ms`; cgroup `MemoryMax=4G`: `32.76 ms`; shell VmHWM: `4776 KiB`; `~/.ssh` blocked: `True`; `.env` blocked: `True`; `--clearenv`: `True` | **PASS** |
+| **H1 — Isolation & `--clearenv`** | `bwrap` bare median: `12.82 ms`; cgroup `MemoryMax=4G`: `27.7 ms`; shell VmHWM: `4756 KiB`; `~/.ssh` blocked: `True`; `.env` blocked: `True`; `--clearenv`: `True` | **PASS** |
 | **H2 — Hardened Red-Team Gates** | Dilution + TS skip exit: `2`; empty `.verify-gate.json` exit: `2`; `ALLOW_GUARD_CHANGE` denied: `True`; `retry_breaker`: `[2, 2, 3]` | **PASS** |
-| **H3 — Static Context Footprint** | Raw repo (`142350` tok) -> CLI filtered (`1418` tok): **`-99.0%`**; Eager global skills (`30044` tok) -> Progressive 1-skill (`1869` tok): **`-93.78%`** *(static footprint; live Cost-per-Accepted-Task tracked via `agentsview`)* | **PASS** |
+| **H3 — Static Context Footprint** | Raw repo (`135477` tok) -> CLI filtered (`491` tok): **`-99.64%`**; Eager global skills (`11729` tok) -> Progressive 1-skill (`1869` tok): **`-84.07%`** *(static footprint; live Cost-per-Accepted-Task tracked via `agentsview`)* | **PASS** |
 | **H4 — 3-Domain Readiness** | SWE working-tree anti-cheat: `True`; AI Agent 4-pattern `pytest` exit: `0`; CRISP-DM DuckDB+Polars + dynamic KB + stale-cache caught: `True` | **PASS** |
 | **H5 — Two-Layer Isolation** | `lavish-axi` in SWE: `True`; in AI Agent: `True`; absent & blocked in DS: `True/True`; absent globally: `True` | **PASS** |
 <!-- BENCHMARK_TABLE_END -->

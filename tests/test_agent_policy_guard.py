@@ -255,6 +255,43 @@ class PolicyGuardEvalTests(unittest.TestCase):
         self.assertIsNotNone(r_cop)
         self.assertIn("Unrecognized", r_cop or "")
 
+    def test_domain_policy_blocks_npx_lavish_axi_in_data_science_and_allows_in_swe(self) -> None:
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            ds_dir = root / "ds_proj"
+            swe_dir = root / "swe_proj"
+            ds_dir.mkdir()
+            swe_dir.mkdir()
+            (ds_dir / ".agent-env.json").write_text(
+                json.dumps({"domain": "data-science", "forbidden_tools": ["lavish-axi", "agent-browser"]}),
+                encoding="utf-8",
+            )
+            (swe_dir / ".agent-env.json").write_text(
+                json.dumps({"domain": "agentic-swe", "forbidden_tools": []}),
+                encoding="utf-8",
+            )
+
+            for cmd in (
+                "lavish-axi --help",
+                "npx -y lavish-axi",
+                "npx -y lavish-axi@0.1.99 open report.html",
+                "pnpm dlx lavish-axi",
+                "npm exec -- lavish-axi",
+                "npx -y agent-browser open http://localhost:3000",
+            ):
+                _, ds_reason = guard.evaluate_payload(
+                    {"cwd": str(ds_dir), "toolCall": {"name": "run_command", "args": {"CommandLine": cmd}}}
+                )
+                self.assertIsNotNone(ds_reason, f"Expected domain block in data-science for: {cmd}")
+                self.assertIn("data-science", ds_reason or "")
+
+            _, swe_reason = guard.evaluate_payload(
+                {"cwd": str(swe_dir), "toolCall": {"name": "run_command", "args": {"CommandLine": "npx -y lavish-axi --help"}}}
+            )
+            self.assertIsNone(swe_reason)
+
 
 if __name__ == "__main__":
     unittest.main()

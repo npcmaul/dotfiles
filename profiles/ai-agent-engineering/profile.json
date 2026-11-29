@@ -1,7 +1,13 @@
 {
   "domain": "ai-agent-engineering",
-  "description": "AI Agent Engineering environment with 4-layer multi-turn/multi-agent evaluation, SQLite fact stores, agentsview telemetry, and lavish-axi artifact review.",
-  "mandatory_tools": ["python3", "pytest", "mypy", "hypothesis", "ruff", "sqlite3", "agentsview", "lavish-axi"],
+  "description": "AI Agent Engineering environment prioritizing lavish-axi HTML artifact editor alongside 4-pattern evals, SQLite fact stores, and agentsview telemetry.",
+  "default_visual_artifact_editor": "lavish-axi",
+  "skill_priority": [
+    "lavish",
+    "domain-modeling",
+    "writing-skills"
+  ],
+  "mandatory_tools": ["lavish-axi", "python3", "pytest", "mypy", "hypothesis", "ruff", "sqlite3", "agentsview"],
   "optional_tools": {
     "security": ["gitleaks"]
   },
@@ -16,6 +22,12 @@
       "name": "domain-modeling",
       "source_rel": "vendor/mattpocock/project/domain-modeling",
       "repo": "mattpocock/skills",
+      "license": "MIT"
+    },
+    {
+      "name": "writing-skills",
+      "source_rel": "vendor/superpowers/skills/writing-skills",
+      "repo": "obra/superpowers",
       "license": "MIT"
     }
   ],

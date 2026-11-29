@@ -12,9 +12,10 @@ Contains only cross-domain primitives:
 - **2 Active Harnesses (Directly Wired):**
   - **Antigravity (`agy` — Primary Builder):** `~/.gemini/AGENTS.md`, `~/.gemini/config/skills.json`, `~/.gemini/config/hooks.json` (`PreToolUse` + `Stop`).
   - **Codex CLI (`codex` — Independent Fresh-Context Validator):** `~/.codex/AGENTS.md`, `~/.codex/rules/default.rules`, and **directly wired `~/.codex/hooks.json`** (`PreToolUse` + `Stop`).
-- **13 Global Skills (Migrated, Zero Legacy Duplicates):**
-  - `obra/superpowers` (`MIT`, 11 skills): `brainstorming`, `writing-plans`, `executing-plans`, `test-driven-development`, `systematic-debugging`, `verification-before-completion` (integrated with `verify_gate.py`), `requesting-code-review`, `receiving-code-review`, `using-git-worktrees`, `finishing-a-development-branch` (integrated with `audit_repo_hygiene.sh`), `writing-skills`.
-  - `mattpocock/skills` (`MIT`, 2 non-overlapping skills): `grilling`, `handoff`.
+- **7 Lean Global Skills (Migrated, Zero Legacy Duplicates, Zero Overlap):**
+  - `obra/superpowers` (`MIT`, 5 universal skills): `test-driven-development`, `systematic-debugging`, `verification-before-completion` (integrated with `verify_gate.py`), `requesting-code-review`, `finishing-a-development-branch` (integrated with `audit_repo_hygiene.sh`).
+  - `mattpocock/skills` (`MIT`, 2 non-overlapping skills): `grilling` (replaces deleted `brainstorming`), `handoff`.
+  - SWE/AI-Agent-specific Superpowers skills (`writing-plans`, `executing-plans`, `using-git-worktrees`, `receiving-code-review`, `writing-skills`) live strictly in Layer 2 project profiles so they never clutter `data-science`.
   - All 6 obsolete built-in skills (`skills/*`) were removed after migrating `audit_repo_hygiene.sh` into `home/guards/audit_repo_hygiene.sh`.
 
 ### Layer 2 — Isolated Project Environments (`home/ops/agent_env.py` + `profiles/`)

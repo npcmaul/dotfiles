@@ -138,6 +138,29 @@ class Layer2GatesAndRedTeamRegressionTests(unittest.TestCase):
             self.assertEqual(p_unstaged.returncode, 0, p_unstaged.stderr)
             self.assertEqual(json.loads(p_unstaged.stdout)["decision"], "continue")
 
+            # Venv-aware fallback: pyproject.toml repo without .venv does NOT false-positive on missing system deps
+            pyproj_repo = root / "pyproj_repo"
+            pyproj_repo.mkdir()
+            subprocess.run(["git", "-C", str(pyproj_repo), "init", "-q"], check=True)
+            subprocess.run(["git", "-C", str(pyproj_repo), "config", "user.email", "t@example.com"], check=True)
+            subprocess.run(["git", "-C", str(pyproj_repo), "config", "user.name", "T"], check=True)
+            (pyproj_repo / "pyproject.toml").write_text("[project]\nname='ext'\n", encoding="utf-8")
+            (pyproj_repo / "tests").mkdir()
+            (pyproj_repo / "tests" / "test_dep.py").write_text("import nonexistent_third_party_pkg\n", encoding="utf-8")
+            subprocess.run(["git", "-C", str(pyproj_repo), "add", "."], check=True)
+            subprocess.run(["git", "-C", str(pyproj_repo), "commit", "-qm", "init"], check=True)
+            (pyproj_repo / "README.md").write_text("dirty\n", encoding="utf-8")
+
+            p_ext = subprocess.run(
+                [sys.executable, str(gate_script), "--harness", "agy-stop", "--state-file", str(sf), "--db", str(db)],
+                input=json.dumps({"cwd": str(pyproj_repo), "conversationId": "c2", "terminationReason": "NO_TOOL_CALL"}),
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(p_ext.returncode, 0, p_ext.stderr)
+            self.assertEqual(json.loads(p_ext.stdout)["decision"], "allow")
+
     def test_anti_cheat_blocks_dilution_multilang_skips_and_guard_reductions(self) -> None:
         name_violations = anti_cheat_hook.inspect_name_status(["D\ttests/test_agent_policy_guard.py"])
         self.assertTrue(any("Deleted protected test/guard file" in v for v in name_violations))

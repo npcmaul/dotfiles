@@ -277,6 +277,28 @@ def _emit_stop_failure(
     return 2
 
 
+def _detect_fallback_test_cmd(cwd: pathlib.Path) -> str | None:
+    """Select a safe, venv-aware fallback test command for dirty repos lacking .verify-gate.json.
+
+    Avoids false-positive ModuleNotFoundError failures on projects using a local .venv by:
+      1. Preferring local `.venv/bin/python` or `venv/bin/python` when present (with pytest if installed).
+      2. Skipping blind system `python3 -m unittest` if `pyproject.toml`/`requirements.txt` exists without a local venv.
+    """
+    if not (cwd / "tests").is_dir():
+        return None
+    for venv_name in (".venv", "venv"):
+        vpy = cwd / venv_name / "bin" / "python"
+        if vpy.is_file():
+            vpytest = cwd / venv_name / "bin" / "pytest"
+            if vpytest.is_file():
+                return f'"{vpy}" -m pytest -q tests'
+            return f'"{vpy}" -m unittest discover -s tests -q'
+    # Project declares external deps without a local venv -> avoid wrong-interpreter false positives
+    if (cwd / "pyproject.toml").is_file() or (cwd / "requirements.txt").is_file():
+        return None
+    return "python3 -m unittest discover -s tests -q"
+
+
 def _handle_stop_hook(harness: str, args: argparse.Namespace) -> int:
     raw = sys.stdin.read().strip()
     payload: dict[str, Any] = {}
@@ -307,11 +329,12 @@ def _handle_stop_hook(harness: str, args: argparse.Namespace) -> int:
             duration_ms = int((time.monotonic() - t0) * 1000)
             if not ac_ok:
                 return _emit_stop_failure(harness, ac_msg, cwd, task_id, args, duration_ms, transcript_path)
-            if (cwd / "tests").is_dir():
+            fallback_cmd = _detect_fallback_test_cmd(cwd)
+            if fallback_cmd:
                 all_ok, results = run_verification(
-                    ["python3 -m unittest discover -s tests -q"],
+                    [fallback_cmd],
                     cwd=cwd,
-                    timeout=args.timeout,
+                    timeout=min(args.timeout, 45),
                     check_anti_cheat=False,
                     use_sandbox=args.sandbox,
                 )

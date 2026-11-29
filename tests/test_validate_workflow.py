@@ -21,7 +21,7 @@ class WorkflowValidationTests(unittest.TestCase):
     def test_real_repo_passes_validator(self) -> None:
         errors, stats = validate_workflow.validate_repo(REPO_ROOT)
         self.assertEqual(errors, [], f"Unexpected validator errors: {errors}")
-        self.assertEqual(stats["skills"], 17)
+        self.assertEqual(stats["skills"], 16)
         self.assertLessEqual(stats["agents_lines"], 60)
 
     def test_validator_rejects_personal_home_path_leak(self) -> None:

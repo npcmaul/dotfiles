@@ -104,6 +104,7 @@ def _write_activate_script(
     project_dir: pathlib.Path,
     domain: str,
     forbidden_tools: list[str] | None = None,
+    visual_editor: str | None = None,
 ) -> pathlib.Path:
     env_dir = project_dir / ".agent-env"
     env_dir.mkdir(parents=True, exist_ok=True)
@@ -114,6 +115,7 @@ def _write_activate_script(
         for t in forb
     )
     unset_funcs = "\n".join(f"  unset -f {t} 2>/dev/null || true" for t in forb)
+    editor_export = f'export AGENT_VISUAL_EDITOR="{visual_editor}"\n' if visual_editor else ""
     script.write_text(
         "#!/usr/bin/env bash\n"
         "# Source this file to activate isolated Layer 2 agent capabilities for this project:\n"
@@ -125,6 +127,7 @@ def _write_activate_script(
         f'export AGENT_ENV_PROJECT="{project_dir}"\n'
         f'export AGENT_ENV_DOMAIN="{domain}"\n'
         f'export AGENT_PROJECT_SKILLS_DIR="{project_dir}/.agents/skills"\n'
+        f"{editor_export}"
         f'export PATH="{project_dir}/.agent-env/bin:${{PATH}}"\n'
         f"{guard_funcs}\n"
         "agent_env_deactivate() {\n"
@@ -133,7 +136,7 @@ def _write_activate_script(
         "    unset _AGENT_ENV_OLD_PATH\n"
         "  fi\n"
         f"{unset_funcs}\n"
-        "  unset AGENT_ENV_PROJECT AGENT_ENV_DOMAIN AGENT_PROJECT_SKILLS_DIR\n"
+        "  unset AGENT_ENV_PROJECT AGENT_ENV_DOMAIN AGENT_PROJECT_SKILLS_DIR AGENT_VISUAL_EDITOR\n"
         "  unset -f agent_env_deactivate\n"
         "}\n",
         encoding="utf-8",
@@ -243,6 +246,8 @@ def init_project(
     env_manifest = {
         "schema_version": "1.0.0",
         "domain": domain,
+        "default_visual_artifact_editor": profile.get("default_visual_artifact_editor"),
+        "skill_priority": profile.get("skill_priority", sorted(lock_entries.keys())),
         "installed_tools": installed_tools,
         "installed_shims": shims,
         "installed_skills": sorted(lock_entries.keys()),
@@ -256,7 +261,12 @@ def init_project(
         json.dumps({"domain": domain, "skills": lock_entries}, indent=2) + "\n",
         encoding="utf-8",
     )
-    _write_activate_script(project_dir, domain, forbidden_tools=profile.get("forbidden_tools", []))
+    _write_activate_script(
+        project_dir,
+        domain,
+        forbidden_tools=profile.get("forbidden_tools", []),
+        visual_editor=profile.get("default_visual_artifact_editor"),
+    )
     return env_manifest
 
 

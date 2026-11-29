@@ -207,10 +207,17 @@ def run_h3_static_context_footprint() -> dict[str, Any]:
     cli_rg = subprocess.run(["rg", "-n", "verify_gate", str(REPO_ROOT / "home" / "harnesses")], capture_output=True, text=True, check=False).stdout
     filtered_chars = len(cli_status) + len(cli_log) + len(cli_rg)
 
+    global_sp = (
+        "test-driven-development",
+        "systematic-debugging",
+        "verification-before-completion",
+        "requesting-code-review",
+        "finishing-a-development-branch",
+    )
     eager_files = [
         REPO_ROOT / "home" / "AGENTS.md",
         REPO_ROOT / "ARCHITECTURE.md",
-        *sorted((REPO_ROOT / "vendor" / "superpowers" / "skills").glob("*/SKILL.md")),
+        *[REPO_ROOT / "vendor" / "superpowers" / "skills" / s / "SKILL.md" for s in global_sp],
         *sorted((REPO_ROOT / "vendor" / "mattpocock" / "global").glob("*/SKILL.md")),
     ]
     eager_chars = sum(len(p.read_text(encoding="utf-8")) for p in eager_files if p.is_file())
