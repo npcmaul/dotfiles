@@ -25,6 +25,13 @@
 | **D-009** | Integrate Graphify `0.9.122` local-first knowledge layer & multi-harness orchestration architecture | ACCEPTED | Establishes shared read-only MCP + CLI memory (`save-result`/`reflect`), worktree-scoped `graphify-out/`, and explicit `IMPLEMENTED`/`PROPOSED`/`NOT IMPLEMENTED` orchestration boundary |
 | **D-010** | Operationalize 4-layer configuration, deterministic cross-harness policy guards, unit tests, and CI | ACCEPTED | Replaces prose-only guardrails with Home Manager-exposed `PreToolUse` hooks, Codex `execpolicy` rules, OpenCode v2 plugin guard, tightened `home/AGENTS.md`, unittest suite, and GitHub Actions CI |
 | **D-011** | Add local deterministic action-trace scoring and directory-level Codex rules declaration | ACCEPTED | Makes observable workflow outcomes testable without pretending fixture replays are live traces, and corrects the demonstrated Codex per-file symlink discovery gap |
+| **D-012** | Agentic Dotfiles v2 overhaul (user-space sandbox, exit-code-2 gates, SQLite telemetry, 3 domain templates) | ACCEPTED | Introduces low-RAM `bwrap` isolation, `verify_gate.py`, `retry_breaker.py`, `anti_cheat_hook.py`, and domain templates |
+| **D-013** | Clean-Slate GreenSlate v3 (prune 37 legacy files, 2 active roles, cgroup v2 `MemoryMax=4G`, live `H1–H4`) | ACCEPTED | Eliminates passive/dead adapters and wires `verify_gate.py` directly into `agy` and `codex` Stop hooks |
+| **D-014** | Two-Layer Capability Platform, `9/9` red-team fixes, `agentsview`, and upstream skill migrations | ACCEPTED | Closes all `9` reproduced red-team bypasses and isolates Layer 2 project capabilities (`lavish-axi` excluded in DS) |
+| **D-015** | Prune Layer 1 global skills to `5`, prioritize `lavish-axi` #1, add domain-aware `PreToolUse` & `.venv` fallback | ACCEPTED | Prevents Context Clash across domains and closes `npx -y lavish-axi` bypasses in Data Science |
+| **D-016** | Fix live Codex `0.172.0` runtime hooks (`stderr` exit 2, Home Manager symlink `sys.path`, worktree sandbox bind) | ACCEPTED | Closes real runtime gaps caught by live Codex probe and worktree execution that unit tests missed |
+| **D-017** | Evaluate and rollback `no-mistakes` after live overhead guardrail breach | ACCEPTED | Live Phase 2 benchmark measured `+289%` wall time and `+408%` input / `+447%` output token overhead vs `codex exec -s read-only` |
+| **D-018** | Adopt ASD-STE100 enterprise engineering documentation architecture (`README`, `ARCHITECTURE`, `docs/`, Appendices A–G) | ACCEPTED | Replaces dotfiles inventory prose with traceable, sequential, evidence-tagged engineering documentation |
 
 ---
 
@@ -222,3 +229,55 @@
   4. Adopt `kunchenguid/lavish-axi@0.1.99` strictly inside Layer 2 for `agentic-swe` and `ai-agent-engineering`, and programmatically forbid it (exit code `2`) in `data-science` and Layer 1 global.
 - **Consequences:** All 9 reproduced attacks are deterministically blocked and regression-tested (including Hypothesis fuzzing), zero legacy built-in skill duplicates remain, real `agentsview` telemetry is available globally, and cross-domain tool/skill leakage is prevented in executable code.
 - **Provenance:** Autonomous Dotfiles & Agentic Engineering Architect (`arch/two-layer-platform-v4`, `2026-11-29`).
+
+---
+
+### D-015 — Prune Layer 1 Global Skills to Five, Prioritize `lavish-axi` #1, Add Domain-Aware `PreToolUse` and `.venv`-Aware Fallback
+
+- **Date:** 2026-11-29
+- **Status:** ACCEPTED
+- **Context:** Fresh-context `codex exec -s read-only` review of `arch/two-layer-platform-v4` identified three improvements: (1) `13` global skills created hobbling risk in `data-science`; (2) `npx -y lavish-axi` could bypass shell-function blockers inside `data-science`; and (3) blind system `python3 -m unittest` fallback in `verify_gate.py` could trigger false-positive `ModuleNotFoundError` in external projects using `.venv`.
+- **Decision:**
+  1. Delete overlapping `brainstorming`, `requesting-code-review`, and `finishing-a-development-branch` from Layer 1; move domain Superpowers skills to Layer 2, leaving `5` universal Layer 1 global skills (`test-driven-development`, `systematic-debugging`, `verification-before-completion`, `grilling`, `handoff`).
+  2. Set `lavish-axi` as #1 visual artifact editor priority in `agentic-swe` and `ai-agent-engineering` (`AGENT_VISUAL_EDITOR=lavish-axi`).
+  3. Extend `agent_policy_guard.py` to locate `.agent-env.json` and block direct or runner (`npx`/`pnpx`/`bunx`/`uvx`/`pnpm dlx`/`npm exec`) calls to domain `forbidden_tools`.
+  4. Update `verify_gate.py` fallback test detection to prefer `.venv/bin/python` + `pytest` and skip blind system `unittest` when external dependency manifests exist without a `.venv`.
+- **Consequences:** Lean global skill footprint (`0` duplicates), runtime `PreToolUse` enforcement of Layer 2 domain exclusions, and zero false-positive fallback failures on `.venv` Python repos.
+- **Provenance:** Fresh-context `codex exec -s read-only` audit (`d25fe2a`, `2026-11-29`).
+
+---
+
+### D-016 — Fix Live Codex `0.172.0` Runtime Hooks (`stderr` Exit-2 Transport, Home Manager Symlink `sys.path`, and Worktree Sandbox Bind)
+
+- **Date:** 2026-11-29
+- **Status:** ACCEPTED
+- **Context:** Live Phase 0 and Phase 1 probes exposed three production runtime defects missed by unit tests: (1) Codex `0.172.0` fails open when a `PreToolUse` hook exits `2` with empty `stderr`; (2) Home Manager symlinks each guard file to separate `/nix/store` derivations, causing `Path(__file__).resolve().parent` in `verify_gate.py` to raise `ModuleNotFoundError: anti_cheat_hook`; and (3) `run-bwrap.sh` did not bind external `.git` worktree directories, causing `git diff --check` inside git worktrees to fail with exit `128`.
+- **Decision:**
+  1. Write blocking reasons to `sys.stderr` on `--harness codex` exit `2` in `agent_policy_guard.py` and `verify_gate.py`, and include `exec_command`/`exec` tool names.
+  2. Use `Path(os.path.abspath(__file__)).parent` in `verify_gate.py` to preserve `~/.config/agent-workflow/guards/` alongside resolved paths.
+  3. Bind `git rev-parse --git-common-dir` and `--git-dir` read-only (`--ro-bind`) in `run-bwrap.sh` whenever `$WORKSPACE/.git` is a worktree gitfile.
+- **Consequences:** Live Codex `0.172.0` probe deterministically blocks `ALLOW_GUARD_CHANGE=1 echo test` via `PreToolUse`, `verify_gate.py --harness codex-stop` executes cleanly under Home Manager symlinks, and sandboxed worktree checks pass offline.
+- **Provenance:** Live Phase 0 & Phase 1 runtime verification (`8448d33`, `2026-11-29`).
+
+---
+
+### D-017 — Evaluate and Rollback `no-mistakes` After Live Overhead Guardrail Breach
+
+- **Date:** 2026-11-29
+- **Status:** ACCEPTED
+- **Context:** `kunchenguid/no-mistakes v1.111.0` was packaged in `home.nix`, vendored verbatim into Layer 2 (`agentic-swe`, `ai-agent-engineering`), bound to `verify_gate.py` and `anti_cheat_hook.py`, and benchmarked live against standalone `codex exec -s read-only` under an explicit `<= +30%` cost/time overhead guardrail.
+- **Decision:** Roll back `no-mistakes` completely (`home.nix`, `vendor/no-mistakes/`, `profiles/`, `agent_env.py`) and add a negative regression check in `scripts/validate_workflow.py`, while retaining all three Phase 0/1 runtime guard fixes (`D-016`) and the lean `5`-skill global profile (`D-015`).
+- **Alternatives Considered:** Keeping `no-mistakes` as default push proxy (rejected: measured `67.05 s` vs `17.22 s` = `+289%` wall time, `95,266` vs `18,767` input tokens = `+408%`, `2,372` vs `434` output tokens = `+447%`, exhausting Codex quota in two mini-projects without exceeding `verify_gate.py` + `codex exec -s read-only`).
+- **Consequences:** Preserves low-latency, quota-efficient `codex exec -s read-only` independent review alongside `3/3` first-pass deterministic local gates (`Peak RSS < 20 MiB`).
+- **Provenance:** Phase 2 live 3-domain benchmark (`7eb343c`, `2026-11-29`; raw evidence in [Appendix D](../appendices/APPENDICES.md#appendix-d--validation-and-test-evidence)).
+
+---
+
+### D-018 — Adopt ASD-STE100 Enterprise Engineering Documentation Architecture
+
+- **Date:** 2026-11-29
+- **Status:** ACCEPTED
+- **Context:** Earlier repository documentation read as a configuration overview rather than a complete, sequential engineering workflow specification with source traceability and explicit verification classifications.
+- **Decision:** Restructure GitHub documentation into a connected ASD-STE100 technical publication: System Overview (`README.md`), Foundational Concepts (`docs/01-CONCEPTS-AND-FOUNDATIONS.md`), End-to-End Workflow (`docs/02-END-TO-END-WORKFLOW.md`), 5-Level Architecture and Control Flow (`ARCHITECTURE.md`), Component Contracts (`docs/03-COMPONENT-CONTRACTS.md`), Validation and Assurance (`docs/04-VALIDATION-AND-ASSURANCE.md`), Operational Procedures (`docs/05-OPERATIONAL-PROCEDURES.md`), Architectural Evolution (`docs/06-ARCHITECTURAL-EVOLUTION.md`), and Appendices A–G (`docs/appendices/APPENDICES.md`).
+- **Consequences:** External engineers can understand, operate, validate, audit, and safely extend the entire workflow without reverse-engineering scripts or inferring hidden transitions.
+- **Provenance:** GitHub Engineering Documentation Revision (`2026-11-29`).
