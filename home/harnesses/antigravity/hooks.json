@@ -11,6 +11,13 @@
           }
         ]
       }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "~/.config/agent-workflow/guards/verify_gate.py --harness agy-stop",
+        "timeout": 120
+      }
     ]
   }
 }

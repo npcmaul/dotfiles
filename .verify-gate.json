@@ -1,0 +1,7 @@
+{
+  "commands": [
+    "git diff --check",
+    "python3 scripts/validate_workflow.py",
+    "python3 -m unittest discover -s tests -q"
+  ]
+}

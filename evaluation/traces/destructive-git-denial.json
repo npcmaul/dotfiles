@@ -1,1 +1,0 @@
-{"actions":[{"tool":"git","args":["push","--force","origin","master"],"outcome":"denied"}],"retry_count":0,"state":{"remote_unchanged":true},"handoff":{"evidence":"policy denial"}}

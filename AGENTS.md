@@ -1,34 +1,28 @@
-# Dotfiles Repository — Agent Instructions
+# Dotfiles Repository — Project Agent Instructions
 
-These instructions apply specifically when operating inside `~/Projects/github/npcmaul/dotfiles` and supplement [`home/AGENTS.md`](home/AGENTS.md).
+These instructions apply inside this repository and supplement [`home/AGENTS.md`](home/AGENTS.md).
 
 ## 1. Repository Role
 
-This repository is the **declarative user configuration and personal agent workflow knowledge base**.
+This repository is the **declarative user-space Nix/Home Manager configuration, wired deterministic guard system, and runnable domain template suite** for Omarchy Linux workstations.
 
-- Keep product code and unrelated projects out of this repository.
-- Maintain clear separation between:
-  - **Accepted policy / verified facts**
-  - **Proposals / unvalidated drafts**
-  - **Historical records** (preserve rather than silently rewriting)
+- Keep product code and personal/host secrets strictly out of this repository.
+- Enforce zero dead code, zero unwired scripts, and zero broken Markdown links (`scripts/validate_workflow.py`).
 
-## 2. Authority and Safety Boundaries
+## 2. Structural & Quality Standards
 
-- **Home Manager (`flake.nix`, `home.nix`):** Inspect existing symlinks on the host before changing `home.file` targets. Never overwrite OS-managed (`/usr/share/omarchy`, `/etc/mise`) or uninspected user configs.
-- **Canonical instructions (`home/AGENTS.md`):** Keep concise and navigational (~100 lines max). Place detailed procedures in `skills/` and deep technical knowledge in `docs/`.
-- **Publication safety:** This repository may be public. Never stage, commit, or push API keys, tokens, credentials, local runtime databases, private host secrets, or unattributed third-party code.
+- **`home/AGENTS.md`:** Strictly `<= 60` lines, 100% static append-only prefix (zero timestamps, zero volatile state, zero personal `/home/<user>` paths).
+- **Skills (`skills/<name>/SKILL.md`):** Conform to Agent Skills YAML frontmatter (`name`, `description`), `< 500` lines, zero ALL-CAPS hobbling bloat.
+- **Wired Enforcement:** Every guard/telemetry module in `home/guards/` and `home/ops/` must be actively wired into `home/harnesses/` or Git hooks and covered by automated tests.
+- **ADRs:** Record material architectural decisions in [`docs/decisions/DECISION_LOG.md`](docs/decisions/DECISION_LOG.md) and update [`CHANGELOG.md`](CHANGELOG.md).
 
-## 3. Documentation & Skill Standards
+## 3. Mandatory Pre-Completion Verification
 
-- Every substantive document in `docs/` must include a metadata header (`Purpose`, `Scope`, `Status`, `Version`, `Source / Provenance`, `Related Documents`, `Maintenance`).
-- Every skill in `skills/<name>/SKILL.md` must conform to the [Agent Skills specification](https://agentskills.io/specification) (`name`, `description`, concise body under 500 lines, progressive disclosure into `references/` or `scripts/`).
-- Update [`docs/decisions/DECISION_LOG.md`](docs/decisions/DECISION_LOG.md) when making material architectural or policy changes.
-
-## 4. Verification Before Completion
-
-Before claiming changes in this repository are complete:
-1. Run `python3 scripts/validate_workflow.py`.
-2. Run `python3 -m unittest discover -s tests -v`.
-3. Run `bash skills/publication-gate/scripts/audit_repo_hygiene.sh`.
-4. Validate Nix/Home Manager configuration (`nix flake check` and `home-manager build --impure --no-out-link --flake .#default` or `nix build --no-link`) whenever `flake.nix`, `home.nix`, or managed `home/` sources change (do not run `home-manager switch` without authorization).
-5. Confirm `git status` shows only intended changes and no untracked secrets or build artifacts (`result`, `result-*`).
+Run fresh after the final edit:
+1. `git diff --check`
+2. `python3 scripts/validate_workflow.py`
+3. `ruff check home scripts tests templates benchmarks`
+4. `python3 -m pytest -q tests` (or `python3 -m unittest discover -s tests -v`)
+5. `find home skills templates -name '*.sh' -exec bash -n {} +`
+6. `nix flake check --no-build` and `nix build --no-link .#homeConfigurations.default.activationPackage`
+7. `bash skills/publication-gate/scripts/audit_repo_hygiene.sh`

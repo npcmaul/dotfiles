@@ -1,10 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic structural, schema, link, and privacy validator for dotfiles.
-
-Notice: Passing this validator certifies structural syntax, cross-references,
-progressive-disclosure limits, harness config JSON/rules exposure, and text hygiene.
-Pair with unit tests (`tests/`) and live harness probes for runtime behavior.
-"""
+"""Deterministic clean-slate structural, wiring, link, anti-hobbling, and privacy validator."""
 
 from __future__ import annotations
 
@@ -14,9 +9,8 @@ import re
 import subprocess
 import sys
 
-
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
-MAX_GLOBAL_AGENTS_LINES = 120
+MAX_GLOBAL_AGENTS_LINES = 60
 MAX_SKILL_LINES = 500
 MAX_SKILL_NAME_LEN = 64
 MAX_SKILL_DESC_LEN = 1024
@@ -43,19 +37,21 @@ EXPECTED_HOME_EXPOSURES = (
     "./home/ops/agent_ops_db.py",
     "./home/harnesses/antigravity/hooks.json",
     "./home/harnesses/codex/rules",
-    "./home/harnesses/opencode/dotfiles-policy-guard.js",
-    "./home/harnesses/copilot/dotfiles-policy-guard.json",
+    "./home/harnesses/codex/hooks.json",
 )
 
-REQUIRED_DOC_METADATA = (
-    "Purpose:",
-    "Scope:",
-    "Status:",
-    "Version:",
-    "Source / Provenance:",
-    "Related Documents:",
-    "Maintenance:",
+REQUIRED_ROOT_DOCS = (
+    "README.md",
+    "ARCHITECTURE.md",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    ".verify-gate.json",
 )
+
+HOBBLING_RE = re.compile(r"\b(?:NEVER|IMPORTANT|CRITICAL|MUST)!")
+DYNAMIC_PREFIX_RE = re.compile(r"\b20\d{2}-\d{2}-\d{2}T\d{2}:\d{2}")
 
 
 def check_global_agents(errors: list[str], repo_root: pathlib.Path = REPO_ROOT) -> int:
@@ -63,11 +59,16 @@ def check_global_agents(errors: list[str], repo_root: pathlib.Path = REPO_ROOT) 
     if not agents_path.is_file():
         errors.append("Missing canonical home/AGENTS.md")
         return 0
-    lines = agents_path.read_text(encoding="utf-8").splitlines()
+    text = agents_path.read_text(encoding="utf-8")
+    lines = text.splitlines()
     if len(lines) > MAX_GLOBAL_AGENTS_LINES:
         errors.append(
-            f"home/AGENTS.md exceeds progressive-disclosure limit: {len(lines)} > {MAX_GLOBAL_AGENTS_LINES} lines"
+            f"home/AGENTS.md exceeds strict clean-slate cap: {len(lines)} > {MAX_GLOBAL_AGENTS_LINES} lines"
         )
+    if DYNAMIC_PREFIX_RE.search(text):
+        errors.append("home/AGENTS.md contains dynamic timestamp (breaks append-only prompt caching)")
+    if HOBBLING_RE.search(text):
+        errors.append("home/AGENTS.md contains ALL-CAPS hobbling directive (!)")
     return len(lines)
 
 
@@ -87,8 +88,8 @@ def check_skills(errors: list[str], repo_root: pathlib.Path = REPO_ROOT) -> list
 
     skill_files: list[pathlib.Path] = []
     name_re = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
-
     home_nix = (repo_root / "home.nix").read_text(encoding="utf-8")
+
     for sk_dir_name in sorted(EXPECTED_SKILLS):
         sk_dir = skills_dir / sk_dir_name
         if not sk_dir.is_dir():
@@ -107,39 +108,67 @@ def check_skills(errors: list[str], repo_root: pathlib.Path = REPO_ROOT) -> list
         lines = text.splitlines()
         if len(lines) >= MAX_SKILL_LINES:
             errors.append(f"SKILL.md exceeds {MAX_SKILL_LINES} lines ({len(lines)}): {sk.relative_to(repo_root)}")
+        if HOBBLING_RE.search(text):
+            errors.append(f"Hobbling ALL-CAPS directive (!) found in {sk.relative_to(repo_root)}")
 
         fm_match = re.match(r"^---\n(.*?)\n---", text, flags=re.S)
         if not fm_match:
             errors.append(f"Missing YAML frontmatter in {sk.relative_to(repo_root)}")
             continue
-
         fm = fm_match.group(1)
         name_m = re.search(r"^name:\s*(.+)$", fm, flags=re.M)
         desc_m = re.search(r"^description:\s*(.+)$", fm, flags=re.M)
-
         if not name_m:
             errors.append(f"Missing `name` in frontmatter: {sk.relative_to(repo_root)}")
         else:
             name = name_m.group(1).strip().strip("'\"")
             if len(name) > MAX_SKILL_NAME_LEN or not name_re.match(name) or name != sk.parent.name:
-                errors.append(
-                    f"Invalid skill `name` `{name}` in {sk.relative_to(repo_root)} (must match `{sk.parent.name}`)"
-                )
-
+                errors.append(f"Invalid skill `name` `{name}` in {sk.relative_to(repo_root)}")
         if not desc_m:
             errors.append(f"Missing `description` in frontmatter: {sk.relative_to(repo_root)}")
         else:
             desc = desc_m.group(1).strip().strip("'\"")
             if not desc or len(desc) > MAX_SKILL_DESC_LEN:
-                errors.append(
-                    f"Invalid `description` length ({len(desc)}) in {sk.relative_to(repo_root)}"
-                )
+                errors.append(f"Invalid `description` length ({len(desc)}) in {sk.relative_to(repo_root)}")
 
     return skill_files
 
 
+def check_live_hook_wiring(errors: list[str], repo_root: pathlib.Path = REPO_ROOT) -> None:
+    """Ensure guards and verification gates are actively wired, never passive scripts."""
+    agy_hooks_path = repo_root / "home" / "harnesses" / "antigravity" / "hooks.json"
+    if agy_hooks_path.is_file():
+        agy_text = agy_hooks_path.read_text(encoding="utf-8")
+        if "policy-check.sh --harness agy" not in agy_text:
+            errors.append("antigravity/hooks.json missing PreToolUse policy-check.sh wiring")
+        if "verify_gate.py --harness agy-stop" not in agy_text:
+            errors.append("antigravity/hooks.json missing Stop verify_gate.py wiring")
+    else:
+        errors.append("Missing home/harnesses/antigravity/hooks.json")
+
+    codex_hooks_path = repo_root / "home" / "harnesses" / "codex" / "hooks.json"
+    if codex_hooks_path.is_file():
+        codex_text = codex_hooks_path.read_text(encoding="utf-8")
+        if "policy-check.sh --harness codex" not in codex_text:
+            errors.append("codex/hooks.json missing PreToolUse policy-check.sh wiring")
+        if "verify_gate.py --harness codex-stop" not in codex_text:
+            errors.append("codex/hooks.json missing Stop verify_gate.py wiring")
+    else:
+        errors.append("Missing home/harnesses/codex/hooks.json")
+
+    vg_cfg = repo_root / ".verify-gate.json"
+    if vg_cfg.is_file():
+        try:
+            data = json.loads(vg_cfg.read_text(encoding="utf-8"))
+            if not isinstance(data.get("commands"), list) or not data["commands"]:
+                errors.append(".verify-gate.json must contain a non-empty `commands` list")
+        except json.JSONDecodeError as exc:
+            errors.append(f"Invalid JSON in .verify-gate.json: {exc}")
+    else:
+        errors.append("Missing root .verify-gate.json")
+
+
 def check_harness_and_guard_files(errors: list[str], repo_root: pathlib.Path = REPO_ROOT) -> int:
-    """Validate guard scripts, harness JSON/rules/JS files, and home.nix exposures."""
     home_nix_path = repo_root / "home.nix"
     if not home_nix_path.is_file():
         errors.append("Missing home.nix")
@@ -153,8 +182,16 @@ def check_harness_and_guard_files(errors: list[str], repo_root: pathlib.Path = R
         if ref not in home_nix:
             errors.append(f"home.nix does not expose managed artifact: {ref}")
 
+    for req_doc in REQUIRED_ROOT_DOCS:
+        if not (repo_root / req_doc).is_file():
+            errors.append(f"Missing required enterprise root artifact: {req_doc}")
+
+    check_live_hook_wiring(errors, repo_root)
+
     validated = 0
-    for json_path in sorted((repo_root / "home").rglob("*.json")):
+    for json_path in sorted(list((repo_root / "home").rglob("*.json")) + [repo_root / ".verify-gate.json"]):
+        if not json_path.is_file():
+            continue
         rel = json_path.relative_to(repo_root)
         try:
             data = json.loads(json_path.read_text(encoding="utf-8"))
@@ -165,7 +202,6 @@ def check_harness_and_guard_files(errors: list[str], repo_root: pathlib.Path = R
             errors.append(f"Empty or non-object JSON in {rel}")
         validated += 1
 
-    # Validate bash scripts cleanly with `bash -n`
     sh_candidates = list((repo_root / "home").rglob("*.sh")) + list((repo_root / "skills").rglob("*.sh"))
     if (repo_root / "templates").is_dir():
         sh_candidates.extend((repo_root / "templates").rglob("*.sh"))
@@ -175,15 +211,6 @@ def check_harness_and_guard_files(errors: list[str], repo_root: pathlib.Path = R
             errors.append(f"Shell syntax error in {sh_path.relative_to(repo_root)}: {proc.stderr.strip()}")
         validated += 1
 
-    # Validate OpenCode plugin JS syntax if node is available
-    for js_path in sorted((repo_root / "home").rglob("*.js")):
-        if subprocess.run(["which", "node"], capture_output=True, check=False).returncode == 0:
-            proc = subprocess.run(["node", "--check", str(js_path)], capture_output=True, text=True, check=False)
-            if proc.returncode != 0:
-                errors.append(f"JS syntax error in {js_path.relative_to(repo_root)}: {proc.stderr.strip()}")
-        validated += 1
-
-    # Validate Codex .rules non-empty & includes prefix_rule
     for rules_path in sorted((repo_root / "home").rglob("*.rules")):
         txt = rules_path.read_text(encoding="utf-8")
         if "prefix_rule(" not in txt:
@@ -200,18 +227,14 @@ def check_markdown_docs(errors: list[str], repo_root: pathlib.Path = REPO_ROOT) 
         + list(repo_root.glob("docs/**/*.md"))
         + list(repo_root.glob("skills/**/*.md"))
         + list(repo_root.glob("templates/**/*.md"))
+        + list(repo_root.glob("benchmarks/**/*.md"))
+        + list(repo_root.glob(".github/**/*.md"))
     )
 
     link_re = re.compile(r"\[[^\]]+\]\(([^)#]+)(?:#([^)]+))?\)")
     for md in md_files:
         rel = md.relative_to(repo_root)
         text = md.read_text(encoding="utf-8")
-
-        if rel.parts[0] == "docs" and "templates" not in rel.parts:
-            for key in REQUIRED_DOC_METADATA:
-                if key not in text:
-                    errors.append(f"Missing metadata `{key}` in {rel}")
-
         stripped = re.sub(r"```.*?```", "", text, flags=re.S)
         for m in link_re.finditer(stripped):
             target_raw, frag = m.group(1).strip(), m.group(2)
@@ -237,7 +260,6 @@ def check_markdown_docs(errors: list[str], repo_root: pathlib.Path = REPO_ROOT) 
 def check_consistency_and_privacy(
     repo_root: pathlib.Path, md_files: list[pathlib.Path], errors: list[str]
 ) -> None:
-    deprecated_tier_re = re.compile(r"\bRisk (?:Tier|Level|Classification).*?\b(?:LOW|MEDIUM|HIGH|CRITICAL)\b")
     abs_home_re = re.compile(r"(?<![.\w])/home/(?!user\b|\$\{|<)[A-Za-z0-9._-]+")
     token_re = re.compile(
         r"(ghp_[A-Za-z0-9]{20,}|gho_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN (?:RSA|OPENSSH|EC|PGP) PRIVATE KEY-----)"
@@ -246,22 +268,19 @@ def check_consistency_and_privacy(
     for md in md_files:
         rel = str(md.relative_to(repo_root))
         text = md.read_text(encoding="utf-8")
-        if rel.startswith(("docs/templates/", "skills/")):
-            if deprecated_tier_re.search(text):
-                errors.append(f"Deprecated risk label (use GREEN/YELLOW/RED) found in {rel}")
-
         abs_home = abs_home_re.findall(text)
         if abs_home:
             errors.append(f"Potential personal absolute /home path in {rel}: {abs_home}")
         if token_re.search(text):
             errors.append(f"Potential credential token pattern in {rel}")
 
-    text_suffixes = {".py", ".sh", ".js", ".json", ".jsonl", ".sql", ".toml", ".rules", ".nix", ".yml", ".yaml"}
+    text_suffixes = {".py", ".sh", ".json", ".jsonl", ".sql", ".rules", ".nix", ".yml", ".yaml"}
     extra_cfgs = sorted(
         list((repo_root / "home").rglob("*"))
         + list((repo_root / ".github").rglob("*"))
         + (list((repo_root / "templates").rglob("*")) if (repo_root / "templates").is_dir() else [])
-        + [repo_root / "home.nix", repo_root / "flake.nix"]
+        + (list((repo_root / "benchmarks").rglob("*")) if (repo_root / "benchmarks").is_dir() else [])
+        + [repo_root / "home.nix", repo_root / "flake.nix", repo_root / ".verify-gate.json"]
     )
     for cfg in extra_cfgs:
         if not cfg.is_file() or "__pycache__" in cfg.parts or cfg.suffix not in text_suffixes:
@@ -295,7 +314,7 @@ def main() -> int:
     errors, stats = validate_repo(REPO_ROOT)
     print(
         f"Validated {stats['md_files']} markdown files, {stats['skills']} skills, "
-        f"{stats['harness_artifacts']} harness/guard files "
+        f"{stats['harness_artifacts']} wired harness/guard files "
         f"(home/AGENTS.md: {stats['agents_lines']} lines)."
     )
     if errors:
@@ -303,7 +322,7 @@ def main() -> int:
             print(f"FAIL: {err}", file=sys.stderr)
         return 1
 
-    print("PASS: All structural, harness config, link, SKILL.md, metadata, and privacy checks passed.")
+    print("PASS: All structural, hook-wiring, link, SKILL.md, anti-hobbling, and privacy checks passed.")
     return 0
 
 

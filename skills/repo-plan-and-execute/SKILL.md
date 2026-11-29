@@ -1,35 +1,34 @@
 ---
 name: repo-plan-and-execute
-description: Inspect the actual repository against an approved Execution Contract, author an executor-owned Executor Execution Plan (discovered files, test strategy, rollback risks), and execute bounded ship changes. Use after contract freeze on multi-file or YELLOW/RED tasks. Do not invent file paths before inspecting the codebase.
+description: Inspect the actual repository against an approved Execution Contract, author a minimal execution plan (discovered files, test strategy, rollback risks), and execute bounded ship changes. Use after contract freeze on multi-file or YELLOW/RED tasks. Do not invent file paths before inspecting the codebase.
 compatibility: Portable Markdown workflow skill compatible with any Agent Skills harness.
 metadata:
   author: npcmaul
-  version: "1.0.0"
+  version: "2.0.0"
 ---
 
-# Repository Inspection, Executor Execution Planning, and Bounded Execution
+# Repository Inspection, Planning, and Bounded Execution
 
-Bridge the gap between a bounded `Execution Contract` and real codebase changes by inspecting the live repository first and executing only within approved paths.
+Bridge a frozen `PLAN_CONTRACT.md` to live codebase changes by inspecting real files via CLI first and mutating only authorized `write_paths`.
 
 ## Workflow
 
 1. **Inspect Live Repository Baseline**
-   - Verify working directory, branch, `HEAD`, and `git status` (never modify or discard pre-existing unrelated user work).
-   - Use filtered CLI searches (`rg`, `fd`, `git diff --stat`) and bounded slice reads as primary discovery; treat `graphify` (`query_graph` / `affected`) strictly as an optional on-demand overlay (verifying `built_at_commit` against `HEAD`).
-   - If live codebase reality contradicts the `Execution Contract`, **stop and escalate** rather than silently expanding scope.
+   - Check branch, `HEAD`, and `git status` (preserve unrelated user work).
+   - Use filtered CLI discovery (`rg`, `fd`, `git diff --stat`) and bounded slice reads as primary navigation.
+   - If live codebase reality contradicts the contract, stop and escalate rather than silently expanding scope.
 
-2. **Author Executor Execution Plan (`EXECUTOR_PLAN.md`)**
-   - Separate implementation mechanics from user intent: list discovered files (`Modify`/`Create`/`Retain`), minimal design fit, worktree/branch scope, deterministic tests/checks to run, and rollback strategy.
-   - On `YELLOW`/`RED` tasks requiring a plan gate, obtain approval before modifying files. On simple `GREEN` tasks, keep the plan concise inline.
+2. **Author Concrete Execution Plan**
+   - List exact files (`Modify` / `Create` / `Delete`), deterministic verification commands (`verify_gate.py` / `.verify-gate.json`), and rollback steps.
+   - Keep `GREEN` task plans inline; obtain plan-gate approval on `YELLOW`/`RED` changes before editing.
 
 3. **Execute Within Bounds**
-   - Modify **only** authorized `write_paths`; respect forbidden paths (`/usr/share/omarchy`, `/etc/mise`, sibling repos, credentials). Use a shared checkout for sequential work and a dedicated sibling Git worktree per parallel writer (uncommitted changes in one worktree are invisible to others).
-   - Refresh only the active worktree's graph (`graphify update .`) after meaningful code changes; avoid concurrent graph writers in the same worktree.
-   - Keep `scout` tasks strictly read-only; never convert `scout` into `ship` without explicit human approval.
-   - For destructive or `RED` operations, ensure the backup/recovery strategy is verified before executing.
-   - Stop immediately on unexpected dirty state, missing tools blocking required checks, or retry budget exhaustion (max 3 attempts).
+   - Mutate only authorized `write_paths`; respect hard-deny OS paths (`/usr/share/omarchy`, `/etc/mise`, `/etc/systemd`, `/boot`) and secret stores.
+   - Run untrusted or resource-heavy commands inside `~/.config/agent-workflow/sandbox/run-bwrap.sh` (`MemoryMax=4G`, `--unshare-net`).
+   - Use sibling Git worktrees (never nested inside dotfiles) for parallel writers.
+   - Stop immediately if a gate hits `MAX_RETRIES=3` (`retry_breaker.py` exit code `3`) or required verification tools are missing.
 
-## References & Templates
+## Reference
 
-- Executor Execution Plan template: `~/Projects/github/npcmaul/dotfiles/docs/templates/EXECUTOR_PLAN.md`
-- Policy: `~/Projects/github/npcmaul/dotfiles/docs/workflow/03-EXECUTION-AND-COLLABORATION.md`
+- Contract & state templates: `~/Projects/github/npcmaul/dotfiles/templates/agentic-swe/`
+- Architecture spec: `~/Projects/github/npcmaul/dotfiles/ARCHITECTURE.md`

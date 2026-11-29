@@ -22,24 +22,16 @@ jobs:
         with:
           python-version: "3.13"
 
-      - name: Setup Node (for OpenCode plugin syntax & bridge test)
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-
-      - name: Run deterministic workflow & schema validator
+      - name: Run deterministic workflow, wiring & link validator
         run: python3 scripts/validate_workflow.py
 
-      - name: Run policy guard & validator unit tests
+      - name: Run full unit test suite
         run: python3 -m unittest discover -s tests -v
-
-      - name: Run deterministic workflow scenario evaluation
-        run: python3 scripts/evaluate_agent_workflows.py
 
       - name: Check shell syntax across all repository scripts
         run: find home skills templates -name '*.sh' -exec bash -n {} +
 
-      - name: Install Nix & check Home Manager flake + run full-history gitleaks
+      - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@v17
 
       - name: Check & dry-build Nix Home Manager configuration
@@ -47,5 +39,7 @@ jobs:
           nix flake check --no-build
           nix build --no-link .#homeConfigurations.default.activationPackage
 
-      - name: Run full-history publication hygiene & gitleaks secret scan
-        run: nix shell nixpkgs#gitleaks -c bash skills/publication-gate/scripts/audit_repo_hygiene.sh
+      - name: Run ruff lint & full-history gitleaks secret scan
+        run: |
+          nix shell nixpkgs#ruff -c ruff check home scripts tests templates benchmarks
+          nix shell nixpkgs#gitleaks -c bash skills/publication-gate/scripts/audit_repo_hygiene.sh

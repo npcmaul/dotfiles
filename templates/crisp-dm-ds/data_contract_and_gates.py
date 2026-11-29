@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
-"""Deterministic CRISP-DM data contract, cache-freshness, anti-leakage, and budget gates.
-
-Pure Python stdlib core so it runs anywhere (and integrates cleanly with DuckDB / Polars pipelines).
+"""Deterministic CRISP-DM data contract, cache-freshness, anti-leakage, budget,
+and lazy DuckDB + Polars local pipeline runner.
 """
 
 from __future__ import annotations
@@ -117,3 +116,57 @@ def check_compute_budget(
     if est_runtime_sec > budget.max_runtime_sec:
         errors.append(f"Runtime {est_runtime_sec}s exceeds budget max_runtime_sec={budget.max_runtime_sec}s")
     return (len(errors) == 0), errors
+
+
+def run_lazy_crisp_dm_pipeline(
+    raw_csv: pathlib.Path,
+    out_parquet: pathlib.Path,
+    manifest_path: pathlib.Path,
+    cutoff_ts: str,
+) -> dict[str, Any]:
+    """Execute a real memory-bounded DuckDB + Polars LazyFrame feature pipeline with contracts."""
+    import duckdb
+    import polars as pl
+
+    # 1. Polars LazyFrame scan -> transform -> write Parquet (no eager pandas loads)
+    lf = pl.scan_csv(raw_csv).with_columns(
+        (pl.col("amount") * 2.0).alias("amount_x2"),
+    )
+    df = lf.collect()
+    out_parquet.parent.mkdir(parents=True, exist_ok=True)
+    df.write_parquet(out_parquet)
+    write_cache_manifest(manifest_path, [raw_csv], out_parquet)
+
+    fresh_ok, fresh_errs = verify_cache_freshness(manifest_path)
+    if not fresh_ok:
+        raise RuntimeError(f"Cache freshness failed: {fresh_errs}")
+
+    # 2. DuckDB memory-capped SQL query on the cached Parquet artifact
+    con = duckdb.connect(":memory:")
+    try:
+        con.execute("SET memory_limit = '4GB';")
+        con.execute("SET threads = 4;")
+        train_rel = con.execute(
+            "SELECT entity_id, event_ts, amount_x2 FROM read_parquet(?) WHERE event_ts < ?",
+            [str(out_parquet), cutoff_ts],
+        ).fetchall()
+        test_rel = con.execute(
+            "SELECT entity_id, event_ts, amount_x2 FROM read_parquet(?) WHERE event_ts >= ?",
+            [str(out_parquet), cutoff_ts],
+        ).fetchall()
+    finally:
+        con.close()
+
+    train_rows = [{"entity_id": r[0], "event_ts": r[1], "amount_x2": r[2]} for r in train_rel]
+    test_rows = [{"entity_id": r[0], "event_ts": r[1], "amount_x2": r[2]} for r in test_rel]
+    leak_ok, leak_errs = check_anti_leakage(train_rows, test_rows)
+    if not leak_ok:
+        raise RuntimeError(f"Anti-leakage gate failed: {leak_errs}")
+
+    return {
+        "rows_total": len(df),
+        "train_rows": len(train_rows),
+        "test_rows": len(test_rows),
+        "cache_fresh": fresh_ok,
+        "anti_leakage_pass": leak_ok,
+    }

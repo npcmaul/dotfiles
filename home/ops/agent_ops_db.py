@@ -2,9 +2,9 @@
 """Local SQLite trace index and 5-metric token telemetry ledger (stdlib-only).
 
 Stores lightweight local operational telemetry in ~/.local/share/agent-ops/telemetry.sqlite3
-with zero background daemons. Tracks the 5 canonical token metrics:
-  uncached_in, cached_in, cache_write, visible_out, reasoning_out
-plus retry_count, gate_failures, effort_level, acceptance, and Cost-per-Accepted-Task.
+with zero background daemons. Tracks the 5 canonical token metrics plus gate diagnostics:
+  uncached_in, cached_in, cache_write, visible_out, reasoning_out,
+  gate_status, retries, duration_ms
 """
 
 from __future__ import annotations
@@ -44,8 +44,9 @@ CREATE TABLE IF NOT EXISTS telemetry_runs (
     cache_write INTEGER NOT NULL DEFAULT 0,
     visible_out INTEGER NOT NULL DEFAULT 0,
     reasoning_out INTEGER NOT NULL DEFAULT 0,
-    retry_count INTEGER NOT NULL DEFAULT 0,
-    gate_failures INTEGER NOT NULL DEFAULT 0,
+    gate_status TEXT NOT NULL DEFAULT 'PASS',
+    retries INTEGER NOT NULL DEFAULT 0,
+    duration_ms INTEGER NOT NULL DEFAULT 0,
     accepted INTEGER NOT NULL CHECK (accepted IN (0, 1)),
     est_cost_usd REAL NOT NULL DEFAULT 0.0,
     notes TEXT NOT NULL DEFAULT ''
@@ -76,6 +77,16 @@ def resolve_db_path(raw: str | None) -> pathlib.Path:
     return DEFAULT_DB
 
 
+def _ensure_migrations(conn: sqlite3.Connection) -> None:
+    cols = {row[1] for row in conn.execute("PRAGMA table_info(telemetry_runs)").fetchall()}
+    if "gate_status" not in cols:
+        conn.execute("ALTER TABLE telemetry_runs ADD COLUMN gate_status TEXT NOT NULL DEFAULT 'PASS'")
+    if "retries" not in cols:
+        conn.execute("ALTER TABLE telemetry_runs ADD COLUMN retries INTEGER NOT NULL DEFAULT 0")
+    if "duration_ms" not in cols:
+        conn.execute("ALTER TABLE telemetry_runs ADD COLUMN duration_ms INTEGER NOT NULL DEFAULT 0")
+
+
 @contextlib.contextmanager
 def connect_db(db_path: pathlib.Path):
     db_path.parent.mkdir(parents=True, exist_ok=True)
@@ -83,6 +94,7 @@ def connect_db(db_path: pathlib.Path):
     conn.row_factory = sqlite3.Row
     try:
         conn.executescript(SCHEMA_SQL)
+        _ensure_migrations(conn)
         yield conn
         conn.commit()
     except Exception:
@@ -112,46 +124,58 @@ def estimate_cost_usd(
 
 def log_run(db_path: pathlib.Path, record: dict[str, Any]) -> dict[str, Any]:
     ts = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    uncached_in = int(record.get("uncached_in", 0))
+    cached_in = int(record.get("cached_in", 0))
+    cache_write = int(record.get("cache_write", 0))
+    visible_out = int(record.get("visible_out", 0))
+    reasoning_out = int(record.get("reasoning_out", 0))
+    retries = int(record.get("retries", record.get("retry_count", 0)))
+    duration_ms = int(record.get("duration_ms", 0))
+    gate_status = str(record.get("gate_status", "PASS" if record.get("accepted") else "FAIL"))
     cost = record.get("est_cost_usd")
     if cost is None:
-        cost = estimate_cost_usd(
-            record["uncached_in"],
-            record["cached_in"],
-            record["cache_write"],
-            record["visible_out"],
-            record["reasoning_out"],
-        )
+        cost = estimate_cost_usd(uncached_in, cached_in, cache_write, visible_out, reasoning_out)
+
     with connect_db(db_path) as conn:
         cur = conn.execute(
             """
             INSERT INTO telemetry_runs (
                 ts_utc, project, domain, task_id, harness, role, effort_level,
                 uncached_in, cached_in, cache_write, visible_out, reasoning_out,
-                retry_count, gate_failures, accepted, est_cost_usd, notes
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                gate_status, retries, duration_ms, accepted, est_cost_usd, notes
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 ts,
                 record["project"],
                 record["domain"],
                 record["task_id"],
-                record["harness"],
-                record["role"],
-                record["effort_level"],
-                record["uncached_in"],
-                record["cached_in"],
-                record["cache_write"],
-                record["visible_out"],
-                record["reasoning_out"],
-                record["retry_count"],
-                record["gate_failures"],
-                1 if record["accepted"] else 0,
+                record.get("harness", "agy"),
+                record.get("role", "builder"),
+                record.get("effort_level", "medium"),
+                uncached_in,
+                cached_in,
+                cache_write,
+                visible_out,
+                reasoning_out,
+                gate_status,
+                retries,
+                duration_ms,
+                1 if record.get("accepted") else 0,
                 float(cost),
                 record.get("notes", ""),
             ),
         )
         run_id = cur.lastrowid
-    return {"id": run_id, "ts_utc": ts, "est_cost_usd": float(cost), "status": "LOGGED"}
+    return {
+        "id": run_id,
+        "ts_utc": ts,
+        "gate_status": gate_status,
+        "retries": retries,
+        "duration_ms": duration_ms,
+        "est_cost_usd": float(cost),
+        "status": "LOGGED",
+    }
 
 
 def generate_report(db_path: pathlib.Path, domain: str | None = None) -> dict[str, Any]:
@@ -170,8 +194,9 @@ def generate_report(db_path: pathlib.Path, domain: str | None = None) -> dict[st
                 SUM(cache_write) AS sum_cache_write,
                 SUM(visible_out) AS sum_visible_out,
                 SUM(reasoning_out) AS sum_reasoning_out,
-                SUM(retry_count) AS sum_retries,
-                SUM(gate_failures) AS sum_gate_failures,
+                SUM(retries) AS sum_retries,
+                SUM(CASE WHEN gate_status != 'PASS' THEN 1 ELSE 0 END) AS gate_failures,
+                ROUND(AVG(duration_ms), 2) AS avg_duration_ms,
                 SUM(est_cost_usd) AS total_cost_usd
             FROM telemetry_runs
             {where}
@@ -208,7 +233,8 @@ def generate_report(db_path: pathlib.Path, domain: str | None = None) -> dict[st
                     "reasoning_out": int(row["sum_reasoning_out"] or 0),
                 },
                 "retries": int(row["sum_retries"] or 0),
-                "gate_failures": int(row["sum_gate_failures"] or 0),
+                "gate_failures": int(row["gate_failures"] or 0),
+                "avg_duration_ms": float(row["avg_duration_ms"] or 0.0),
                 "total_cost_usd": total_cost,
                 "cost_per_accepted_task_usd": cost_per_accepted,
             }
@@ -273,8 +299,9 @@ def main(argv: list[str] | None = None) -> int:
     p_log.add_argument("--cache-write", type=int, default=0)
     p_log.add_argument("--visible-out", type=int, default=0)
     p_log.add_argument("--reasoning-out", type=int, default=0)
+    p_log.add_argument("--gate-status", default="PASS")
     p_log.add_argument("--retries", type=int, default=0)
-    p_log.add_argument("--gate-failures", type=int, default=0)
+    p_log.add_argument("--duration-ms", type=int, default=0)
     p_log.add_argument("--accepted", type=int, choices=[0, 1], required=True)
     p_log.add_argument("--cost-usd", type=float, default=None)
     p_log.add_argument("--notes", default="")
@@ -317,8 +344,9 @@ def main(argv: list[str] | None = None) -> int:
                 "cache_write": args.cache_write,
                 "visible_out": args.visible_out,
                 "reasoning_out": args.reasoning_out,
-                "retry_count": args.retries,
-                "gate_failures": args.gate_failures,
+                "gate_status": args.gate_status,
+                "retries": args.retries,
+                "duration_ms": args.duration_ms,
                 "accepted": bool(args.accepted),
                 "est_cost_usd": args.cost_usd,
                 "notes": args.notes,

@@ -1,38 +1,37 @@
 ---
 name: checkpoint-and-handoff
-description: Conduct Option B post-step checkpoints (C1-C5) and write session handoffs with verified-claim lineage when stopping or resetting context. Use at milestone gates, before starting the next slice, or when context becomes noisy. Never waive failed mandatory verification at a checkpoint.
+description: Conduct Option B post-step checkpoints (C1-C5) and write compact STATE_OFFLOAD.md handoffs with verified-claim lineage when stopping or resetting context before 150k-200k tokens. Never waive failed mandatory verification at a checkpoint.
 compatibility: Portable Markdown workflow skill compatible with any Agent Skills harness.
 metadata:
   author: npcmaul
-  version: "1.0.0"
+  version: "2.0.0"
 ---
 
 # Option B Checkpoints and Context-Safe Handoffs
 
-Keep multi-step work aligned with human intent (`C1–C5`), enforce strict verification non-waiver (`K4-01`), and preserve verified state across session resets.
+Keep multi-step work aligned with human intent (`C1–C5`), enforce strict verification non-waiver, and prevent context drift via deterministic disk offloading.
 
 ## Checkpoint Procedure (`C1–C5`)
 
-1. **Run Mandatory Checks First:** Present fresh verification evidence before asking checkpoint questions.
+1. **Run Mandatory Checks First:** Present fresh verification evidence before checkpoint questions.
 2. **Conduct Option B Checkpoint (Max 5 Focused Questions):**
-   - `C1`: Did output meet the `G3` completion test (`YES`, `NO`, or `PARTLY` + any failing check)?
+   - `C1`: Did output meet the `G3` completion test (`YES`, `NO`, or `PARTLY` + failing check)?
    - `C2`: What is still missing in one sentence?
-   - `C3`: What is the next smallest task in one sentence? (Split if broad.)
-   - `C4`: Did the user understand how output was produced and main decisions? (`NO` requires a smaller slice and clearer explanation next.)
-   - `C5`: Stop or continue? (If continue -> run `G1–G5` on next slice; if stop -> write `HANDOFF.md`.)
-3. **Enforce Checkpoint Invariants (`K4-01`):**
-   - **Approval != Validity:** Human approval authorizes proceeding only; never claim it certifies technical correctness, scientific validity, or safety.
-   - **No Silent Waiver:** A `C1` result of `NO` or `PARTLY` blocks advancement until fixed or explicitly re-scoped in writing without dropping mandatory safety or evidence checks.
+   - `C3`: What is the next smallest task in one sentence?
+   - `C4`: Is the decision trail clear enough to review?
+   - `C5`: Stop or continue? (Continue -> next slice; stop -> write `STATE_OFFLOAD.md`.)
+3. **Checkpoint Invariants:**
+   - Human approval authorizes proceeding only; it never substitutes for technical verification.
+   - A `C1` result of `NO` or `PARTLY` blocks advancement until fixed or explicitly re-scoped.
 
-## Session Handoff & Context Offloading (`plan.md` / `state.md` / `HANDOFF.md`)
+## Context Offloading & Reset (`STATE_OFFLOAD.md`)
 
-Offload active state to compact local files and reset context before `150k–200k` tokens (or whenever stopping/switching roles):
-1. Record exact repo root, worktree path, branch, `HEAD`, task state (`COMPLETED`/`BLOCKED`/`FAILED`), modified/produced artifacts, unresolved blockers, and post-edit verification results.
-2. Separate **Verified Claims** (citing exact unchanged source path, hash, or command exit status) from **Unverified / Missing** items so the next session re-checks only what changed instead of re-reading raw logs or hallucinating memory.
-3. Keep handoff files concise and deterministic; use optional `graphify save-result`/`reflect` only when an indexed graph is actively maintained (never persist raw chat logs, secrets, or unapproved proposals).
+Offload active state to compact local files and reset context before `150k–200k` tokens (or whenever switching roles):
+1. Record repo root, branch, `HEAD`, task state (`IN_PROGRESS`/`BLOCKED`/`READY_FOR_REVIEW`), modified files, retry count (`n/3`), and post-edit check results.
+2. Separate **Verified Claims** (exact `file:line` or command exit status) from **Open Blockers** so the next session reads distilled state instead of raw logs.
+3. Index completed handoff artifacts in `~/.config/agent-workflow/ops/agent_ops_db.py index-trace` (never store secrets or raw chat logs).
 
-## References & Templates
+## Reference
 
-- Checkpoint template: `~/Projects/github/npcmaul/dotfiles/docs/templates/CHECKPOINT.md`
-- Handoff template: `~/Projects/github/npcmaul/dotfiles/docs/templates/HANDOFF.md`
-- Policy: `~/Projects/github/npcmaul/dotfiles/docs/workflow/03-EXECUTION-AND-COLLABORATION.md`
+- State offload template: `~/Projects/github/npcmaul/dotfiles/templates/agentic-swe/STATE_OFFLOAD.md`
+- Architecture spec: `~/Projects/github/npcmaul/dotfiles/ARCHITECTURE.md`

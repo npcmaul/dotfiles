@@ -5,7 +5,7 @@
 - **Status:** Accepted
 - **Version:** `1.1.0`
 - **Source / Provenance:** Human owner authorizations and sanitized repository baseline (`2026-11-08` through `2026-11-28`).
-- **Related Documents:** [`docs/workflow/00-INDEX.md`](../workflow/00-INDEX.md), [`docs/research/CONTEMPORARY_WORKFLOW_RESEARCH.md`](../research/CONTEMPORARY_WORKFLOW_RESEARCH.md).
+- **Related Documents:** [`README.md`](../../README.md), [`ARCHITECTURE.md`](../../ARCHITECTURE.md), [`SECURITY.md`](../../SECURITY.md).
 - **Maintenance:** Append new decisions chronologically (`D-00X`). Never silently rewrite superseded decisions; mark them `SUPERSEDED` and reference the replacement.
 
 ---
@@ -37,7 +37,7 @@
 - **Context:** Multiple coding harnesses (`Claude Code`, `Codex CLI`, `OpenCode`, `Pi`, `Gemini CLI`, `Antigravity CLI`) read different instruction filenames or global paths.
 - **Decision:** Maintain one canonical rule file at `home/AGENTS.md` (~85–115 lines) and symlink it via Home Manager (`home.nix`) rather than duplicating rules across tool-specific files. Keep it strictly navigational and guardrail-focused.
 - **Alternatives Considered:** Separate tailored instruction files per harness (rejected due to drift risk); placing full workflow manuals inside `home/AGENTS.md` (rejected due to context rot).
-- **Consequences:** Harnesses not natively covered by `home.nix` (such as `~/.gemini/AGENTS.md` manual symlink or Copilot CLI's `~/.copilot/copilot-instructions.md` / `COPILOT_CUSTOM_INSTRUCTIONS_DIRS`) require explicit documentation in [`HARNESS_COMPATIBILITY_MATRIX.md`](../compatibility/HARNESS_COMPATIBILITY_MATRIX.md).
+- **Consequences:** Harnesses not natively covered by `home.nix` (such as `~/.gemini/AGENTS.md` manual symlink or Copilot CLI's `~/.copilot/copilot-instructions.md` / `COPILOT_CUSTOM_INSTRUCTIONS_DIRS`) require explicit documentation in `HARNESS_COMPATIBILITY_MATRIX.md` (pruned in D-013; superseded by [`ARCHITECTURE.md`](../../ARCHITECTURE.md)).
 - **Provenance:** Initial baseline commit, `home.nix`.
 
 ---
@@ -73,7 +73,7 @@
 - **Context:** Host audit showed `~/.agents/skills/` already holds OS-provided and tool skills (`omarchy`, `diagnose-crash`, `omarchy-app`, `no-mistakes`), and primary research confirmed `~/.agents/skills/` is the interoperable discovery directory across AGY, Codex CLI, OpenCode, and Gemini CLI.
 - **Decision:** Store portable workflow skills in `dotfiles/skills/<skill-name>/` and symlink individual skill directories into `~/.agents/skills/<name>` via `home.nix` rather than symlinking the parent `~/.agents/skills` folder.
 - **Alternatives Considered:** Symlinking all of `~/.agents/skills` (rejected: would clobber Omarchy and `no-mistakes` skills); storing skills only inside `dotfiles/.agents/skills/` (rejected: agents running in other project repositories would not discover them globally).
-- **Consequences:** Preserves existing host skills cleanly; makes core workflow skills globally discoverable after Home Manager switch. Note: Copilot CLI and Claude Code may require separate user skill paths as noted in [`HARNESS_COMPATIBILITY_MATRIX.md`](../compatibility/HARNESS_COMPATIBILITY_MATRIX.md).
+- **Consequences:** Preserves existing host skills cleanly; makes core workflow skills globally discoverable after Home Manager switch. Note: Copilot CLI and Claude Code may require separate user skill paths as noted in `HARNESS_COMPATIBILITY_MATRIX.md` (pruned in D-013; superseded by [`ARCHITECTURE.md`](../../ARCHITECTURE.md)).
 - **Provenance:** Verified host directory inspection + `geminicli.com`, `opencode.ai`, `learn.chatgpt.com`, `antigravity.google` docs.
 
 ---
@@ -141,8 +141,8 @@
 - **Context:** Phase 1 installed `graphifyy 0.9.122` via `uv tool`, wired `graphify-mcp` into Antigravity, Codex CLI, OpenCode, and GitHub Copilot CLI, and verified AST-only indexing, worktree-scoped `graphify-out/`, and `save-result`/`reflect` memory sharing without external LLM calls or Graphify Cloud uploads.
 - **Decision:**
   1. Treat Graphify (`graphify-out/`) strictly as a **derived, worktree-specific knowledge and experiential memory layer** excluded from Git via `.git/info/exclude` (or `.gitignore`)—never as an orchestrator or authoritative source of truth over source code, ADRs, or Git history.
-  2. Document the multi-harness operating model (`Human -> AGY Primary Lead -> AGY Workers / OpenCode / Copilot CLI / Codex Read-Only Validator -> Integration & Acceptance`) with evidence-based capability routing and explicit `IMPLEMENTED` / `PROPOSED` / `NOT IMPLEMENTED` boundaries in [`03-EXECUTION-AND-COLLABORATION.md`](../workflow/03-EXECUTION-AND-COLLABORATION.md).
-  3. Keep `home/AGENTS.md` concise (`<= 120` lines) while updating the 6 existing portable skills and [`06-KNOWLEDGE-GIT-AND-IMPROVEMENT.md`](../workflow/06-KNOWLEDGE-GIT-AND-IMPROVEMENT.md) to reflect actual `0.9.122` CLI/MCP capabilities (12 read-only MCP tools, CLI `save-result`/`reflect` writes, `--code-only` skipping Markdown/Nix, interactive AGY verified vs headless `agy -p` timeout).
+  2. Document the multi-harness operating model (`Human -> AGY Primary Lead -> AGY Workers / OpenCode / Copilot CLI / Codex Read-Only Validator -> Integration & Acceptance`) with evidence-based capability routing and explicit `IMPLEMENTED` / `PROPOSED` / `NOT IMPLEMENTED` boundaries in `03-EXECUTION-AND-COLLABORATION.md` (pruned in D-013).
+  3. Keep `home/AGENTS.md` concise (`<= 120` lines) while updating the 6 existing portable skills and `06-KNOWLEDGE-GIT-AND-IMPROVEMENT.md` (pruned in D-013) to reflect actual `0.9.122` CLI/MCP capabilities (12 read-only MCP tools, CLI `save-result`/`reflect` writes, `--code-only` skipping Markdown/Nix, interactive AGY verified vs headless `agy -p` timeout).
 - **Alternatives Considered:** Treating Graphify or `tmux` as an autonomous orchestrator (rejected: confuses knowledge retrieval/terminal multiplexing with runtime lifecycle management); enabling external LLM doc extraction or Graphify Cloud (rejected: violates local-first privacy posture without separate authorization); creating new skills or parallel documentation trees (rejected: violates minimal skill-first architecture).
 - **Consequences:** Active harnesses share consistent retrieval, provenance, memory, and worktree guidance grounded in verified `0.9.122` behavior, creating a clean foundation for future autonomous orchestration without prematurely implementing a runtime daemon.
 - **Provenance:** Phase 1 implementation evidence, `graphifyy 0.9.122` inspection (`serve.py`, `reflect.py`, `ingest.py`, `cli.py`), and Phase 2 documentation mandate (`2026-11-28`).
@@ -156,7 +156,7 @@
 - **Context:** Keeping workflow rules only in Markdown leaves irreversible Git operations, secret reads, and OS-managed directory edits protected by model compliance rather than deterministic enforcement, while overwriting mutable harness configs (`~/.codex/config.toml`, `~/.gemini/antigravity-cli/settings.json`, `~/.config/opencode/opencode.json`, `~/.copilot/config.json`) via read-only Nix symlinks breaks runtime session state and risks exposing API keys.
 - **Decision:**
   1. Codify the four configuration layers (Security/Authority > Workspace/Runtime > Project > User Profile) and trim [`home/AGENTS.md`](../../home/AGENTS.md) to concise, non-inferable user-profile defaults.
-  2. Add shared stdlib policy guard [`agent_policy_guard.py`](../../home/guards/agent_policy_guard.py) + [`policy-check.sh`](../../home/guards/policy-check.sh) exposed via `home.nix` (`~/.config/agent-workflow/guards/`) and wire non-secret additive adapters (`~/.gemini/config/hooks.json`, `~/.codex/rules/default.rules`, `~/.config/opencode/plugins/dotfiles-policy-guard.js`, `~/.copilot/hooks/dotfiles-policy-guard.json`) without overwriting mutable local state or credentials; keep [`hooks.json`](../../home/harnesses/codex/hooks.json) and [`config.baseline.toml`](../../home/harnesses/codex/config.baseline.toml) as opt-in baselines rather than clobbering existing Codex trust hashes.
+  2. Add shared stdlib policy guard [`agent_policy_guard.py`](../../home/guards/agent_policy_guard.py) + [`policy-check.sh`](../../home/guards/policy-check.sh) exposed via `home.nix` (`~/.config/agent-workflow/guards/`) and wire non-secret additive adapters (`~/.gemini/config/hooks.json`, `~/.codex/rules/default.rules`, `~/.config/opencode/plugins/dotfiles-policy-guard.js`, `~/.copilot/hooks/dotfiles-policy-guard.json`) without overwriting mutable local state or credentials; keep [`hooks.json`](../../home/harnesses/codex/hooks.json) and `config.baseline.toml` (pruned in D-013) as opt-in baselines rather than clobbering existing Codex trust hashes.
   3. Extend [`scripts/validate_workflow.py`](../../scripts/validate_workflow.py) to verify harness artifacts and `home.nix` exposure, add stdlib unit tests under `tests/`, and add `.github/workflows/ci.yml` for deterministic CI verification.
 - **Alternatives Considered:** Symlinking full harness settings files containing live auth/trust state into `/nix/store` (rejected: breaks interactive harness writes and credential isolation); copying Claude-only permission syntax into incompatible harnesses (rejected: violates harness parity).
 - **Consequences:** Destructive Git/package/filesystem boundaries and secret access are checked deterministically via `PreToolUse` / `tool.execute.before` hooks on AGY, OpenCode, and Copilot, while Codex `execpolicy` (`default.rules`) deterministically guards shell prefixes (`default.rules` covers shell commands, whereas Codex file read/edit sandboxing relies on `sandbox_mode` + opt-in [`hooks.json`](../../home/harnesses/codex/hooks.json)). Nix flake checks, unit tests, and CI enforce structural integrity continuously.
@@ -192,3 +192,18 @@
 - **Alternatives Considered:** Running persistent observability/vector daemons or defaulting to Docker containers (rejected: risks ZRAM/SSD swap thrashing on 15 GiB RAM and Docker daemon is inactive on host); installing missing `duckdb` via `pacman` (rejected: violates declarative User-Space & Nix boundary).
 - **Consequences:** All deterministic checks, local `bwrap` isolation, fail-closed guards, anti-cheating hooks, and telemetry run in user-space with zero background daemon overhead and full Home Manager generation rollback safety.
 - **Provenance:** Autonomous Dotfiles Audit & Overhaul (`overhaul/agentic-v2`), host/CI forensics, and verified post-edit test/Nix builds (`2026-11-29`).
+
+---
+
+### D-013 — Clean-Slate GreenSlate v3: Prune Legacy Bloat, Wire 100% Active Hooks, Cgroup v2 Isolation, Declarative Eval/DS Python, Enterprise Docs & Real Benchmarks
+
+- **Date:** 2026-11-29
+- **Status:** ACCEPTED
+- **Context:** A zero-legacy-bias forensic audit exposed two structural defects in v2: (1) `verify_gate.py`, `retry_breaker.py`, `anti_cheat_hook.py`, and `agent_ops_db.py` existed as unwired passive scripts absent from `home/harnesses/`; (2) 37 legacy files (unused OpenCode/Copilot adapters, >160 KB of obsolete 9-layer/7-harness prose docs and SVGs, duplicate templates, and synthetic static JSON replay stubs) added maintenance surface without runtime enforcement. Meanwhile, host probes confirmed `systemd-run --user --scope -p MemoryMax=4G` works natively in user-space, and pinned `nixos-26.05` provides `ruff`, `pytest`, `polars`, and `duckdb` declaratively.
+- **Decision:**
+  1. Prune all 37 legacy/dead files and consolidate active harnesses strictly to 2 roles: Antigravity (`agy`, Primary Builder) and Codex CLI (`codex`, Fresh-Context Validator).
+  2. Wire `verify_gate.py` directly into `home/harnesses/antigravity/hooks.json` (`Stop`) and `home/harnesses/codex/hooks.json` (`Stop`), orchestrating `.verify-gate.json`, staged `anti_cheat_hook.py`, `retry_breaker.py` (`MAX_RETRIES=3`), and `agent_ops_db.py` (`gate_status`, `retries`, `duration_ms`).
+  3. Upgrade `home/sandbox/run-bwrap.sh` with `systemd-run --user --scope -p MemoryMax=4G -p TasksMax=256` and workspace `.env` masking; add `ruff` and `python3.withPackages [ pytest polars duckdb ]` to `home.nix`.
+  4. Author enterprise open-source governance (`README.md`, `ARCHITECTURE.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`, `LICENSE`, `.github/` templates) and real local empirical benchmark suite (`benchmarks/run_benchmarks.py` -> `benchmarks/RESULTS.md`) validating `H1–H4`.
+- **Consequences:** Zero passive enforcement scripts, zero dead harness clutter, zero broken documentation links, real runnable `pytest` + DuckDB/Polars domain smoke tests, and live measured host benchmarks.
+- **Provenance:** Clean-Slate Autonomous Dotfiles & Agentic Workflow Architect (`overhaul/greenslate-v3`, `2026-11-29`).

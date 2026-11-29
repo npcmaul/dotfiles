@@ -14,13 +14,16 @@ local.nix
 result
 result-*
 
-# Editor and temporary files
+# Editor, Python, and temporary artifacts
 *.swp
 *.swo
 *~
 .DS_Store
 __pycache__/
 *.py[cod]
+.pytest_cache/
+.ruff_cache/
 
-# Local audit scratch artifacts
+# Local audit scratch directories
 .agent-audit/
+.greenslate-audit/

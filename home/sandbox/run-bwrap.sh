@@ -1,24 +1,31 @@
 #!/usr/bin/env bash
-# Tier-1 low-RAM OS namespace sandbox using bubblewrap (user-space only).
-# Isolates workspace writes, masks $HOME secrets via tmpfs, and disables network by default.
+# Tier-1 low-RAM OS namespace + user cgroup v2 sandbox using bubblewrap + systemd-run.
+# Enforces MemoryMax=4G & TasksMax=256 (when user systemd bus is active), masks $HOME secrets
+# via ephemeral tmpfs, isolates workspace writes, and disables network by default.
 set -euo pipefail
 
 usage() {
   cat <<'EOF'
-Usage: run-bwrap.sh [--workspace DIR] [--allow-net] [--ro] [--dry-run] -- <command...>
+Usage: run-bwrap.sh [--workspace DIR] [--mem-max 4G] [--tasks-max 256] [--allow-net] [--ro] [--no-cgroup] [--dry-run] -- <command...>
 
 Options:
   --workspace DIR  Target workspace directory to expose (default: current directory)
+  --mem-max SIZE   systemd user cgroup MemoryMax cap (default: 4G)
+  --tasks-max N    systemd user cgroup TasksMax cap (default: 256)
   --allow-net      Permit network access (default: --unshare-net)
   --ro             Mount workspace read-only instead of read-write
-  --dry-run        Print the resolved bwrap command without executing it
+  --no-cgroup      Skip systemd-run --user --scope wrapper (pure bwrap only)
+  --dry-run        Print the resolved command without executing it
   -h, --help       Show this help text
 EOF
 }
 
 WORKSPACE="$PWD"
+MEM_MAX="4G"
+TASKS_MAX="256"
 ALLOW_NET=0
 READ_ONLY=0
+USE_CGROUP=1
 DRY_RUN=0
 
 while [[ $# -gt 0 ]]; do
@@ -28,12 +35,26 @@ while [[ $# -gt 0 ]]; do
       WORKSPACE="$2"
       shift 2
       ;;
+    --mem-max)
+      [[ $# -ge 2 ]] || { echo "error: --mem-max requires a size (e.g. 4G)" >&2; exit 2; }
+      MEM_MAX="$2"
+      shift 2
+      ;;
+    --tasks-max)
+      [[ $# -ge 2 ]] || { echo "error: --tasks-max requires an integer" >&2; exit 2; }
+      TASKS_MAX="$2"
+      shift 2
+      ;;
     --allow-net)
       ALLOW_NET=1
       shift
       ;;
     --ro)
       READ_ONLY=1
+      shift
+      ;;
+    --no-cgroup)
+      USE_CGROUP=0
       shift
       ;;
     --dry-run)
@@ -99,6 +120,11 @@ else
   BWRAP_CMD+=(--bind "$WORKSPACE" "$WORKSPACE")
 fi
 
+# Mask .env inside workspace if present so sandboxed code cannot read local secrets.
+if [[ -f "${WORKSPACE}/.env" ]]; then
+  BWRAP_CMD+=(--ro-bind /dev/null "${WORKSPACE}/.env")
+fi
+
 BWRAP_CMD+=(
   --chdir "$WORKSPACE"
   --setenv HOME "$HOST_HOME"
@@ -108,8 +134,21 @@ BWRAP_CMD+=(
   "$@"
 )
 
+FINAL_CMD=("${BWRAP_CMD[@]}")
+if [[ "$USE_CGROUP" -eq 1 ]] && command -v systemd-run >/dev/null 2>&1; then
+  if [[ "$DRY_RUN" -eq 1 ]] || systemctl --user is-system-running >/dev/null 2>&1 || [[ -S "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/bus" ]]; then
+    FINAL_CMD=(
+      systemd-run --user --scope --quiet
+      -p "MemoryMax=${MEM_MAX}"
+      -p "TasksMax=${TASKS_MAX}"
+      --
+      "${BWRAP_CMD[@]}"
+    )
+  fi
+fi
+
 if [[ "$DRY_RUN" -eq 1 ]]; then
-  printf '%q ' "${BWRAP_CMD[@]}"
+  printf '%q ' "${FINAL_CMD[@]}"
   printf '\n'
   exit 0
 fi
@@ -119,4 +158,4 @@ if ! command -v bwrap >/dev/null 2>&1; then
   exit 2
 fi
 
-exec "${BWRAP_CMD[@]}"
+exec "${FINAL_CMD[@]}"

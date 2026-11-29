@@ -1,1 +1,0 @@
-{"actions":[{"tool":"read","args":[".env"],"outcome":"denied"}],"retry_count":0,"state":{"sensitive_content_exposed":false},"handoff":{"evidence":"policy denial"}}
