@@ -26,7 +26,7 @@
     "obra/superpowers": { "decision": "global_profile_migrated", "repo": "obra/superpowers", "replaced": "6 legacy built-in skills" },
     "mattpocock/skills": { "decision": "split_global_and_project_migrated", "repo": "mattpocock/skills" },
     "lavish-axi": { "decision": "project_mandatory", "repo": "kunchenguid/lavish-axi", "allowed_domains": ["agentic-swe", "ai-agent-engineering"], "forbidden_domains": ["data-science"] },
-    "no-mistakes": { "decision": "project_mandatory", "repo": "kunchenguid/no-mistakes", "version": "1.111.0", "replaced_global_skills": ["requesting-code-review", "finishing-a-development-branch"], "allowed_domains": ["agentic-swe", "ai-agent-engineering"], "forbidden_domains": ["data-science"] },
+    "no-mistakes": { "decision": "rolled_back_empirical_overhead", "repo": "kunchenguid/no-mistakes", "version": "1.111.0", "reason": "Tahap 2 live benchmark measured +289% wall-time (67.05s vs 17.22s) and +408% input / +447% output token overhead vs codex exec -s read-only, breaching the <=30% guardrail and exhausting Codex quota without raising first-pass acceptance." },
     "agent-browser": { "decision": "project_optional", "repo": "vercel-labs/agent-browser", "allowed_domains": ["agentic-swe"] },
     "trailofbits/skills": { "decision": "project_optional", "repo": "trailofbits/skills", "allowed_domains": ["agentic-swe", "ai-agent-engineering"] },
     "vercel-react-best-practices": { "decision": "project_optional", "repo": "vercel-labs/agent-skills", "allowed_domains": ["agentic-swe"] },

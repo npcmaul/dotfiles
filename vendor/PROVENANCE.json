@@ -42,17 +42,6 @@
       "layer": "project_only",
       "allowed_domains": ["agentic-swe", "ai-agent-engineering"],
       "forbidden_domains": ["data-science"]
-    },
-    "kunchenguid/no-mistakes": {
-      "repo": "https://github.com/kunchenguid/no-mistakes",
-      "commit": "ffe70cb983ca80c650917dfca264cea5a05840d8",
-      "version": "1.111.0",
-      "license": "MIT",
-      "layer": "project_only",
-      "unmodified_upstream_skill_sha256": "db5073f164650b8fc60428559ff297b524e034b3071dd4461605eec7f6c0a200",
-      "binary_tarball_sha256": "61022147dece3ceb3936a6ef5538e6ac841b0be4a7080c039627238ae92da7ac",
-      "allowed_domains": ["agentic-swe", "ai-agent-engineering"],
-      "forbidden_domains": ["data-science"]
     }
   }
 }

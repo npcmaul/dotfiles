@@ -46,29 +46,29 @@ class TwoLayerProjectIsolationTests(unittest.TestCase):
                 self.assertEqual(v.returncode, 0, v.stdout + v.stderr)
 
             # 2. Verify lavish-axi + lavish skill ARE adopted & prioritized #1 in SWE & AI Agent Engineering,
-            #    and official /no-mistakes skill + deterministic .no-mistakes.yaml are wired to Layer 1 guards
+            #    and rolled-back no-mistakes layer is cleanly absent across all domains
             for proj in (swe_dir, agt_dir):
                 self.assertTrue((proj / ".agent-env" / "bin" / "lavish-axi").is_file())
                 self.assertTrue((proj / ".agents" / "skills" / "lavish" / "SKILL.md").is_file())
-                self.assertTrue((proj / ".agents" / "skills" / "no-mistakes" / "SKILL.md").is_file())
+                self.assertFalse((proj / ".agents" / "skills" / "no-mistakes").exists())
+                self.assertFalse((proj / ".no-mistakes.yaml").exists())
                 self.assertTrue((proj / ".codex" / "hooks.json").is_file())
                 self.assertTrue((proj / ".verify-gate.json").is_file())
-                self.assertTrue((proj / ".no-mistakes.yaml").is_file())
-                nm_cfg = (proj / ".no-mistakes.yaml").read_text(encoding="utf-8")
-                self.assertIn("verify_gate.py", nm_cfg)
-                self.assertIn("anti_cheat_hook.py", nm_cfg)
                 manifest = json.loads((proj / ".agent-env.json").read_text(encoding="utf-8"))
                 self.assertEqual(manifest["skill_priority"][0], "lavish")
-                self.assertEqual(manifest["skill_priority"][1], "no-mistakes")
+                self.assertNotIn("no-mistakes", manifest["installed_skills"])
+                self.assertNotIn("no-mistakes", manifest["installed_tools"])
                 self.assertEqual(manifest["default_visual_artifact_editor"], "lavish-axi")
 
-            # 3. Verify lavish-axi + lavish & no-mistakes skills are STRICTLY ABSENT from Data Science
+            # 3. Verify lavish-axi + lavish & no-mistakes are STRICTLY ABSENT from Data Science
             self.assertFalse((ds_dir / ".agent-env" / "bin" / "lavish-axi").exists())
             self.assertFalse((ds_dir / ".agents" / "skills" / "lavish").exists())
             self.assertFalse((ds_dir / ".agents" / "skills" / "no-mistakes").exists())
             self.assertFalse((ds_dir / ".no-mistakes.yaml").exists())
             ds_manifest = json.loads((ds_dir / ".agent-env.json").read_text(encoding="utf-8"))
             self.assertIsNone(ds_manifest.get("default_visual_artifact_editor"))
+            self.assertIn("lavish-axi", ds_manifest["forbidden_tools"])
+            self.assertIn("agent-browser", ds_manifest["forbidden_tools"])
 
             # 4. Attempting to add lavish-axi tool or lavish skill to Data Science MUST FAIL CLOSED (exit 2)
             bad_tool = self._run_env("add-tool", "--project", str(ds_dir), "--tool", "lavish-axi")
