@@ -45,14 +45,15 @@ flowchart TD
 ## Stage W1 — Project Environment Initialization
 
 1. **Stage Identifier and Name:** `W1` — Project Environment Initialization.
-2. **Objective:** Isolate Layer 2 project capabilities for one target domain (`agentic-swe`, `ai-agent-engineering`, or `data-science`).
+2. **Objective:** Isolate Layer 2 project capabilities for one target domain (`swe` / `agentic-swe`, `agent` / `ai-agent-engineering`, or `ds` / `data-science`).
 3. **Entry Conditions:** `W0` complete; target Git repository path exists.
-4. **Input:** Target project directory, domain identifier, optional `--with-web` or `--ui-skill` flags (`agentic-swe` only).
-5. **Responsible Actor or Component:** Human Engineer or Primary Builder invoking `agent_env.py`.
+4. **Input:** Target project directory, domain identifier (`swe` | `agent` | `ds` or canonical profile name), optional `--with-web` or `--ui-skill` flags (`swe` / `agentic-swe` only).
+5. **Responsible Actor or Component:** Human Engineer or Primary Builder invoking `agent_env.py` (`~/.local/bin/agent_env.py` or `~/.config/agent-workflow/ops/agent_env.py`).
 6. **Ordered Operations:**
-   1. Execute `~/.config/agent-workflow/ops/agent_env.py init --project <dir> --domain <domain>`.
+   1. Execute `agent_env.py init --project <dir> --domain <domain>` (short aliases `swe`, `agent`, `ds` normalize to `agentic-swe`, `ai-agent-engineering`, `data-science`).
    2. Verify isolation with `agent_env.py verify-isolation --project <dir>`.
-   3. Source `<dir>/.agent-env/activate.sh` in the active terminal shell.
+   3. Source `<dir>/.agent-env/activate.sh` in the active terminal shell (and in any newly spawned `tmux` / `tdl` agent or terminal panes).
+   4. For multi-subrepo products (e.g., `<product>/software/` and `<product>/agent/`), establish **Shared Product Memory** via `<product>/AGENTS.md` and add a pointer in each subrepo's `<subrepo>/AGENTS.md` to read `../AGENTS.md` (separate `.git` roots stop automatic parent `AGENTS.md` traversal).
 7. **Decision Points:** `agent_env.py` rejects forbidden tools/skills, global skill duplicates, conflict-group collisions (`frontend-design` XOR `design-taste-frontend`), and skills failing pre-install security audits (exit `2`).
 8. **Information Exchanged:** `profiles/skill_policy.json` and `profiles/<domain>/profile.json` materialize `.agent-env.json`, `.agent-env/skill-lock.json`, `.agent-env/bin/`, `.agent-env/activate.sh`, `.agents/skills/`, `.gemini/config/skills.json`, `.codex/hooks.json`, and `.verify-gate.json`.
 9. **Output:** Isolated Layer 2 Project Environment with SHA256 skill provenance lockfile.

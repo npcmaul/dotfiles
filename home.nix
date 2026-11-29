@@ -115,6 +115,10 @@ in
       source = ./home/ops/agent_env.py;
       executable = true;
     };
+    ".local/bin/agent_env.py" = {
+      source = ./home/ops/agent_env.py;
+      executable = true;
+    };
 
     # Layer 1 Global Skills (Lean 5 Universal Skills: 3 Superpowers + 2 Matt Pocock)
     # requesting-code-review & finishing-a-development-branch pruned (Role 2 codex exec -s read-only +

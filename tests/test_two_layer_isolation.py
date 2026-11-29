@@ -171,6 +171,28 @@ class TwoLayerProjectIsolationTests(unittest.TestCase):
             self.assertIn("frontend-design", lock["skills"])
             self.assertEqual(self._run_env("verify-isolation", "--project", str(swe_dir)).returncode, 0)
 
+    def test_short_domain_aliases_normalize_to_canonical_profiles(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            cases = (
+                (root / "sub_swe", "swe", "agentic-swe"),
+                (root / "sub_agent", "agent", "ai-agent-engineering"),
+                (root / "sub_ds", "ds", "data-science"),
+            )
+            for proj, alias, canonical in cases:
+                p = self._run_env("init", "--project", str(proj), "--domain", alias)
+                self.assertEqual(p.returncode, 0, p.stderr)
+                manifest = json.loads((proj / ".agent-env.json").read_text(encoding="utf-8"))
+                self.assertEqual(manifest["domain"], canonical)
+                v = self._run_env("verify-isolation", "--project", str(proj))
+                self.assertEqual(v.returncode, 0, v.stdout + v.stderr)
+
+            # Confirm short alias `ds` enforces the same lavish-axi exclusion as `data-science`
+            ds_dir = root / "sub_ds"
+            self.assertFalse((ds_dir / ".agent-env" / "bin" / "lavish-axi").exists())
+            bad_tool = self._run_env("add-tool", "--project", str(ds_dir), "--tool", "lavish-axi")
+            self.assertEqual(bad_tool.returncode, 2)
+
 
 if __name__ == "__main__":
     unittest.main()

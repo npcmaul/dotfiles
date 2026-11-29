@@ -18,7 +18,7 @@ Every procedure uses observable commands and measurable exit criteria.
   4. Apply declarative Home Manager generation with backup: `home-manager switch --impure -b hm-backup --flake .#default`.
   5. Open one interactive Codex session (`codex`) and approve the startup hooks review prompt for `~/.codex/hooks.json`.
   6. Verify runtime binaries and global skill count: `which ruff mypy pytest duckdb agentsview && ls ~/.agents/skills/`.
-- **Expected Output:** `validate_workflow.py` prints `PASS`; `home-manager switch` exits `0`; `~/.agents/skills/` contains exactly `5` managed global skills (`grilling`, `handoff`, `systematic-debugging`, `test-driven-development`, `verification-before-completion`).
+- **Expected Output:** `validate_workflow.py` prints `PASS`; `home-manager switch` exits `0`; `~/.agents/skills/` contains exactly `5` Home Manager managed global skills (`grilling`, `handoff`, `systematic-debugging`, `test-driven-development`, `verification-before-completion`). Unmanaged host/desktop symlinks (such as Omarchy system skills under `/usr/share/omarchy/default/agents/skills/`) are host OS assets and must remain ignored and isolated from Layer 2 project environments.
 - **Validation Criteria:** Exit `0` on steps 2–4; `verify_gate.py --harness codex-stop` exits `0` on clean repo; live Codex probe blocks `ALLOW_GUARD_CHANGE=1 echo test` via `PreToolUse`.
 - **Failure Conditions:** Flake evaluation error, file collision without `-b hm-backup`, or Codex hook silently skipped due to unapproved trust hash.
 - **Recovery Procedure:** List generations via `home-manager generations` and execute `<previous-gen-path>/activate`.
@@ -30,14 +30,16 @@ Every procedure uses observable commands and measurable exit criteria.
 
 - **Purpose:** Create an isolated Layer 2 Project Environment for one target repository domain.
 - **Preconditions:** `OP-01` complete; target directory exists and is a Git repository.
-- **Required Inputs:** Project path `<DIR>` and domain `<DOMAIN>` (`agentic-swe`, `ai-agent-engineering`, or `data-science`).
+- **Required Inputs:** Project path `<DIR>` and domain `<DOMAIN>` using short aliases (`swe`, `agent`, `ds`) or canonical names (`agentic-swe`, `ai-agent-engineering`, `data-science`).
 - **Responsible Actor:** Human Engineer or Primary Builder.
 - **Ordered Actions:**
-  1. Run `~/.config/agent-workflow/ops/agent_env.py init --project <DIR> --domain <DOMAIN>`.
-  2. (Optional, `agentic-swe` only) Pass `--with-web --ui-skill frontend-design` (or `design-taste-frontend`, never both).
-  3. Verify isolation: `~/.config/agent-workflow/ops/agent_env.py verify-isolation --project <DIR>`.
-  4. Activate the project shell: `source <DIR>/.agent-env/activate.sh`.
+  1. Run `agent_env.py init --project <DIR> --domain <DOMAIN>` (exposed on `PATH` via `~/.local/bin/agent_env.py`, or directly via `~/.config/agent-workflow/ops/agent_env.py`).
+  2. (Optional, `swe` / `agentic-swe` only) Pass `--with-web --ui-skill frontend-design` (or `design-taste-frontend`, never both).
+  3. Verify isolation: `agent_env.py verify-isolation --project <DIR>`.
+  4. Activate the project shell: `source <DIR>/.agent-env/activate.sh`. When launching a multi-pane `tmux` / `tdl` session per subrepo, source `<DIR>/.agent-env/activate.sh` inside each spawned agent and test/terminal pane (child `tmux split-window` shells do not inherit non-session shell exports).
   5. Confirm `.agent-env/` and `.agents/` are listed in `<DIR>/.gitignore` so local shims stay untracked.
+  6. For multi-subrepo products, create product-level `<PRODUCT>/AGENTS.md` (Shared Product Memory: topology, subrepo boundaries, cross-subrepo contracts) and `<DIR>/AGENTS.md` with an explicit pointer to read `../AGENTS.md` so fresh sessions across separate `.git` boundaries inherit shared product context without sharing raw chat transcripts.
+  7. On a brand-new repository with default `.verify-gate.json` (`python3 -m pytest -q`), seed at least one baseline smoke/environment test under `<DIR>/tests/` so `pytest` exits `0` instead of exit `5` (`no tests collected`) on the `Stop` hook.
 - **Expected Output:** `.agent-env.json`, `.agent-env/skill-lock.json`, `.agent-env/activate.sh`, `.agents/skills/`, `.verify-gate.json`, and `.codex/hooks.json` exist; `verify-isolation` prints `PASS`.
 - **Validation Criteria:** `verify-isolation` exits `0`; in `data-science`, `lavish-axi --help` exits `2`; in `agentic-swe` and `ai-agent-engineering`, `command -v lavish-axi` points to `<DIR>/.agent-env/bin/lavish-axi`.
 - **Failure Conditions:** Policy violation exit `2` (forbidden tool, conflict-group collision, duplicate global skill, or failed skill security audit).

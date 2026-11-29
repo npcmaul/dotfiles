@@ -135,9 +135,10 @@ python3 scripts/validate_workflow.py && ruff check . && python3 -m pytest -q tes
 # 2. Provision Layer 1 Global Profile via Nix Home Manager (creates safe .hm-backup files)
 home-manager switch --impure -b hm-backup --flake .#default
 
-# 3. Initialize an isolated Layer 2 Project Environment (agentic-swe | ai-agent-engineering | data-science)
-~/.config/agent-workflow/ops/agent_env.py init --project ~/Projects/my-app --domain agentic-swe
-~/.config/agent-workflow/ops/agent_env.py verify-isolation --project ~/Projects/my-app
+# 3. Initialize an isolated Layer 2 Project Environment
+#    Short aliases: swe | agent | ds  (canonical: agentic-swe | ai-agent-engineering | data-science)
+agent_env.py init --project ~/Projects/my-app --domain swe
+agent_env.py verify-isolation --project ~/Projects/my-app
 
 # 4. Activate domain capabilities in the project shell (deactivate with `agent_env_deactivate`)
 source ~/Projects/my-app/.agent-env/activate.sh

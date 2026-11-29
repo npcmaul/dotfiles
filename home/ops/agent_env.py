@@ -28,7 +28,18 @@ import sys
 from typing import Any
 
 DOMAINS = ("agentic-swe", "ai-agent-engineering", "data-science")
+DOMAIN_ALIASES: dict[str, str] = {
+    "swe": "agentic-swe",
+    "agent": "ai-agent-engineering",
+    "ds": "data-science",
+}
+DOMAIN_CHOICES = (*DOMAINS, *DOMAIN_ALIASES.keys())
 LAVISH_PINNED_VERSION = "0.1.99"
+
+
+def normalize_domain(domain: str) -> str:
+    """Resolve short CLI domain aliases (swe, agent, ds) to canonical profile names."""
+    return DOMAIN_ALIASES.get(domain, domain)
 
 
 def resolve_dotfiles_root(override: str | None = None) -> pathlib.Path:
@@ -152,8 +163,9 @@ def init_project(
     with_web: bool = False,
     ui_skill: str | None = None,
 ) -> dict[str, Any]:
+    domain = normalize_domain(domain)
     if domain not in DOMAINS:
-        raise ValueError(f"Unsupported domain `{domain}` (expected one of {DOMAINS})")
+        raise ValueError(f"Unsupported domain `{domain}` (expected one of {DOMAIN_CHOICES})")
 
     policy = load_json(dotfiles_root / "profiles" / "skill_policy.json")
     profile = load_json(dotfiles_root / "profiles" / domain / "profile.json")
@@ -403,7 +415,7 @@ def main(argv: list[str] | None = None) -> int:
 
     p_init = sub.add_parser("init")
     p_init.add_argument("--project", required=True)
-    p_init.add_argument("--domain", choices=list(DOMAINS), required=True)
+    p_init.add_argument("--domain", choices=list(DOMAIN_CHOICES), required=True)
     p_init.add_argument("--with-web", action="store_true")
     p_init.add_argument("--ui-skill", default=None)
 
