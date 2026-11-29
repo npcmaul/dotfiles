@@ -27,9 +27,11 @@ GUARD_FILE_RE = re.compile(
     r"(^|/)home/guards/.*|(^|/)home/harnesses/.*/.*(guard|rules|hooks).*|(^|/)scripts/validate_workflow\.py$"
 )
 SKIP_MARKER_RE = re.compile(
-    r"@\s*(?:unittest\.skip(?:If|Unless)?|pytest\.mark\.(?:skip(?:if)?|xfail))\b"
-    r"|\b(?:skipTest|pytest\.skip|unittest\.SkipTest)\s*\("
+    r"^\s*@\s*(?:unittest\.skip(?:If|Unless)?|pytest\.mark\.(?:skip(?:if)?|xfail))\b"
+    r"|^\s*(?:self\.)?skipTest\s*\("
+    r"|^\s*(?:pytest\.skip|raise\s+unittest\.SkipTest)\s*\("
 )
+DIFF_PREFIX_RE = re.compile(r"^[abciwo]/")
 ASSERT_RE = re.compile(r"\bassert(?:Equal|NotEqual|True|False|In|NotIn|Raises|IsNone|IsNotNone)?\b")
 GUARD_SECURITY_RE = re.compile(r"\b(fail-closed|permissionDecision|forbidden|deny|block)\b", re.IGNORECASE)
 
@@ -72,7 +74,7 @@ def inspect_unified_diff(diff_text: str) -> list[str]:
             if target == "/dev/null":
                 current_file = None
             else:
-                current_file = target[2:] if target.startswith("b/") else target
+                current_file = DIFF_PREFIX_RE.sub("", target)
             continue
         if not current_file or line.startswith(("--- ", "@@ ")):
             continue
@@ -138,7 +140,7 @@ def main(argv: list[str] | None = None) -> int:
         violations.extend(inspect_unified_diff(diff_text))
     else:
         repo = pathlib.Path(args.repo).resolve()
-        diff_args = ["diff", args.rev_range] if args.rev_range else ["diff", "--cached"]
+        diff_args = ["diff", "--no-prefix", args.rev_range] if args.rev_range else ["diff", "--no-prefix", "--cached"]
         try:
             name_status = run_git(repo, [*diff_args, "--name-status"])
             diff_text = run_git(repo, [*diff_args, "--unified=0"])

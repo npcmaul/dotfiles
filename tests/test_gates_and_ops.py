@@ -98,9 +98,9 @@ class Layer2GatesTests(unittest.TestCase):
         name_violations = anti_cheat_hook.inspect_name_status(["D\ttests/test_agent_policy_guard.py"])
         self.assertTrue(any("Deleted protected test/guard file" in v for v in name_violations))
 
-        bad_diff = """+++ b/tests/test_sample.py
+        bad_diff = """+++ i/tests/test_sample.py
 @@ -1,3 +1,3 @@
-+@unittest.skip("temp")
++    @unittest.skip("temp")
 -    self.assertEqual(1, 1)
 +++ b/home/guards/agent_policy_guard.py
 @@ -10,2 +10,1 @@
