@@ -34,6 +34,13 @@ EXPECTED_HOME_EXPOSURES = (
     "./home/AGENTS.md",
     "./home/guards/agent_policy_guard.py",
     "./home/guards/policy-check.sh",
+    "./home/guards/verify_gate.py",
+    "./home/guards/retry_breaker.py",
+    "./home/guards/anti_cheat_hook.py",
+    "./home/sandbox/run-bwrap.sh",
+    "./home/sandbox/run-container.sh",
+    "./home/sandbox/storage-hygiene.sh",
+    "./home/ops/agent_ops_db.py",
     "./home/harnesses/antigravity/hooks.json",
     "./home/harnesses/codex/rules",
     "./home/harnesses/opencode/dotfiles-policy-guard.js",
@@ -159,7 +166,10 @@ def check_harness_and_guard_files(errors: list[str], repo_root: pathlib.Path = R
         validated += 1
 
     # Validate bash scripts cleanly with `bash -n`
-    for sh_path in sorted(list((repo_root / "home").rglob("*.sh")) + list((repo_root / "skills").rglob("*.sh"))):
+    sh_candidates = list((repo_root / "home").rglob("*.sh")) + list((repo_root / "skills").rglob("*.sh"))
+    if (repo_root / "templates").is_dir():
+        sh_candidates.extend((repo_root / "templates").rglob("*.sh"))
+    for sh_path in sorted(sh_candidates):
         proc = subprocess.run(["bash", "-n", str(sh_path)], capture_output=True, text=True, check=False)
         if proc.returncode != 0:
             errors.append(f"Shell syntax error in {sh_path.relative_to(repo_root)}: {proc.stderr.strip()}")
@@ -189,6 +199,7 @@ def check_markdown_docs(errors: list[str], repo_root: pathlib.Path = REPO_ROOT) 
         + list(repo_root.glob("home/**/*.md"))
         + list(repo_root.glob("docs/**/*.md"))
         + list(repo_root.glob("skills/**/*.md"))
+        + list(repo_root.glob("templates/**/*.md"))
     )
 
     link_re = re.compile(r"\[[^\]]+\]\(([^)#]+)(?:#([^)]+))?\)")
@@ -245,10 +256,11 @@ def check_consistency_and_privacy(
         if token_re.search(text):
             errors.append(f"Potential credential token pattern in {rel}")
 
-    text_suffixes = {".py", ".sh", ".js", ".json", ".toml", ".rules", ".nix", ".yml", ".yaml"}
+    text_suffixes = {".py", ".sh", ".js", ".json", ".jsonl", ".sql", ".toml", ".rules", ".nix", ".yml", ".yaml"}
     extra_cfgs = sorted(
         list((repo_root / "home").rglob("*"))
         + list((repo_root / ".github").rglob("*"))
+        + (list((repo_root / "templates").rglob("*")) if (repo_root / "templates").is_dir() else [])
         + [repo_root / "home.nix", repo_root / "flake.nix"]
     )
     for cfg in extra_cfgs:

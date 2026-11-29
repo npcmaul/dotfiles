@@ -33,8 +33,11 @@ jobs:
       - name: Run policy guard & validator unit tests
         run: python3 -m unittest discover -s tests -v
 
-      - name: Check shell syntax
-        run: bash -n home/guards/policy-check.sh skills/publication-gate/scripts/audit_repo_hygiene.sh
+      - name: Run deterministic workflow scenario evaluation
+        run: python3 scripts/evaluate_agent_workflows.py
+
+      - name: Check shell syntax across all repository scripts
+        run: find home skills templates -name '*.sh' -exec bash -n {} +
 
       - name: Install Nix & check Home Manager flake + run full-history gitleaks
         uses: DeterminateSystems/nix-installer-action@v17

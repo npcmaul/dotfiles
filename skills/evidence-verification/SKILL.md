@@ -17,8 +17,9 @@ Never claim success, fixed bugs, or passing checks without fresh, directly obser
    - List every check required by the Execution Contract, `G3` done test, or repo `AGENTS.md` (e.g., `pytest`, `python3 scripts/validate_workflow.py`, `git diff --check`, `gitleaks`, `nix build --no-link`).
 
 2. **Execute Fresh After Final Edit**
-   - Re-run affected checks *after* the last modification. Earlier green runs before an edit are stale.
-   - Read complete output and exit codes (`0` vs non-zero).
+   - Re-run affected checks *after* the last modification (via deterministic drivers such as `~/.config/agent-workflow/guards/verify_gate.py`, returning exit code `2` on failure). Earlier green runs before an edit are stale.
+   - Enforce anti-cheating discipline (`anti_cheat_hook.py`) and `MAX_RETRIES=3` (`retry_breaker.py`): fix root causes rather than skipping tests or weakening guards.
+   - Read complete exit codes (`0` vs non-zero) and filtered failure diagnostics.
 
 3. **Classify Outcomes Honestly (`K4-23` Honesty Rule)**
    - **`PASS`:** Ran after final edit, exit code `0`, zero relaxed assertions. State exact scope (e.g., structural/prompt check vs. live runtime execution).

@@ -24,12 +24,12 @@ Keep multi-step work aligned with human intent (`C1–C5`), enforce strict verif
    - **Approval != Validity:** Human approval authorizes proceeding only; never claim it certifies technical correctness, scientific validity, or safety.
    - **No Silent Waiver:** A `C1` result of `NO` or `PARTLY` blocks advancement until fixed or explicitly re-scoped in writing without dropping mandatory safety or evidence checks.
 
-## Session Handoff Procedure (`HANDOFF.md`)
+## Session Handoff & Context Offloading (`plan.md` / `state.md` / `HANDOFF.md`)
 
-Write a concise handoff whenever stopping, switching harnesses, or resetting long/noisy context:
-1. Record exact repo root, worktree path, branch, `HEAD`, graph `built_at_commit` (if Graphify is present), task state (`COMPLETED`/`BLOCKED`/`FAILED`), modified/produced artifacts, unresolved blockers, and post-edit verification results.
-2. Separate **Verified Claims** (citing exact unchanged source path, hash, or URL) from **Unverified / Missing** items so the next session re-checks only what changed instead of re-reading or hallucinating memory.
-3. Persist durable, non-sensitive engineering findings via `graphify save-result` and `graphify reflect` when appropriate (never raw chat logs, secrets, or unapproved proposals).
+Offload active state to compact local files and reset context before `150k–200k` tokens (or whenever stopping/switching roles):
+1. Record exact repo root, worktree path, branch, `HEAD`, task state (`COMPLETED`/`BLOCKED`/`FAILED`), modified/produced artifacts, unresolved blockers, and post-edit verification results.
+2. Separate **Verified Claims** (citing exact unchanged source path, hash, or command exit status) from **Unverified / Missing** items so the next session re-checks only what changed instead of re-reading raw logs or hallucinating memory.
+3. Keep handoff files concise and deterministic; use optional `graphify save-result`/`reflect` only when an indexed graph is actively maintained (never persist raw chat logs, secrets, or unapproved proposals).
 
 ## References & Templates
 

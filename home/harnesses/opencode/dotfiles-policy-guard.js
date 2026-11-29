@@ -33,16 +33,26 @@ export function evaluateToolCall(toolName, args, guardPath = GUARD_SCRIPT) {
   }
 
   const out = (res.stdout || "").trim();
-  if (!out) return;
+  if (res.status !== 0) {
+    const errDetail = (res.stderr || "").trim() || `exit code ${res.status}`;
+    throw new Error(`Blocked by dotfiles policy guard (fail-closed): ${errDetail}`);
+  }
+  if (!out) {
+    throw new Error(`Blocked by dotfiles policy guard (fail-closed): empty guard response (${guardPath})`);
+  }
 
   let parsed;
   try {
     parsed = JSON.parse(out);
   } catch (err) {
-    throw new Error(`Policy guard returned invalid JSON: ${err.message}`);
+    throw new Error(`Blocked by dotfiles policy guard (fail-closed): invalid JSON: ${err.message}`);
   }
 
-  if (parsed && parsed.permissionDecision === "deny") {
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("Blocked by dotfiles policy guard (fail-closed): non-object JSON decision");
+  }
+
+  if (parsed.permissionDecision === "deny") {
     throw new Error(`Blocked by dotfiles policy guard: ${parsed.permissionDecisionReason || "denied"}`);
   }
 }

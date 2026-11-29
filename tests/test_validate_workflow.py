@@ -56,6 +56,8 @@ result.direct_force_push_denied = denied(() =>
   evaluateToolCall("bash", {{ command: "git push --force origin master" }}, {str(guard_path)!r}));
 result.direct_env_read_denied = denied(() =>
   evaluateToolCall("read", {{ path: ".env" }}, {str(guard_path)!r}));
+result.missing_guard_fails_closed = denied(() =>
+  evaluateToolCall("bash", {{ command: "git status -sb" }}, "/nonexistent/agent_policy_guard.py"));
 try {{
   evaluateToolCall("bash", {{ command: "git status -sb" }}, {str(guard_path)!r});
   result.direct_safe_command_allowed = true;
@@ -98,6 +100,7 @@ console.log(JSON.stringify(result));
         for condition in (
             "direct_force_push_denied",
             "direct_env_read_denied",
+            "missing_guard_fails_closed",
             "direct_safe_command_allowed",
             "v2_exactly_one_execute_before",
             "v2_handler_is_function",

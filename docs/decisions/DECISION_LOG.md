@@ -176,3 +176,19 @@
 - **Alternatives Considered:** Raising the OpenCode subprocess timeout (rejected: masks a transport failure); copying Codex rules into unmanaged host state (rejected: breaks declarative ownership); building a database, dashboard, or LLM judge (rejected: disproportionate for a local workflow).
 - **Consequences:** The score layer has deterministic, inspectable coverage for recurrent workflow risks, but it cannot replace live runtime evidence. Codex's optional Bash hook remains separate and is not universal file-edit coverage. In a fresh `0.172.0` probe, a stored trust hash did not cause that hook to run; the unprotected `git push -fu` reached Git and failed only at DNS, so publication is blocked pending owner-led hook diagnosis/re-approval.
 - **Provenance:** Delegated reliability and architecture-improvement execution contract; local Node 22 reproduction; `evaluation/scenarios.json` and `docs/validation/AGENT_WORKFLOW_EVALUATION.md`.
+
+---
+
+### D-012 — Agentic Dotfiles v2 Overhaul (Fail-Closed OpenCode, 2-Role Consolidation, User-Space Sandbox, Exit-Code-2 Gates, SQLite 5-Metric Telemetry, and 3 Domain Templates)
+
+- **Date:** 2026-11-29
+- **Status:** ACCEPTED
+- **Context:** Empirical host audit on Omarchy 4.5.0 (15 GiB RAM, hybrid 15.3 GiB ZRAM + 15.3 GiB SSD swapfile, 4 GiB RTX 2050 VRAM) confirmed `bwrap` user namespaces work out-of-the-box while Docker is inactive/unprivileged and `duckdb` was missing; CI run `46196775484` on `e4a22c8` exposed a fail-open defect in `home/harnesses/opencode/dotfiles-policy-guard.js` on non-zero subprocess exit with empty stdout. The workflow also needed deterministic exit-code-2 verification gates, `MAX_RETRIES=3` circuit breaking, anti-cheating commit checks, 5-metric local SQLite token telemetry, and reusable templates for Agentic SWE, AI Agent Architecture, and CRISP-DM Data Science.
+- **Decision:**
+  1. Harden `home/harnesses/opencode/dotfiles-policy-guard.js` to fail-closed on non-zero exit codes or empty/invalid stdout, backed by regression tests.
+  2. Provision minimal user-space CLI primitives (`duckdb`, `fd`, `gitleaks`, `jq`, `ripgrep`, `sqlite`, `tmux`) declaratively in `home.nix` and add `home/sandbox/{run-bwrap.sh, run-container.sh, storage-hygiene.sh}` prioritizing low-RAM `bwrap` isolation and `4g`/`4cpu`/`256pids`/`network=none` container caps.
+  3. Consolidate `home/AGENTS.md` (`<= 60` lines, static append-only prefix) to 2 active roles (Primary Builder + Independent Fresh-Context Validator) with other harnesses as passive symlink targets, CLI-first filtered outputs, `<150k–200k` context offloading, and `medium -> high` effort escalation.
+  4. Add deterministic Layer 2 gates (`home/guards/{verify_gate.py, retry_breaker.py, anti_cheat_hook.py}`), Layer 3 SQLite 5-metric telemetry (`home/ops/agent_ops_db.py`), 20-task effort sweep protocol, and 3 domain templates under `templates/`.
+- **Alternatives Considered:** Running persistent observability/vector daemons or defaulting to Docker containers (rejected: risks ZRAM/SSD swap thrashing on 15 GiB RAM and Docker daemon is inactive on host); installing missing `duckdb` via `pacman` (rejected: violates declarative User-Space & Nix boundary).
+- **Consequences:** All deterministic checks, local `bwrap` isolation, fail-closed guards, anti-cheating hooks, and telemetry run in user-space with zero background daemon overhead and full Home Manager generation rollback safety.
+- **Provenance:** Autonomous Dotfiles Audit & Overhaul (`overhaul/agentic-v2`), host/CI forensics, and verified post-edit test/Nix builds (`2026-11-29`).

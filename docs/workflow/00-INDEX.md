@@ -46,6 +46,8 @@ Agents should **not** read every document eagerly. Load only what the current ta
 - **Agent Workflow Evaluation:** [`docs/validation/AGENT_WORKFLOW_EVALUATION.md`](../validation/AGENT_WORKFLOW_EVALUATION.md) (deterministic replay scoring; live traces explicitly scoped)
 - **Deterministic Structural Validator:** [`scripts/validate_workflow.py`](../../scripts/validate_workflow.py)
 - **Reusable Artifact Templates:** [`docs/templates/`](../templates/) (`INTENT_BRIEF`, `EXECUTION_CONTRACT`, `EXECUTOR_PLAN`, `CHECKPOINT`, `HANDOFF`, `INDEPENDENT_REVIEW`, `DECISION_RECORD`)
+- **Domain Project & Effort-Sweep Templates:** [`templates/agentic-swe/PLAN_CONTRACT.md`](../../templates/agentic-swe/PLAN_CONTRACT.md), [`templates/ai-agent-arch/README.md`](../../templates/ai-agent-arch/README.md), [`templates/crisp-dm-ds/README.md`](../../templates/crisp-dm-ds/README.md), [`templates/effort-sweep/20_TASK_EFFORT_SWEEP.md`](../../templates/effort-sweep/20_TASK_EFFORT_SWEEP.md)
+- **Local Sandbox, Verification Gates & Telemetry:** [`home/sandbox/run-bwrap.sh`](../../home/sandbox/run-bwrap.sh), [`home/sandbox/run-container.sh`](../../home/sandbox/run-container.sh), [`home/guards/verify_gate.py`](../../home/guards/verify_gate.py), [`home/guards/retry_breaker.py`](../../home/guards/retry_breaker.py), [`home/guards/anti_cheat_hook.py`](../../home/guards/anti_cheat_hook.py), [`home/ops/agent_ops_db.py`](../../home/ops/agent_ops_db.py)
 - **Historical Environment Log:** [`docs/PROGRESS.md`](../PROGRESS.md)
 - **Worktree Primer:** [`docs/WORKTREE.md`](../WORKTREE.md)
 

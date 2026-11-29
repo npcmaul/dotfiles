@@ -21,3 +21,6 @@ result-*
 .DS_Store
 __pycache__/
 *.py[cod]
+
+# Local audit scratch artifacts
+.agent-audit/

@@ -15,12 +15,15 @@
   # release notes.
   home.stateVersion = "26.05"; # Please read the comment before changing.
 
-  # The home.packages option allows you to install Nix packages into your
-  # environment.
-  home.packages = [
-    # # Adds the 'hello' command to your environment. It prints a friendly
-    # # "Hello, world!" when run.
-    # pkgs.hello
+  # Minimal declarative user-space CLI primitives (no OS/pacman mutations).
+  home.packages = with pkgs; [
+    duckdb
+    fd
+    gitleaks
+    jq
+    ripgrep
+    sqlite
+    tmux
   ];
 
   # Home Manager is pretty good at managing dotfiles. The primary way to manage
@@ -40,13 +43,45 @@
     };
     ".gemini/config/hooks.json".source = ./home/harnesses/antigravity/hooks.json;
 
-    # Deterministic shared PreToolUse policy guard (~/.config/agent-workflow/guards)
+    # Deterministic shared PreToolUse, Stop/Verify, Circuit Breaker & Anti-Cheat guards
     ".config/agent-workflow/guards/agent_policy_guard.py" = {
       source = ./home/guards/agent_policy_guard.py;
       executable = true;
     };
     ".config/agent-workflow/guards/policy-check.sh" = {
       source = ./home/guards/policy-check.sh;
+      executable = true;
+    };
+    ".config/agent-workflow/guards/verify_gate.py" = {
+      source = ./home/guards/verify_gate.py;
+      executable = true;
+    };
+    ".config/agent-workflow/guards/retry_breaker.py" = {
+      source = ./home/guards/retry_breaker.py;
+      executable = true;
+    };
+    ".config/agent-workflow/guards/anti_cheat_hook.py" = {
+      source = ./home/guards/anti_cheat_hook.py;
+      executable = true;
+    };
+
+    # Local low-RAM OS/container sandbox wrappers & storage hygiene helper
+    ".config/agent-workflow/sandbox/run-bwrap.sh" = {
+      source = ./home/sandbox/run-bwrap.sh;
+      executable = true;
+    };
+    ".config/agent-workflow/sandbox/run-container.sh" = {
+      source = ./home/sandbox/run-container.sh;
+      executable = true;
+    };
+    ".config/agent-workflow/sandbox/storage-hygiene.sh" = {
+      source = ./home/sandbox/storage-hygiene.sh;
+      executable = true;
+    };
+
+    # Local SQLite trace & 5-metric token telemetry CLI (~/.local/share/agent-ops/)
+    ".config/agent-workflow/ops/agent_ops_db.py" = {
+      source = ./home/ops/agent_ops_db.py;
       executable = true;
     };
 

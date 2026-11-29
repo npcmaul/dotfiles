@@ -15,7 +15,7 @@ Bridge the gap between a bounded `Execution Contract` and real codebase changes 
 
 1. **Inspect Live Repository Baseline**
    - Verify working directory, branch, `HEAD`, and `git status` (never modify or discard pre-existing unrelated user work).
-   - Use `graphify` (`query_graph` / `affected` MCP or `graphify query`) alongside targeted searches (`rg`) and slice reads to locate modules and dependencies. Check `built_at_commit` against `HEAD` and note AST-only scope (Markdown/Nix files are skipped unless an explicit semantic pass ran).
+   - Use filtered CLI searches (`rg`, `fd`, `git diff --stat`) and bounded slice reads as primary discovery; treat `graphify` (`query_graph` / `affected`) strictly as an optional on-demand overlay (verifying `built_at_commit` against `HEAD`).
    - If live codebase reality contradicts the `Execution Contract`, **stop and escalate** rather than silently expanding scope.
 
 2. **Author Executor Execution Plan (`EXECUTOR_PLAN.md`)**

@@ -1,49 +1,38 @@
 # Personal Agent Instructions
 
-Global defaults (`User Profile` layer) across all coding harnesses unless overridden by stricter security rules, active human decisions, or project constraints.
+Static user-profile defaults across coding harnesses (append-only prefix: never inject timestamps, live git status, or session state here). Overridden by stricter security rules, active human decisions, or project constraints.
 
-## 1. Configuration Precedence & Four Layers
+## 1. Configuration Precedence (4 Layers)
 
-1. **Security & Authority (Highest):** Harness `deny` rules, sandbox/OS boundaries, active human decisions, and `docs/workflow/04-AUTHORITY-AND-SECURITY.md` inside the dotfiles workflow repo.
-2. **Workspace / Runtime:** Assigned Git worktree ownership, filesystem/network sandbox, `Firstmate` task contracts, and lifecycle hooks (`PreToolUse`, `Stop`, `execpolicy`).
-3. **Project:** Repository `AGENTS.md`, `DECISION_LOG.md`, local specs, architecture, linters, types, and verification suites.
-4. **User Profile (Lowest — this file):** Portable defaults (`home/AGENTS.md` + `~/.agents/skills/`). Security restrictions always outrank convenience presets; technical permission does not equal task authorization.
+1. **Security & Authority (Highest):** Harness `deny` rules, local OS/container sandbox, active human decisions, and `docs/workflow/04-AUTHORITY-AND-SECURITY.md`.
+2. **Workspace / Runtime:** Assigned Git worktree, sandbox wrapper (`run-bwrap.sh` / `run-container.sh`), and deterministic hooks (`PreToolUse`, exit-code-2 `verify_gate.py`, `anti_cheat_hook.py`).
+3. **Project:** Repository `AGENTS.md`, `DECISION_LOG.md`, contracts, types, linters, and test suites.
+4. **User Profile (Lowest — this file):** Portable defaults (`home/AGENTS.md` + `~/.agents/skills/`). Technical permission does not equal task authorization.
 
-## 2. Verification-First & Engineering Discipline
+## 2. Deterministic Verification, Circuit Breakers & Anti-Cheating
 
-- Enforce behavior deterministically via architecture, interfaces, types, schemas, linters, static checks, hooks, and tests before relying on prose rules.
-- Inspect real files, `git status`, and runtime state before editing; keep changes minimal and grounded in verified code.
-- Never claim checks, builds, or validations passed unless executed after the final edit with zero relaxed assertions. Distinguish `PASS`, `FAIL`, and `INCONCLUSIVE`/`BLOCKED` honestly; never waive failed mandatory checks.
-- Escalate major architectural shifts, irreversible ops, security/permission boundary changes, external publication, and disproportionate downstream impact.
-- If `GREEN` task intent, scope, and completion test are clear, execute autonomously without unnecessary questions; otherwise use Option B Grill-Light (`G1–G5`, max 5 focused questions) and state remaining assumptions.
+- Enforce correctness deterministically via types, schemas, linters, hooks, and reusable CLI tests before prose rules; never automate a broken inner loop.
+- Run fresh checks after the final edit; report `PASS`, `FAIL`, or `INCONCLUSIVE`/`BLOCKED` honestly and never waive mandatory checks.
+- **Circuit Breaker (`MAX_RETRIES=3`):** Stop after 3 consecutive failed attempts on the same gate/test and report root-cause evidence rather than looping.
+- **Anti-Cheating:** Never delete, skip (`@unittest.skip`), or weaken existing tests, validators, or policy guards to obtain a green result.
+- If `GREEN` intent, scope, and done test are clear, execute autonomously; otherwise run Option B Grill-Light (`G1–G5`, max 5 questions).
 
-## 3. Authority, Secrets & Safety Boundaries
+## 3. Authority, Secrets & Omarchy Workstation Rules (Non-Inferable)
 
-- **Autonomy:** Routine search/reads, scoped edits inside authorized workspaces, offline builds/tests/linters, bounded local inspection, and authorized delegation proceed without repeated prompts.
-- **Restrictions:** Never disclose or commit credentials, tokens, `.env` secrets, private keys, or session DBs; never discard uncommitted work (`git reset --hard`, `git clean -f`), force-push/rewrite history, publish/deploy without authorization, or weaken sandboxes. Back up user configs before editing outside VCS.
-
-## 4. Omarchy / Linux Workstation Rules (Non-Inferable)
-
-- Host is **Omarchy** (Arch-based), NOT stock Arch or NixOS; prefer declarative user-level config under `~`.
+- **Restrictions:** Never read/print/commit credentials, `.env` secrets, private keys, or session DBs; never run `git reset --hard`, `git clean -f`, force-push, history rewrites, or unauthorized publication (`publication-gate`).
+- **Omarchy Host:** Arch-based Omarchy (not stock Arch or NixOS); prefer declarative user-space config under `~` and Nix Home Manager.
 - Never modify `/usr/share/omarchy`, `/etc/mise`, bootloader, kernel, GPU drivers, display manager, or desktop environment without explicit approval.
-- Never run bare `pacman -Sy` (`--sync --refresh` without `-u`/`--sysupgrade`) or `pacman -Rdd` (`--remove --nodeps --nodeps`).
+- Never run bare `pacman -Sy` (without `-u`) or `pacman -Rdd`.
 
-## 5. Git & Workspace Isolation
+## 4. Operating Model: 2 Active Roles, CLI-First & Context Hygiene
 
-- Check `git status` first; preserve unrelated user changes; never run destructive resets/cleans.
-- Default to one active writer; use sibling Git worktrees (never inside the dotfiles repo) with disjoint `write_paths` for justified parallel writers. Remember Git worktrees are NOT OS security sandboxes.
-- Never commit, amend, rebase, push, or expose repositories without explicit authorization (`publication-gate`).
+- **Freeze to 2 Active Roles:** (1) **Primary Builder** (AGY or Codex in assigned worktree) for scoped execution; (2) **Independent Fresh-Context Validator** (`codex exec -s read-only` or fresh read-only session) for adversarial review. Other symlinked harnesses (OpenCode, Copilot, Claude, Gemini) are passive targets only; Graphify/Firstmate are optional on-demand overlays.
+- **Hardware Ceiling (15 GiB RAM):** Keep <= 2 concurrent agent/LSP sessions; prefer `run-bwrap.sh` for low-RAM isolation (`run-container.sh` capped at `4g`/`4cpu`/`256pids`).
+- **CLI-First & Token Economics:** Prefer filtered CLI output (`rg`, `jq`, `head`, `git diff --stat`) over raw dumps or heavy MCP tools in the inner loop. Default routine work to `medium` effort; escalate to `high` only on gate failure or architectural trade-offs.
+- **Context Offloading & Reset:** Offload active plans and verified state to compact `plan.md` / `state.md` files and reset/handoff before `150k–200k` tokens to prevent context drift.
+- **Git Isolation:** Check `git status` first; preserve unrelated changes; use sibling Git worktrees (never inside the dotfiles repo) for parallel writers.
 
-## 6. Multi-Harness Orchestration
+## 5. Progressive-Disclosure Skills & Reporting
 
-- **AGY (`agy`):** Primary lead orchestrator, decomposition, integration, and final delivery verification.
-- **Firstmate:** Primary crew dispatch, worktree lifecycle, supervision, handoff, and recovery runtime where adopted.
-- **Codex CLI:** Active editable worker in assigned isolated worktrees and preferred independent read-only validator (`codex exec -s read-only`).
-- **OpenCode / Copilot CLI:** Specialist/alternative execution only against verified runtime compatibility (`docs/compatibility/HARNESS_COMPATIBILITY_MATRIX.md`).
-- **Graphify (`graphify-out/`):** Derived, worktree-scoped read-only code-knowledge & experiential memory overlay (`query`, `save-result`, `reflect`); source code, ADRs, and Git remain authoritative.
-
-## 7. Skills & Knowledge Navigation
-
-- **Portable Skills (`~/.agents/skills/`):** Load `SKILL.md` on demand (`intent-and-contract`, `repo-plan-and-execute`, `checkpoint-and-handoff`, `evidence-verification`, `independent-review`, `publication-gate`).
-- **Workflow Knowledge Base:** Consult `docs/workflow/00-INDEX.md` inside the dotfiles workflow repo (Trust Stack, Option B `G1–G5`/`C1–C5`, harness compatibility, templates).
-- **Completion Reports:** State what changed, affected files, exact checks run after final edit, remaining risks/unknowns, and required manual actions.
+- Load `~/.agents/skills/<name>/SKILL.md` on demand (`intent-and-contract`, `repo-plan-and-execute`, `checkpoint-and-handoff`, `evidence-verification`, `independent-review`, `publication-gate`) and consult `docs/workflow/00-INDEX.md` inside the dotfiles repo for deep policies.
+- Completion reports must state: exact changes, affected files, post-edit commands/results, remaining risks, and manual steps.
