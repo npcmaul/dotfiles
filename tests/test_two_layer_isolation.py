@@ -102,6 +102,7 @@ class TwoLayerProjectIsolationTests(unittest.TestCase):
                 ],
                 capture_output=True,
                 text=True,
+                env={"PATH": "/usr/bin:/bin", "HOME": str(root)},
                 check=False,
             )
             self.assertEqual(shell_probe.returncode, 0, shell_probe.stderr)

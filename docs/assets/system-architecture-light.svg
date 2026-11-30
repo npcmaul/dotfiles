@@ -61,7 +61,7 @@
 <rect x="4" y="414" width="1232" height="196" rx="16" fill="#F6F8FA" stroke="#D1D9E0" stroke-width="1.2"/>
 <text x="24" y="444" font-size="12.5" fill="#818C98" text-anchor="start" font-weight="700" letter-spacing="1.6">LAYER 2 — PROJECT ENVIRONMENTS (agent_env.py · profiles/ · SHA256 skill-lock)</text>
 <rect x="24" y="454" width="388" height="140" rx="12" fill="#FFFFFF" stroke="#D1D9E0" stroke-width="1.2"/>
-<text x="40" y="482" font-size="14.5" fill="#1F2328" text-anchor="start" font-weight="700" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">agentic-swe</text>
+<text x="40" y="482" font-size="14.5" fill="#1F2328" text-anchor="start" font-weight="700" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">swe</text>
 <text x="40" y="502" font-size="11.5" fill="#59636E" text-anchor="start">APIs · CLIs · services · web UI</text>
 <rect x="40" y="514" width="107.89999999999999" height="22" rx="11" fill="#DAFBE1"/>
 <circle cx="51" cy="525" r="3.4" fill="#1A7F37"/>
@@ -73,7 +73,7 @@
 <rect x="264.4" y="548" width="74.69999999999999" height="24" rx="7" fill="#FFFFFF" stroke="#D1D9E0" stroke-width="1.2"/>
 <text x="273.4" y="564.5" font-size="10.5" fill="#59636E" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">worktrees</text>
 <rect x="428" y="454" width="388" height="140" rx="12" fill="#FFFFFF" stroke="#D1D9E0" stroke-width="1.2"/>
-<text x="444" y="482" font-size="14.5" fill="#1F2328" text-anchor="start" font-weight="700" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">ai-agent-engineering</text>
+<text x="444" y="482" font-size="14.5" fill="#1F2328" text-anchor="start" font-weight="700" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">agent</text>
 <text x="444" y="502" font-size="11.5" fill="#59636E" text-anchor="start">Agent nodes · tool routing · evals</text>
 <rect x="444" y="514" width="107.89999999999999" height="22" rx="11" fill="#DAFBE1"/>
 <circle cx="455" cy="525" r="3.4" fill="#1A7F37"/>
@@ -85,7 +85,7 @@
 <rect x="674.7" y="548" width="81.0" height="24" rx="7" fill="#FFFFFF" stroke="#D1D9E0" stroke-width="1.2"/>
 <text x="683.7" y="564.5" font-size="10.5" fill="#59636E" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">hypothesis</text>
 <rect x="832" y="454" width="388" height="140" rx="12" fill="#FFFFFF" stroke="#D1D9E0" stroke-width="1.2"/>
-<text x="848" y="482" font-size="14.5" fill="#1F2328" text-anchor="start" font-weight="700" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">data-science</text>
+<text x="848" y="482" font-size="14.5" fill="#1F2328" text-anchor="start" font-weight="700" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">ds</text>
 <text x="848" y="502" font-size="11.5" fill="#59636E" text-anchor="start">CRISP-DM · DuckDB + Polars lazy</text>
 <rect x="848" y="514" width="208.7" height="22" rx="11" fill="#FFEBE9"/>
 <circle cx="859" cy="525" r="3.4" fill="#CF222E"/>
