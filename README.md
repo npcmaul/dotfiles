@@ -1,9 +1,19 @@
+<div align="center">
+
+<img src="docs/assets/hero-foundation-pipeline-dark.svg" alt="Omarchy Linux and Nix foundation, the gated W0-W8 pipeline, all 14 vendored skills, and the platform toolchain" width="100%">
+
 # Agentic Engineering Workflow Platform
+
+**Deterministic engineering workflow system for AI coding agents — Nix Flakes + Home Manager, wired fail-closed guards, two-layer capability isolation.**
 
 [![CI](https://github.com/npcmaul/dotfiles/actions/workflows/ci.yml/badge.svg)](https://github.com/npcmaul/dotfiles/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Nix Flake](https://img.shields.io/badge/Nix-Flakes%20%2B%20Home%20Manager%2026.05-5277C3.svg)](flake.nix)
 [![Writing Standard: ASD-STE100](https://img.shields.io/badge/Docs-ASD--STE100-0A66C2.svg)](docs/appendices/APPENDICES.md#appendix-b--engineering-terminology)
+
+[Principles](#2-core-engineering-principles) · [Architecture](#4-high-level-system-architecture-and-execution-lifecycle) · [Benchmarks](#6-empirical-validation-summary) · [Quickstart](#7-quickstart) · [Documentation](#8-engineering-documentation-reading-order) · [References](#10-references-and-acknowledgements)
+
+</div>
 
 This repository implements a deterministic engineering workflow system for AI coding agents on Linux (`x86_64`, 15 GiB RAM host ceiling).
 The documentation describes the complete engineering workflow, its architectural units, its validation contracts, and its empirical evidence.
@@ -42,6 +52,11 @@ It replaces prose-only agent instructions with executable policy guards, operati
 5. **Append-Only Static Prefix:** Global instructions (`home/AGENTS.md`, `31` lines) contain zero timestamps or volatile state so prompt caches stay warm.
 6. **Evidence Before Completion:** Every capability claim carries an explicit status (`VERIFIED`, `PARTIALLY VERIFIED`, `PROPOSED`, `UNVALIDATED`, or `REJECTED`).
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/two-role-workflow-dark.svg">
+  <img alt="Two active roles: Primary Builder (agy) and Independent Validator (codex read-only)" src="docs/assets/two-role-workflow-light.svg" width="100%">
+</picture>
+
 ---
 
 ## 3. Main Workflow Domains
@@ -56,23 +71,10 @@ It replaces prose-only agent instructions with executable policy guards, operati
 
 ## 4. High-Level System Architecture and Execution Lifecycle
 
-```mermaid
-flowchart LR
-    U["Human Engineer"] --> W1["W1: Init Project Environment<br/>(agent_env.py)"]
-    W1 --> W2["W2: Grill Requirements<br/>(grilling skill)"]
-    W2 --> W3["W3: Plan & Worktree<br/>(writing-plans / worktree)"]
-    W3 --> W4["W4: Guarded Build<br/>(Primary Builder: agy)"]
-    W4 --> P["PreToolUse Gate<br/>(agent_policy_guard.py)"]
-    P -->|Allow| W5["W5: Inner-Loop Verify<br/>(verify_gate.py + run-bwrap.sh)"]
-    P -->|Deny / Exit 2| W4
-    W5 --> AC["Anti-Cheat & Breaker<br/>(anti_cheat_hook.py + retry_breaker.py)"]
-    AC -->|Retry 1..2| W4
-    AC -->|CIRCUIT_OPEN at 3| ESC["Escalate to Human"]
-    AC -->|PASS| W6["W6: Independent Review<br/>(codex exec -s read-only)"]
-    W6 -->|Findings| W4
-    W6 -->|Approve| W7["W7: Telemetry & Handoff<br/>(agentsview + agent_ops_db.py)"]
-    W7 --> W8["W8: Hygiene & Delivery<br/>(audit_repo_hygiene.sh + gitleaks)"]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/system-architecture-dark.svg">
+  <img alt="Two-layer platform architecture and W0-W8 execution lifecycle" src="docs/assets/system-architecture-light.svg" width="100%">
+</picture>
 
 ### Major Architectural Responsibilities
 
@@ -109,6 +111,11 @@ flowchart LR
 | **H4 — 3-Domain Readiness** | SWE working-tree anti-cheat: `True`; AI Agent 4-pattern `pytest` exit: `0`; CRISP-DM DuckDB+Polars + dynamic KB + stale-cache caught: `True` | **PASS** |
 | **H5 — Two-Layer Isolation** | `lavish-axi` in SWE: `True`; in AI Agent: `True`; absent & blocked in DS: `True/True`; absent globally: `True` | **PASS** |
 <!-- BENCHMARK_TABLE_END -->
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/benchmark-scoreboard-dark.svg">
+  <img alt="Benchmark scoreboard H1-H5: all hypotheses PASS on the live host" src="docs/assets/benchmark-scoreboard-light.svg" width="100%">
+</picture>
 
 ### 6.2 Live 3-Domain End-to-End Smoke Benchmark — `VERIFIED`
 
@@ -163,10 +170,33 @@ Read these documents in sequence to understand the complete workflow without rev
 
 ## 9. Governance, Security, and Licensing
 
-- **Architectural Decision Records:** [docs/decisions/DECISION_LOG.md](docs/decisions/DECISION_LOG.md) (`D-001` through `D-018`)
+- **Architectural Decision Records:** [docs/decisions/DECISION_LOG.md](docs/decisions/DECISION_LOG.md) (`D-001` through `D-019`)
 - **Security Policy & Responsible Disclosure:** [SECURITY.md](SECURITY.md)
 - **Contribution Guidelines & CI Requirements:** [CONTRIBUTING.md](CONTRIBUTING.md)
 - **Release History:** [CHANGELOG.md](CHANGELOG.md)
 - **Upstream Skill Provenance:** [vendor/PROVENANCE.json](vendor/PROVENANCE.json)
 - **Raw Empirical Benchmark Logs:** [benchmarks/RESULTS.md](benchmarks/RESULTS.md)
 - **License:** [MIT License](LICENSE)
+
+---
+
+## 10. References and Acknowledgements
+
+This platform stands on upstream open-source work. The table below summarizes every external source, what this repository adopted from it, and its provenance classification. The full 12-field registry (versions, commits, evidence, access dates) lives in [Appendix A — Source and Reference Registry](docs/appendices/APPENDICES.md#appendix-a--source-and-reference-registry); machine-readable skill provenance lives in [`vendor/PROVENANCE.json`](vendor/PROVENANCE.json), and vendored code keeps its upstream `LICENSE` file inside [`vendor/`](vendor/).
+
+| Source | Author / Organization | What This Repository Adopted | Provenance | License |
+|---|---|---|---|---|
+| [obra/superpowers](https://github.com/obra/superpowers) | Jesse Vincent (`obra`) | 8 skills: `test-driven-development`, `systematic-debugging`, `verification-before-completion` (Layer 1); `writing-plans`, `executing-plans`, `using-git-worktrees`, `receiving-code-review`, `writing-skills` (Layer 2) | ADAPTED | MIT |
+| [mattpocock/skills](https://github.com/mattpocock/skills) | Matt Pocock (`mattpocock`) | `grilling` and `handoff` (Layer 1); `domain-modeling`, `diagnosing-bugs`, `improve-codebase-architecture` (Layer 2) | ADAPTED | MIT |
+| [kunchenguid/lavish-axi](https://github.com/kunchenguid/lavish-axi) | Kun Cheng (`kunchenguid`) | `lavish` skill verbatim + pinned `lavish-axi@0.1.99` visual review CLI, Layer 2 `agentic-swe` and `ai-agent-engineering` only (forbidden in `data-science`) | DIRECTLY ADOPTED | MIT |
+| [kunchenguid/firstmate](https://github.com/kunchenguid/firstmate) | Kun Cheng (`kunchenguid`) | Codex exit-code-2 `stderr` deny transport, turn-end backstop, and worktree separation concepts | INSPIRED BY | MIT |
+| [kunchenguid/no-mistakes](https://github.com/kunchenguid/no-mistakes) | Kun Cheng (`kunchenguid`) | Evaluated `v1.111.0` as a push gate; rolled back after breaching the `<= +30%` overhead guardrail (`D-017`) | EVALUATED — REJECTED | MIT |
+| [kenn-io/agentsview](https://github.com/kenn-io/agentsview) | Wes McKinney / Kenn (`kenn-io`) | Real transcript token and USD cost analytics (`v0.48.0`), pinned in `home.nix` | DIRECTLY ADOPTED | MIT |
+| [Anthropic Engineering Guidance](https://www.anthropic.com/engineering/building-effective-agents) | Anthropic | Agent simplicity, progressive disclosure, static prompt caching, and verification-loop guidance | INSPIRED BY | — |
+| [Agent Skills Specification](https://agentskills.io) | Agent Skills Open Standard | Portable `SKILL.md` frontmatter and directory discovery layout | ADAPTED | — |
+| [containers/bubblewrap](https://github.com/containers/bubblewrap) + [systemd](https://www.freedesktop.org/software/systemd/man/systemd-run.html) | containers / systemd | Namespace isolation combined with cgroup v2 `MemoryMax` / `TasksMax` scopes in `run-bwrap.sh` | COMBINED | — |
+| [NixOS/nixpkgs](https://github.com/NixOS/nixpkgs) + [nix-community/home-manager](https://github.com/nix-community/home-manager) | NixOS / nix-community | Declarative user-space provisioning, pinned by `flake.lock` | DIRECTLY ADOPTED | MIT |
+| [CRISP-DM](https://duckdb.org/docs/) + [DuckDB](https://duckdb.org/docs/) + [Polars](https://docs.pola.rs/) | CRISP-DM Consortium / DuckDB / Polars | Lazy streaming data-science pipeline methodology and engines for the `data-science` domain | COMBINED | — |
+| [ASD-STE100](https://www.asd-ste100.org/) | ASD (AeroSpace and Defence Industries Association of Europe) | Controlled documentation standard for this repository's engineering publication | ADAPTED | — |
+
+The platform core itself — `agent_env.py`, `agent_policy_guard.py`, `anti_cheat_hook.py`, `verify_gate.py`, `retry_breaker.py`, and `validate_workflow.py` — is independently designed in this repository (registry entry `S-14`).

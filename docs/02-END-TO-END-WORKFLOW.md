@@ -4,20 +4,10 @@ This document specifies the complete engineering workflow in chronological order
 The workflow contains nine sequential stages (`W0` through `W8`).
 Each stage has distinct entry conditions, inputs, responsible actors, validation methods, and failure recovery paths.
 
-```mermaid
-flowchart TD
-    W0["W0: Global Platform Provisioning"] --> W1["W1: Project Environment Initialization"]
-    W1 --> W2["W2: Intent Capture & Grilling"]
-    W2 --> W3["W3: Architecture Planning & Worktree Setup"]
-    W3 --> W4["W4: Guarded Implementation"]
-    W4 --> W5["W5: Inner-Loop Deterministic Verification"]
-    W5 -->|FAIL retries < 3| W4
-    W5 -->|CIRCUIT_OPEN retries == 3| ESC["Human Escalation"]
-    W5 -->|PASS| W6["W6: Independent Fresh-Context Review"]
-    W6 -->|Blocking Findings| W4
-    W6 -->|Approve| W7["W7: Telemetry Audit & Context Handoff"]
-    W7 --> W8["W8: Publication Hygiene & Delivery"]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/system-architecture-dark.svg">
+  <img alt="Two-layer platform architecture and W0-W8 execution lifecycle" src="assets/system-architecture-light.svg" width="100%">
+</picture>
 
 ---
 
@@ -176,6 +166,11 @@ flowchart TD
 ---
 
 ## Stage W7 — Telemetry Audit and Context Handoff
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/token-economics-dark.svg">
+  <img alt="Token economics: cost-per-accepted-task metric and honest SQLite telemetry" src="assets/token-economics-light.svg" width="100%">
+</picture>
 
 1. **Stage Identifier and Name:** `W7` — Telemetry Audit and Context Handoff.
 2. **Objective:** Prevent context rot (`> 150k` tokens), preserve durable state across session resets, and record honest empirical cost telemetry.

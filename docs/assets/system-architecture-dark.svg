@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="906" viewBox="0 0 1240 906" fill="none" font-family="ui-sans-serif,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
+<text x="4" y="26" font-size="12.5" fill="#6E7681" text-anchor="start" font-weight="700" letter-spacing="1.8">SYSTEM ARCHITECTURE</text>
+<text x="4" y="58" font-size="25" fill="#E6EDF3" text-anchor="start" font-weight="700">Two-Layer Platform &amp; Execution Lifecycle</text>
+<text x="4" y="82" font-size="13.5" fill="#9198A1" text-anchor="start">Layer 1 provisions globally · Layer 2 isolates per project · W0–W8 guarded delivery loop</text>
+<rect x="4" y="100" width="1232" height="56" rx="12" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<rect x="20" y="110" width="36" height="36" rx="8.64" fill="#262C36"/>
+<path transform="translate(27.56,117.56) scale(0.01740)" fill="#9ECE6A" fill-rule="evenodd" d="m1200 1200h-480v-80h400v-1040h-479.996v160h-400v720h720v-720h-80v-80h159.996v880h-400v160h-640v-1200h1200zm-1120-80h480v-80h-400l.004-400h-80.004zm0-560h80.004v-400h400v-80h-480.004z"/>
+<text x="70" y="135" font-size="15" fill="#E6EDF3" text-anchor="start" font-weight="700">Human Engineer</text>
+<text x="232" y="135" font-size="13" fill="#9198A1" text-anchor="start">— owns intent, approvals, and final acceptance</text>
+<rect x="1010" y="117" width="158.0" height="22" rx="11" fill="#14273D"/>
+<circle cx="1021" cy="128" r="3.4" fill="#79C0FF"/>
+<text x="1029" y="132" font-size="11" fill="#79C0FF" text-anchor="start" font-weight="700" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">OMARCHY LINUX x86_64</text>
+<rect x="4" y="176" width="1232" height="218" rx="16" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+<text x="24" y="206" font-size="12.5" fill="#6E7681" text-anchor="start" font-weight="700" letter-spacing="1.6">LAYER 1 — GLOBAL (home.nix · NIX FLAKES + HOME MANAGER)</text>
+<rect x="24" y="216" width="372" height="158" rx="12" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<rect x="40" y="232" width="40" height="40" rx="9.6" fill="#262C36"/>
+<path transform="translate(48.4,240.4) scale(0.9667)" fill="#5277C3" d="M7.352 1.592l-1.364.002L5.32 2.75l1.557 2.713-3.137-.008-1.32 2.34H14.11l-1.353-2.332-3.192-.006-2.214-3.865zm6.175 0l-2.687.025 5.846 10.127 1.341-2.34-1.59-2.765 2.24-3.85-.683-1.182h-1.336l-1.57 2.705-1.56-2.72zm6.887 4.195l-5.846 10.125 2.696-.008 1.601-2.76 4.453.016.682-1.183-.666-1.157-3.13-.008L21.778 8.1l-1.365-2.313zM9.432 8.086l-2.696.008-1.601 2.76-4.453-.016L0 12.02l.666 1.157 3.13.008-1.575 2.71 1.365 2.315L9.432 8.086zM7.33 12.25l-.006.01-.002-.004-1.342 2.34 1.59 2.765-2.24 3.85.684 1.182H7.35l.004-.006h.001l1.567-2.698 1.558 2.72 2.688-.026-.004-.006h.01L7.33 12.25zm2.55 3.93l1.354 2.332 3.192.006 2.215 3.865 1.363-.002.668-1.156-1.557-2.713 3.137.008 1.32-2.34H9.881Z"/>
+<text x="92" y="250" font-size="14.5" fill="#E6EDF3" text-anchor="start" font-weight="700">Declarative Provisioning</text>
+<text x="92" y="270" font-size="11.5" fill="#9198A1" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">flake.nix · home.nix · flake.lock</text>
+<rect x="40" y="288" width="62.1" height="24" rx="7" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<text x="49" y="304.5" font-size="10.5" fill="#9198A1" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">python3</text>
+<rect x="108.1" y="288" width="55.8" height="24" rx="7" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<text x="117.1" y="304.5" font-size="10.5" fill="#9198A1" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">pytest</text>
+<rect x="169.89999999999998" y="288" width="43.2" height="24" rx="7" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<text x="178.89999999999998" y="304.5" font-size="10.5" fill="#9198A1" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">ruff</text>
+<rect x="219.09999999999997" y="288" width="55.8" height="24" rx="7" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<text x="228.09999999999997" y="304.5" font-size="10.5" fill="#9198A1" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">duckdb</text>
+<rect x="280.9" y="288" width="55.8" height="24" rx="7" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<text x="289.9" y="304.5" font-size="10.5" fill="#9198A1" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">sqlite</text>
+<rect x="40" y="318" width="62.1" height="24" rx="7" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<text x="49" y="334.5" font-size="10.5" fill="#9198A1" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">ripgrep</text>
+<rect x="108.1" y="318" width="30.6" height="24" rx="7" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<text x="117.1" y="334.5" font-size="10.5" fill="#9198A1" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">fd</text>
+<rect x="144.7" y="318" width="30.6" height="24" rx="7" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<text x="153.7" y="334.5" font-size="10.5" fill="#9198A1" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">jq</text>
+<rect x="181.29999999999998" y="318" width="68.4" height="24" rx="7" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<text x="190.29999999999998" y="334.5" font-size="10.5" fill="#9198A1" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">gitleaks</text>
+<rect x="255.7" y="318" width="43.2" height="24" rx="7" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<text x="264.7" y="334.5" font-size="10.5" fill="#9198A1" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">tmux</text>
+<rect x="40" y="348" width="81.0" height="24" rx="7" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<text x="49" y="364.5" font-size="10.5" fill="#9198A1" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">agentsview</text>
+<rect x="412" y="216" width="400" height="158" rx="12" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<text x="428" y="244" font-size="13.5" fill="#E6EDF3" text-anchor="start" font-weight="700">5 Global Skills — vendor/ (progressive disclosure)</text>
+<text x="428" y="274" font-size="11.5" fill="#79C0FF" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">test-driven-development</text>
+<text x="796" y="274" font-size="10.5" fill="#6E7681" text-anchor="end">Superpowers</text>
+<text x="428" y="296" font-size="11.5" fill="#79C0FF" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">systematic-debugging</text>
+<text x="796" y="296" font-size="10.5" fill="#6E7681" text-anchor="end">Superpowers</text>
+<text x="428" y="318" font-size="11.5" fill="#79C0FF" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">verification-before-completion</text>
+<text x="796" y="318" font-size="10.5" fill="#6E7681" text-anchor="end">Superpowers</text>
+<text x="428" y="340" font-size="11.5" fill="#79C0FF" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">grilling</text>
+<text x="796" y="340" font-size="10.5" fill="#6E7681" text-anchor="end">Matt Pocock</text>
+<text x="428" y="362" font-size="11.5" fill="#79C0FF" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">handoff</text>
+<text x="796" y="362" font-size="10.5" fill="#6E7681" text-anchor="end">Matt Pocock</text>
+<rect x="828" y="216" width="388" height="158" rx="12" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<text x="844" y="244" font-size="13.5" fill="#E6EDF3" text-anchor="start" font-weight="700">Shared Enforcement — wired into both harnesses</text>
+<text x="844" y="268" font-size="11.5" fill="#9198A1" text-anchor="start">•  agent_policy_guard.py — PreToolUse</text>
+<text x="844" y="289" font-size="11.5" fill="#9198A1" text-anchor="start">•  verify_gate.py — Stop (exit 2)</text>
+<text x="844" y="310" font-size="11.5" fill="#9198A1" text-anchor="start">•  anti_cheat_hook.py — diff inspection</text>
+<text x="844" y="331" font-size="11.5" fill="#9198A1" text-anchor="start">•  retry_breaker.py — MAX_RETRIES=3</text>
+<text x="844" y="352" font-size="11.5" fill="#9198A1" text-anchor="start">•  run-bwrap.sh — sandbox · home/AGENTS.md (31 lines, static)</text>
+<rect x="4" y="414" width="1232" height="196" rx="16" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+<text x="24" y="444" font-size="12.5" fill="#6E7681" text-anchor="start" font-weight="700" letter-spacing="1.6">LAYER 2 — PROJECT ENVIRONMENTS (agent_env.py · profiles/ · SHA256 skill-lock)</text>
+<rect x="24" y="454" width="388" height="140" rx="12" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<text x="40" y="482" font-size="14.5" fill="#E6EDF3" text-anchor="start" font-weight="700" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">agentic-swe</text>
+<text x="40" y="502" font-size="11.5" fill="#9198A1" text-anchor="start">APIs · CLIs · services · web UI</text>
+<rect x="40" y="514" width="107.89999999999999" height="22" rx="11" fill="#12261E"/>
+<circle cx="51" cy="525" r="3.4" fill="#3FB950"/>
+<text x="59" y="529" font-size="10.5" fill="#3FB950" text-anchor="start" font-weight="700" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">lavish-axi #1</text>
+<rect x="40" y="548" width="99.89999999999999" height="24" rx="7" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<text x="49" y="564.5" font-size="10.5" fill="#9198A1" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">writing-plans</text>
+<rect x="145.89999999999998" y="548" width="112.5" height="24" rx="7" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<text x="154.89999999999998" y="564.5" font-size="10.5" fill="#9198A1" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">executing-plans</text>
+<rect x="264.4" y="548" width="74.69999999999999" height="24" rx="7" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<text x="273.4" y="564.5" font-size="10.5" fill="#9198A1" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">worktrees</text>
+<rect x="428" y="454" width="388" height="140" rx="12" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<text x="444" y="482" font-size="14.5" fill="#E6EDF3" text-anchor="start" font-weight="700" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">ai-agent-engineering</text>
+<text x="444" y="502" font-size="11.5" fill="#9198A1" text-anchor="start">Agent nodes · tool routing · evals</text>
+<rect x="444" y="514" width="107.89999999999999" height="22" rx="11" fill="#12261E"/>
+<circle cx="455" cy="525" r="3.4" fill="#3FB950"/>
+<text x="463" y="529" font-size="10.5" fill="#3FB950" text-anchor="start" font-weight="700" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">lavish-axi #1</text>
+<rect x="444" y="548" width="112.5" height="24" rx="7" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<text x="453" y="564.5" font-size="10.5" fill="#9198A1" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">domain-modeling</text>
+<rect x="562.5" y="548" width="106.2" height="24" rx="7" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<text x="571.5" y="564.5" font-size="10.5" fill="#9198A1" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">writing-skills</text>
+<rect x="674.7" y="548" width="81.0" height="24" rx="7" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<text x="683.7" y="564.5" font-size="10.5" fill="#9198A1" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">hypothesis</text>
+<rect x="832" y="454" width="388" height="140" rx="12" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<text x="848" y="482" font-size="14.5" fill="#E6EDF3" text-anchor="start" font-weight="700" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">data-science</text>
+<text x="848" y="502" font-size="11.5" fill="#9198A1" text-anchor="start">CRISP-DM · DuckDB + Polars lazy</text>
+<rect x="848" y="514" width="208.7" height="22" rx="11" fill="#2D1A1A"/>
+<circle cx="859" cy="525" r="3.4" fill="#F85149"/>
+<text x="867" y="529" font-size="10.5" fill="#F85149" text-anchor="start" font-weight="700" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">lavish-axi FORBIDDEN · exit 2</text>
+<rect x="848" y="548" width="118.8" height="24" rx="7" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<text x="857" y="564.5" font-size="10.5" fill="#9198A1" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">SHA256 freshness</text>
+<rect x="972.8" y="548" width="93.6" height="24" rx="7" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<text x="981.8" y="564.5" font-size="10.5" fill="#9198A1" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">anti-leakage</text>
+<rect x="1072.3999999999999" y="548" width="99.89999999999999" height="24" rx="7" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<text x="1081.3999999999999" y="564.5" font-size="10.5" fill="#9198A1" text-anchor="start" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace">ComputeBudget</text>
+<rect x="4" y="630" width="1232" height="158" rx="16" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+<text x="24" y="660" font-size="12.5" fill="#6E7681" text-anchor="start" font-weight="700" letter-spacing="1.6">EXECUTION LIFECYCLE — W0–W8 (SEQUENTIAL, FAIL-CLOSED)</text>
+<rect x="28" y="690" width="118" height="62" rx="12" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<text x="87.0" y="714" font-size="13" fill="#79C0FF" text-anchor="middle" font-weight="700">W0</text>
+<text x="87.0" y="732" font-size="10.5" fill="#9198A1" text-anchor="middle">Provision</text>
+<line x1="148" y1="721" x2="153" y2="721" stroke="#6E7681" stroke-width="1.8"/><path d="M152,716.5 L160,721 L152,725.5 Z" fill="#6E7681"/>
+<rect x="162" y="690" width="118" height="62" rx="12" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<text x="221.0" y="714" font-size="13" fill="#79C0FF" text-anchor="middle" font-weight="700">W1</text>
+<text x="221.0" y="732" font-size="10.5" fill="#9198A1" text-anchor="middle">Init Env</text>
+<line x1="282" y1="721" x2="287" y2="721" stroke="#6E7681" stroke-width="1.8"/><path d="M286,716.5 L294,721 L286,725.5 Z" fill="#6E7681"/>
+<rect x="296" y="690" width="118" height="62" rx="12" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<text x="355.0" y="714" font-size="13" fill="#79C0FF" text-anchor="middle" font-weight="700">W2</text>
+<text x="355.0" y="732" font-size="10.5" fill="#9198A1" text-anchor="middle">Grill</text>
+<line x1="416" y1="721" x2="421" y2="721" stroke="#6E7681" stroke-width="1.8"/><path d="M420,716.5 L428,721 L420,725.5 Z" fill="#6E7681"/>
+<rect x="430" y="690" width="118" height="62" rx="12" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<text x="489.0" y="714" font-size="13" fill="#79C0FF" text-anchor="middle" font-weight="700">W3</text>
+<text x="489.0" y="732" font-size="10.5" fill="#9198A1" text-anchor="middle">Plan +</text>
+<text x="489.0" y="745" font-size="10.5" fill="#9198A1" text-anchor="middle">Worktree</text>
+<line x1="550" y1="721" x2="555" y2="721" stroke="#6E7681" stroke-width="1.8"/><path d="M554,716.5 L562,721 L554,725.5 Z" fill="#6E7681"/>
+<rect x="564" y="690" width="118" height="62" rx="12" fill="#1C2128" stroke="#D29922" stroke-width="1.2"/>
+<text x="623.0" y="714" font-size="13" fill="#D29922" text-anchor="middle" font-weight="700">W4</text>
+<text x="623.0" y="732" font-size="10.5" fill="#9198A1" text-anchor="middle">Guarded</text>
+<text x="623.0" y="745" font-size="10.5" fill="#9198A1" text-anchor="middle">Build</text>
+<line x1="684" y1="721" x2="689" y2="721" stroke="#6E7681" stroke-width="1.8"/><path d="M688,716.5 L696,721 L688,725.5 Z" fill="#6E7681"/>
+<rect x="698" y="690" width="118" height="62" rx="12" fill="#1C2128" stroke="#D29922" stroke-width="1.2"/>
+<text x="757.0" y="714" font-size="13" fill="#D29922" text-anchor="middle" font-weight="700">W5</text>
+<text x="757.0" y="732" font-size="10.5" fill="#9198A1" text-anchor="middle">Verify</text>
+<text x="757.0" y="745" font-size="10.5" fill="#9198A1" text-anchor="middle">Gate</text>
+<line x1="818" y1="721" x2="823" y2="721" stroke="#6E7681" stroke-width="1.8"/><path d="M822,716.5 L830,721 L822,725.5 Z" fill="#6E7681"/>
+<rect x="832" y="690" width="118" height="62" rx="12" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<text x="891.0" y="714" font-size="13" fill="#79C0FF" text-anchor="middle" font-weight="700">W6</text>
+<text x="891.0" y="732" font-size="10.5" fill="#9198A1" text-anchor="middle">Review</text>
+<line x1="952" y1="721" x2="957" y2="721" stroke="#6E7681" stroke-width="1.8"/><path d="M956,716.5 L964,721 L956,725.5 Z" fill="#6E7681"/>
+<rect x="966" y="690" width="118" height="62" rx="12" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<text x="1025.0" y="714" font-size="13" fill="#79C0FF" text-anchor="middle" font-weight="700">W7</text>
+<text x="1025.0" y="732" font-size="10.5" fill="#9198A1" text-anchor="middle">Telemetry</text>
+<line x1="1086" y1="721" x2="1091" y2="721" stroke="#6E7681" stroke-width="1.8"/><path d="M1090,716.5 L1098,721 L1090,725.5 Z" fill="#6E7681"/>
+<rect x="1100" y="690" width="118" height="62" rx="12" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<text x="1159.0" y="714" font-size="13" fill="#79C0FF" text-anchor="middle" font-weight="700">W8</text>
+<text x="1159.0" y="732" font-size="10.5" fill="#9198A1" text-anchor="middle">Delivery</text>
+<text x="28" y="776" font-size="11.5" fill="#6E7681" text-anchor="start">Deny / FAIL loops back to W4 · 3rd consecutive failure = CIRCUIT_OPEN: escalate to Human · Review findings loop to W4</text>
+<rect x="4" y="808" width="1232" height="62" rx="12" fill="#1C2128" stroke="#30363D" stroke-width="1.2"/>
+<rect x="20" y="821" width="36" height="36" rx="8.64" fill="#262C36"/>
+<path transform="translate(27.56,828.56) scale(0.8700)" fill="#8E75B2" d="M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81"/>
+<text x="70" y="844" font-size="13.5" fill="#E6EDF3" text-anchor="start" font-weight="700">Primary Builder — agy (Antigravity)</text>
+<text x="430" y="844" font-size="12" fill="#9198A1" text-anchor="start">writes only in assigned worktree</text>
+<line x1="700" y1="838" x2="753" y2="838" stroke="#6E7681" stroke-width="1.8"/><path d="M752,833.5 L760,838 L752,842.5 Z" fill="#6E7681"/>
+<rect x="776" y="821" width="36" height="36" rx="8.64" fill="#262C36"/>
+<path transform="translate(783.56,828.56) scale(0.8700)" fill="#FFFFFF" d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/>
+<text x="826" y="844" font-size="13.5" fill="#E6EDF3" text-anchor="start" font-weight="700">Independent Validator — codex exec -s read-only</text>
+<text x="826" y="862" font-size="1" fill="#E6EDF3" text-anchor="start"></text>
+</svg>

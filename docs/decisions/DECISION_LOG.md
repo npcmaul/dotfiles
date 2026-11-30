@@ -32,6 +32,7 @@
 | **D-016** | Fix live Codex `0.172.0` runtime hooks (`stderr` exit 2, Home Manager symlink `sys.path`, worktree sandbox bind) | ACCEPTED | Closes real runtime gaps caught by live Codex probe and worktree execution that unit tests missed |
 | **D-017** | Evaluate and rollback `no-mistakes` after live overhead guardrail breach | ACCEPTED | Live Phase 2 benchmark measured `+289%` wall time and `+408%` input / `+447%` output token overhead vs `codex exec -s read-only` |
 | **D-018** | Adopt ASD-STE100 enterprise engineering documentation architecture (`README`, `ARCHITECTURE`, `docs/`, Appendices A–G) | ACCEPTED | Replaces dotfiles inventory prose with traceable, sequential, evidence-tagged engineering documentation |
+| **D-019** | Replace Mermaid diagrams with theme-aware SVG figures and add a public References & Acknowledgements section | ACCEPTED | Renders the 7 core architecture/workflow figures as transparent light/dark SVG cards in `docs/assets/` and surfaces the Appendix A source registry in `README.md` Section 10 |
 
 ---
 
@@ -281,3 +282,12 @@
 - **Decision:** Restructure GitHub documentation into a connected ASD-STE100 technical publication: System Overview (`README.md`), Foundational Concepts (`docs/01-CONCEPTS-AND-FOUNDATIONS.md`), End-to-End Workflow (`docs/02-END-TO-END-WORKFLOW.md`), 5-Level Architecture and Control Flow (`ARCHITECTURE.md`), Component Contracts (`docs/03-COMPONENT-CONTRACTS.md`), Validation and Assurance (`docs/04-VALIDATION-AND-ASSURANCE.md`), Operational Procedures (`docs/05-OPERATIONAL-PROCEDURES.md`), Architectural Evolution (`docs/06-ARCHITECTURAL-EVOLUTION.md`), and Appendices A–G (`docs/appendices/APPENDICES.md`).
 - **Consequences:** External engineers can understand, operate, validate, audit, and safely extend the entire workflow without reverse-engineering scripts or inferring hidden transitions.
 - **Provenance:** GitHub Engineering Documentation Revision (`2026-11-29`).
+
+### D-019 — Replace Mermaid Diagrams with Theme-Aware SVG Figures and Public References
+
+- **Date:** 2026-11-29
+- **Status:** ACCEPTED
+- **Context:** The engineering publication (D-018) carried four Mermaid diagrams whose default rendering gave the repository a plain, text-only appearance, and the Appendix A source registry was not visible from the repository front page even though the platform vendors upstream skills from `obra/superpowers`, `mattpocock/skills`, and `kunchenguid/lavish-axi`.
+- **Decision:** (1) Author 7 SVG figures (system architecture & lifecycle, enforcement lifecycle, two-role workflow, design principles, sandbox threat model, token economics, benchmark scoreboard) as transparent-background light/dark pairs in `docs/assets/`, embedded contextually via `<picture>` elements; (2) remove all Mermaid diagrams from `README.md`, `ARCHITECTURE.md`, and `docs/02-END-TO-END-WORKFLOW.md` (vendored upstream files under `vendor/` are not modified); (3) add `README.md` Section 10 (References and Acknowledgements) summarizing the Appendix A registry with provenance classifications and licenses; (4) center the README title, badge, and navigation block.
+- **Consequences:** The GitHub front page presents the platform visually in both GitHub themes, upstream authors receive visible credit with pinned provenance, and Appendix C indexes the SVG figures instead of Mermaid sources.
+- **Provenance:** Explicit owner request for a professional visual overhaul with full upstream references (`2026-11-29`).

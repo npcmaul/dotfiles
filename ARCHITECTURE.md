@@ -89,63 +89,17 @@ Every architectural unit below owns a narrow responsibility with explicit inputs
 
 ### 2.1 Guarded Tool Execution and Stop Verification Sequence
 
-```mermaid
-sequenceDiagram
-    participant H as Human Engineer
-    participant B as Primary Builder (agy)
-    participant PG as Policy Guard (PreToolUse)
-    participant VG as Verify Gate (Stop)
-    participant AC as Anti-Cheat Hook
-    participant SB as OS Sandbox (run-bwrap.sh)
-    participant RB as Retry Breaker
-    participant V as Independent Validator (codex)
-
-    H->>B: Task request + W2 grilling answers
-    B->>PG: Tool call JSON (shell / read / write)
-    alt Policy or Domain Violation
-        PG-->>B: deny / exit 2 + stderr reason
-        B->>B: Revise action within policy
-    else Allowed
-        PG-->>B: allow / exit 0
-        B->>B: Apply edit or run bounded command
-    end
-
-    B->>VG: Turn end (Stop hook payload + cwd)
-    VG->>AC: git diff --no-prefix HEAD
-    alt Tampering Detected
-        AC-->>VG: exit 2 + violation list
-        VG->>RB: record_fail(task, gate)
-        RB-->>VG: RETRY_ALLOWED (1..2) or CIRCUIT_OPEN (3)
-        VG-->>B: continue / block (or allow+escalate if CIRCUIT_OPEN)
-    else Diff Clean
-        AC-->>VG: exit 0
-        VG->>SB: Execute .verify-gate.json commands (MemoryMax=4G)
-        SB-->>VG: exit codes + output tails
-        alt Any Command Failed
-            VG->>RB: record_fail(task, gate)
-            VG-->>B: VERIFY_GATE_FAILED (retry n/3)
-        else All Commands Passed
-            VG->>RB: record_pass(task, gate)
-            VG-->>B: PASS (exit 0 / allow)
-            B->>V: codex exec --ephemeral -s read-only (diff)
-            V-->>H: Structured review verdict (APPROVE / REJECT)
-        end
-    end
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/enforcement-lifecycle-dark.svg">
+  <img alt="Guarded tool execution and stop verification sequence" src="docs/assets/enforcement-lifecycle-light.svg" width="100%">
+</picture>
 
 ### 2.2 Retry Breaker and Escalation State Machine
 
-```mermaid
-stateDiagram-v2
-    [*] --> PASS: Gate succeeds (failures = 0)
-    PASS --> RETRY_1: Failure 1 (record_fail)
-    RETRY_1 --> PASS: Root cause fixed & gate passes (record_pass)
-    RETRY_1 --> RETRY_2: Consecutive failure 2 (record_fail)
-    RETRY_2 --> PASS: Root cause fixed & gate passes (record_pass)
-    RETRY_2 --> CIRCUIT_OPEN: Consecutive failure 3 (MAX_RETRIES=3)
-    CIRCUIT_OPEN --> HumanEscalation: Halt autonomous loop & emit raw evidence
-    HumanEscalation --> PASS: Human resolves blocker & resets gate
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/enforcement-lifecycle-dark.svg">
+  <img alt="Retry breaker and escalation state machine (Circuit Breaker band of the enforcement lifecycle figure)" src="docs/assets/enforcement-lifecycle-light.svg" width="100%">
+</picture>
 
 ### 2.3 Parallelism, Delegation, and Context Transfer Rules
 
