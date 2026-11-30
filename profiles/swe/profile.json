@@ -54,6 +54,7 @@
     }
   ],
   "optional_skills": [
+    "axi-tool-design",
     "domain-modeling",
     "diagnosing-bugs",
     "vercel-react-best-practices",

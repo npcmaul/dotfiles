@@ -291,3 +291,20 @@
 - **Decision:** (1) Author 7 SVG figures (system architecture & lifecycle, enforcement lifecycle, two-role workflow, design principles, sandbox threat model, token economics, benchmark scoreboard) as transparent-background light/dark pairs in `docs/assets/`, embedded contextually via `<picture>` elements; (2) remove all Mermaid diagrams from `README.md`, `ARCHITECTURE.md`, and `docs/02-END-TO-END-WORKFLOW.md` (vendored upstream files under `vendor/` are not modified); (3) add `README.md` Section 10 (References and Acknowledgements) summarizing the Appendix A registry with provenance classifications and licenses; (4) center the README title, badge, and navigation block.
 - **Consequences:** The GitHub front page presents the platform visually in both GitHub themes, upstream authors receive visible credit with pinned provenance, and Appendix C indexes the SVG figures instead of Mermaid sources.
 - **Provenance:** Explicit owner request for a professional visual overhaul with full upstream references (`2026-11-29`).
+
+---
+
+### D-020 - Adopt AXI Tool-Design Skill in Layer 2 (`agent`), Defer Browser/GitHub AXI Tools Pending Benchmarks, and Reject Redundant AXI Utilities
+
+- **Date:** 2026-11-30
+- **Status:** ACCEPTED
+- **Context:** Evaluating `axi.md` (`kunchenguid/axi`) against the Two-Layer Platform (`D-014` through `D-017`) showed that its 10 agent-ergonomic CLI design principles directly address output-token bloat and tool-retry loops when authoring custom agent tools and research harnesses.
+Meanwhile, Layer 1 must remain strictly lean (`5` global skills, `home/AGENTS.md <= 60` lines), runtime additions must pass the `<= +30%` overhead guardrail (`D-017`) under a 15 GiB RAM ceiling, and redundant utilities must be rejected.
+- **Decision:**
+  1. Add `profiles/agent/skills/axi-tool-design/SKILL.md` encoding the 10 AXI principles with an explicit boundary preserving strict JSON schemas for machine-to-machine APIs and deterministic verification gates.
+  2. Register `axi-tool-design` as a mandatory Layer 2 skill in `profiles/agent/profile.json` and as an opt-in optional skill in `profiles/swe/profile.json`, keeping it excluded from `ds` and Layer 1 global.
+  3. Defer `chrome-devtools-axi` (`swe --with-web` candidate) pending a live A/B benchmark against `agent-browser` on a real UI (measuring `agentsview` tokens, wall time, and peak RSS), and defer `gh-axi` as an optional Layer 2 tool until active GitHub PR/CI workflows require it.
+  4. Reject `tasks-axi` (duplicates `writing-plans`, `executing-plans`, and `STATE_OFFLOAD.md`) and `quota-axi` (duplicates Layer 1 `agentsview v0.48.0`).
+- **Alternatives Considered:** Adopting the entire AXI tool suite globally in Layer 1 (rejected: violates Two-Layer isolation, adds Chromium/npm surface, and introduces redundant tools); replacing JSON output in `verify_gate.py` and `agent_env.py` with TOON (rejected: breaks existing deterministic JSON contracts and unit tests).
+- **Consequences:** All `agent` domain projects automatically receive SHA256-locked AXI tool-design guidance at zero runtime overhead, Layer 1 remains unchanged, and heavy runtime wrappers remain benchmark-gated before adoption.
+- **Provenance:** Structured `axi.md` architectural evaluation against `D-014` through `D-017` and `tests/test_two_layer_isolation.py` (`2026-11-30`).

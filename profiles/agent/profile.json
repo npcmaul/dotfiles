@@ -4,6 +4,7 @@
   "default_visual_artifact_editor": "lavish-axi",
   "skill_priority": [
     "lavish",
+    "axi-tool-design",
     "domain-modeling",
     "writing-skills"
   ],
@@ -16,6 +17,12 @@
       "name": "lavish",
       "source_rel": "vendor/lavish-axi/skills/lavish",
       "repo": "kunchenguid/lavish-axi",
+      "license": "MIT"
+    },
+    {
+      "name": "axi-tool-design",
+      "source_rel": "profiles/agent/skills/axi-tool-design",
+      "repo": "npcmaul/dotfiles",
       "license": "MIT"
     },
     {

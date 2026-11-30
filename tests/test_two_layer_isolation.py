@@ -50,6 +50,9 @@ class TwoLayerProjectIsolationTests(unittest.TestCase):
             self.assertTrue((swe_dir / ".agents" / "skills" / "swe-e2e-quality" / "SKILL.md").is_file())
             self.assertFalse((agt_dir / ".agents" / "skills" / "swe-e2e-quality").exists())
             self.assertFalse((ds_dir / ".agents" / "skills" / "swe-e2e-quality").exists())
+            self.assertTrue((agt_dir / ".agents" / "skills" / "axi-tool-design" / "SKILL.md").is_file())
+            self.assertFalse((swe_dir / ".agents" / "skills" / "axi-tool-design").exists())
+            self.assertFalse((ds_dir / ".agents" / "skills" / "axi-tool-design").exists())
             for proj in (swe_dir, agt_dir):
                 self.assertTrue((proj / ".agent-env" / "bin" / "lavish-axi").is_file())
                 self.assertTrue((proj / ".agents" / "skills" / "lavish" / "SKILL.md").is_file())
