@@ -45,50 +45,58 @@ class TwoLayerProjectIsolationTests(unittest.TestCase):
                 v = self._run_env("verify-isolation", "--project", str(proj))
                 self.assertEqual(v.returncode, 0, v.stdout + v.stderr)
 
-            # 2. Verify lavish-axi + lavish skill ARE adopted & prioritized #1 in SWE & AI Agent Engineering,
-            #    and rolled-back no-mistakes layer is cleanly absent across all domains
+            # 2. Verify domain-exclusive skills stay isolated AND lavish-axi + lavish-workflow are active across all 3 Layer 2 domains
             self.assertTrue((swe_dir / ".agents" / "skills" / "swe-e2e-quality" / "SKILL.md").is_file())
+            self.assertTrue((swe_dir / ".agents" / "skills" / "swe-intent-intake" / "SKILL.md").is_file())
             self.assertFalse((agt_dir / ".agents" / "skills" / "swe-e2e-quality").exists())
             self.assertFalse((ds_dir / ".agents" / "skills" / "swe-e2e-quality").exists())
             self.assertTrue((agt_dir / ".agents" / "skills" / "axi-tool-design" / "SKILL.md").is_file())
+            self.assertTrue((agt_dir / ".agents" / "skills" / "agent-intent-intake" / "SKILL.md").is_file())
             self.assertFalse((swe_dir / ".agents" / "skills" / "axi-tool-design").exists())
             self.assertFalse((ds_dir / ".agents" / "skills" / "axi-tool-design").exists())
-            for proj in (swe_dir, agt_dir):
+            self.assertTrue((ds_dir / ".agents" / "skills" / "ds-intent-intake" / "SKILL.md").is_file())
+            self.assertFalse((swe_dir / ".agents" / "skills" / "ds-intent-intake").exists())
+            self.assertFalse((agt_dir / ".agents" / "skills" / "ds-intent-intake").exists())
+            for proj in (swe_dir, agt_dir, ds_dir):
                 self.assertTrue((proj / ".agent-env" / "bin" / "lavish-axi").is_file())
+                self.assertTrue((proj / ".agent-env" / "bin" / "lavish-lint").is_file())
                 self.assertTrue((proj / ".agents" / "skills" / "lavish" / "SKILL.md").is_file())
+                self.assertTrue((proj / ".agents" / "skills" / "lavish-workflow" / "SKILL.md").is_file())
                 self.assertFalse((proj / ".agents" / "skills" / "no-mistakes").exists())
                 self.assertFalse((proj / ".no-mistakes.yaml").exists())
                 self.assertTrue((proj / ".codex" / "hooks.json").is_file())
                 self.assertTrue((proj / ".verify-gate.json").is_file())
                 manifest = json.loads((proj / ".agent-env.json").read_text(encoding="utf-8"))
                 self.assertEqual(manifest["skill_priority"][0], "lavish")
+                self.assertEqual(manifest["skill_priority"][1], "lavish-workflow")
                 self.assertNotIn("no-mistakes", manifest["installed_skills"])
                 self.assertNotIn("no-mistakes", manifest["installed_tools"])
                 self.assertEqual(manifest["default_visual_artifact_editor"], "lavish-axi")
 
-            # 3. Verify lavish-axi + lavish & no-mistakes are STRICTLY ABSENT from Data Science
-            self.assertFalse((ds_dir / ".agent-env" / "bin" / "lavish-axi").exists())
-            self.assertFalse((ds_dir / ".agents" / "skills" / "lavish").exists())
-            self.assertFalse((ds_dir / ".agents" / "skills" / "no-mistakes").exists())
-            self.assertFalse((ds_dir / ".no-mistakes.yaml").exists())
-            ds_manifest = json.loads((ds_dir / ".agent-env.json").read_text(encoding="utf-8"))
-            self.assertIsNone(ds_manifest.get("default_visual_artifact_editor"))
-            self.assertIn("lavish-axi", ds_manifest["forbidden_tools"])
-            self.assertIn("agent-browser", ds_manifest["forbidden_tools"])
+            # 3. Verify agent-browser & frontend UI tooling remain STRICTLY ABSENT from Data Science and Agent
+            for non_web in (ds_dir, agt_dir):
+                self.assertFalse((non_web / ".agent-env" / "bin" / "agent-browser").exists())
+                self.assertFalse((non_web / ".agents" / "skills" / "frontend-design").exists())
+                nw_manifest = json.loads((non_web / ".agent-env.json").read_text(encoding="utf-8"))
+                self.assertIn("agent-browser", nw_manifest["forbidden_tools"])
+                self.assertIn("frontend-design", nw_manifest["forbidden_skills"])
 
-            # 4. Attempting to add lavish-axi tool or lavish skill to Data Science MUST FAIL CLOSED (exit 2)
-            bad_tool = self._run_env("add-tool", "--project", str(ds_dir), "--tool", "lavish-axi")
+            # 4. Attempting to add forbidden agent-browser or frontend-design to Data Science MUST FAIL CLOSED (exit 2)
+            bad_tool = self._run_env("add-tool", "--project", str(ds_dir), "--tool", "agent-browser")
             self.assertEqual(bad_tool.returncode, 2)
             self.assertIn("strictly forbidden", bad_tool.stderr)
 
+            sk_fe_ds = root / "fe_probe"
+            sk_fe_ds.mkdir()
+            (sk_fe_ds / "SKILL.md").write_text("---\nname: frontend-design\ndescription: ui\n---\n# UI\n")
             bad_skill = self._run_env(
                 "add-skill",
                 "--project",
                 str(ds_dir),
                 "--skill",
-                "lavish",
+                "frontend-design",
                 "--source",
-                str(REPO_ROOT / "vendor" / "lavish-axi" / "skills" / "lavish"),
+                str(sk_fe_ds),
             )
             self.assertEqual(bad_skill.returncode, 2)
             self.assertIn("forbidden", bad_skill.stderr)
@@ -112,9 +120,9 @@ class TwoLayerProjectIsolationTests(unittest.TestCase):
             self.assertIn(f"ACTIVE:swe:{swe_dir}/.agent-env/bin/lavish-axi", shell_probe.stdout)
             self.assertIn("DEACT:none:missing", shell_probe.stdout)
 
-            # 6. Activated Data Science shell deterministically blocks lavish-axi with exit code 2
+            # 6. Activated Data Science shell deterministically blocks agent-browser with exit code 2
             ds_shell = subprocess.run(
-                ["bash", "-c", f'source "{ds_dir}/.agent-env/activate.sh" && lavish-axi --help'],
+                ["bash", "-c", f'source "{ds_dir}/.agent-env/activate.sh" && agent-browser --help'],
                 capture_output=True,
                 text=True,
                 check=False,

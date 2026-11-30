@@ -289,7 +289,7 @@ class LavishWorkflowBenchmarkTests(unittest.TestCase):
                 )
 
     def test_bm4_and_bm6_isolation_share_guard_and_lavish_hygiene(self) -> None:
-        """BM-4 & BM-6: Enforce Layer 2 isolation (swe+agent allowed, ds blocked), block lavish-axi share, flag .lavish/."""
+        """BM-4 & BM-6: Enforce 3-domain Layer 2 Lavish + domain intake isolation, block agent-browser in ds/agent, block share, flag .lavish/."""
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)
             swe_dir = root / "proj_swe"
@@ -301,23 +301,42 @@ class LavishWorkflowBenchmarkTests(unittest.TestCase):
                 ok, errs = agent_env.verify_isolation(proj, REPO_ROOT)
                 self.assertTrue(ok, errs)
 
-            # swe & agent receive lavish-workflow skill + lavish-lint; ds receives neither
-            for proj in (swe_dir, agt_dir):
+            # All 3 Layer 2 domains receive lavish-workflow + lavish-lint + their own domain intake skill
+            for proj, intake in (
+                (swe_dir, "swe-intent-intake"),
+                (agt_dir, "agent-intent-intake"),
+                (ds_dir, "ds-intent-intake"),
+            ):
                 self.assertTrue((proj / ".agents" / "skills" / "lavish-workflow" / "SKILL.md").is_file())
+                self.assertTrue((proj / ".agents" / "skills" / intake / "SKILL.md").is_file())
                 self.assertTrue((proj / ".agent-env" / "bin" / "lavish-lint").is_file())
-            self.assertFalse((ds_dir / ".agents" / "skills" / "lavish-workflow").exists())
-            self.assertFalse((ds_dir / ".agent-env" / "bin" / "lavish-lint").exists())
-            self.assertFalse((ds_dir / ".agent-env" / "pkg").exists())
 
-            # PreToolUse blocks direct node .../lavish-axi/dist/cli.mjs and lavish-lint in ds
+            # agent-browser remains absent & blocked in ds and agent; PreToolUse blocks direct node agent-browser & lavish-axi in custom forbidden policy
+            for non_web in (ds_dir, agt_dir):
+                self.assertFalse((non_web / ".agent-env" / "bin" / "agent-browser").exists())
+                for cmd in (
+                    "agent-browser open http://localhost:3000",
+                    "npx -y agent-browser open http://localhost:3000",
+                    "node /tmp/x/node_modules/agent-browser/cli.mjs",
+                ):
+                    blocked = agent_policy_guard.evaluate_command(cmd, cwd=str(non_web))
+                    self.assertIsNotNone(blocked, f"Expected non-web block for: {cmd}")
+
+            # Verify generic PreToolUse enforcement if a project explicitly forbids lavish-axi
+            custom_forb = root / "custom_forb"
+            custom_forb.mkdir()
+            (custom_forb / ".agent-env.json").write_text(
+                json.dumps({"domain": "custom", "forbidden_tools": ["lavish-axi"]}),
+                encoding="utf-8",
+            )
             for cmd in (
                 "node /tmp/x/.agent-env/pkg/node_modules/lavish-axi/dist/cli.mjs --help",
                 "lavish-lint report.html",
             ):
-                blocked = agent_policy_guard.evaluate_command(cmd, cwd=str(ds_dir))
-                self.assertIsNotNone(blocked, f"Expected ds block for: {cmd}")
+                blocked = agent_policy_guard.evaluate_command(cmd, cwd=str(custom_forb))
+                self.assertIsNotNone(blocked, f"Expected custom forbidden block for: {cmd}")
 
-            # BM-6: PreToolUse blocks unauthorized lavish-axi share in ALL domains (including swe)
+            # BM-6: PreToolUse blocks unauthorized lavish-axi share in ALL domains (including swe & ds)
             for share_cmd in (
                 "lavish-axi share .lavish/plan.html",
                 "npx -y lavish-axi@0.1.99 share --private .lavish/plan.html",
@@ -342,6 +361,90 @@ class LavishWorkflowBenchmarkTests(unittest.TestCase):
             )
             self.assertNotEqual(hyg_fail.returncode, 0)
             self.assertIn(".lavish/draft.html", hyg_fail.stdout)
+
+    def test_bm7_grilling_on_lavish_bottom_frontier_and_refinement_contract(self) -> None:
+        """BM-7: Enforce bottom #grilling-frontier placement, selectable outcome options, styling lock, and in-place refinement."""
+        grilling_r1 = """<!doctype html>
+<html lang="en" data-theme="luxury" data-lavish-annotate="off">
+<head><meta charset="utf-8"><title>W2 Grilling</title><style>body{margin:0;}</style></head>
+<body>
+  <main>
+    <section id="sec-brief">
+      <h1>Outcome Brief</h1>
+      <svg width="200" height="40"><rect width="200" height="40"/></svg>
+      <button type="button" onclick="window.lavish.queuePrompt('Elaborate sec-brief', { tag: 'elaborate', queueKey: 'elab-brief' })">Queue: Elaborate this section</button>
+    </section>
+    <section id="grilling-frontier">
+      <h2>Active Grilling Frontier (Round 1)</h2>
+      <form data-lavish-question="q1-outcome" onsubmit="event.preventDefault(); window.lavish.queuePrompt('Q1 settled', { tag: 'grilling-batch', data: { items: [{ id: 'q1-outcome', answer: 'local-first' }] } });">
+        <label><input type="radio" name="q1" value="local-first" checked> (Recommended) Local-first instant workflow</label>
+        <label><input type="radio" name="q1" value="cloud-sync"> Cloud-synced workspace</label>
+        <button type="submit">Queue All Frontier Answers</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>
+"""
+        grilling_r2_refined = """<!doctype html>
+<html lang="en" data-theme="luxury" data-lavish-annotate="off">
+<head><meta charset="utf-8"><title>W2 Grilling (Refined)</title><style>body{margin:0;}</style></head>
+<body>
+  <script type="application/json" data-lavish-revisions>
+  [{"id": "r2", "label": "Round 2", "timestamp": "2026-11-30T16:15:00Z", "summary": "Settled local-first outcome and refined architecture"}]
+  </script>
+  <main>
+    <section id="sec-brief" data-lavish-revision="r2">
+      <h1>Refined Outcome & Architecture (Local-First)</h1>
+      <svg width="200" height="40"><rect width="200" height="40"/></svg>
+      <button type="button" onclick="window.lavish.queuePrompt('Elaborate sec-brief', { tag: 'elaborate', queueKey: 'elab-brief' })">Queue: Elaborate this section</button>
+    </section>
+    <section id="grilling-frontier" data-lavish-approval-gate="ready">
+      <h2>All Decisions Settled - Approve Plan & Start Build</h2>
+      <button type="button" onclick="window.lavish.queuePrompt('Approve refined plan and start W4 build', { tag: 'approval' })">Queue Approval</button>
+    </section>
+  </main>
+</body>
+</html>
+"""
+        misplaced_frontier = """<!doctype html>
+<html lang="en" data-theme="luxury" data-lavish-annotate="off">
+<head><meta charset="utf-8"><title>Bad Order</title><style>body{margin:0;}</style></head>
+<body>
+  <main>
+    <section id="grilling-frontier">
+      <form data-lavish-question="q1"><input type="radio" name="q1" value="a"><button type="submit" onclick="window.lavish.queuePrompt('a', { tag: 'elaborate' })">Go</button></form>
+    </section>
+    <section id="trailing-dump"><p>Sequential dump after frontier</p></section>
+  </main>
+</body>
+</html>
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            p_r1 = root / "w2-r1.html"
+            p_r2 = root / "w2-r2.html"
+            p_bad = root / "w2-bad.html"
+            p_r1.write_text(grilling_r1, encoding="utf-8")
+            p_r2.write_text(grilling_r2_refined, encoding="utf-8")
+            p_bad.write_text(misplaced_frontier, encoding="utf-8")
+
+            res_r1 = lavish_lint.lint_artifact(p_r1, mode="grilling")
+            self.assertTrue(res_r1["passed"], res_r1["errors"])
+            self.assertTrue(res_r1["checks"]["frontier_is_last_section"])
+            self.assertTrue(res_r1["checks"]["has_design_style"])
+            self.assertTrue(res_r1["checks"]["has_svg_diagram"])
+            self.assertGreaterEqual(res_r1["checks"]["frontier_option_controls"], 2)
+
+            res_r2 = lavish_lint.lint_artifact(p_r2, mode="grilling", require_revision=True)
+            self.assertTrue(res_r2["passed"], res_r2["errors"])
+            self.assertTrue(res_r2["checks"]["has_approval_gate"])
+            self.assertEqual(res_r2["checks"]["frontier_question_count"], 0)
+            self.assertEqual(res_r2["checks"]["declared_revisions"], ["r2"])
+
+            res_bad = lavish_lint.lint_artifact(p_bad, mode="grilling")
+            self.assertFalse(res_bad["passed"])
+            self.assertTrue(any("LAST `<section>`" in e for e in res_bad["errors"]))
 
 
 if __name__ == "__main__":

@@ -1,49 +1,59 @@
 ---
 name: lavish-workflow
-description: Enforce the deterministic Layer 2 Lavish Editor operating protocol - mandatory playbook input controls, single-session in-place revisions with data-lavish-revisions, poll vs reply feedback delivery, offline sandbox execution, and publication safety. Use whenever creating, revising, serving, or polling any Lavish HTML artifact.
+description: Enforce the deterministic Layer 2 Grilling-on-Lavish operating protocol across swe, agent, and ds - outcome-first selectable options pinned at the bottom (#grilling-frontier), in-place refinement (never sequential append bloat), mandatory playbook input controls, data-lavish-revisions, poll vs reply feedback delivery, and offline sandbox execution. Use whenever running W2/W3 grilling, planning, or creating/revising any Lavish HTML artifact.
 license: MIT
 ---
 
-# Lavish Editor Operating Protocol (Layer 2)
+# Grilling-on-Lavish Operating Protocol (Layer 2: `swe`, `agent`, `ds`)
 
-This companion contract supplements the upstream `lavish` skill (`lavish-axi@0.1.99`) for `swe` and `agent` repositories.
+This companion contract unifies Matt Pocock's Design-Tree Frontier (`grilling` backend) with Kun Chen's Lavish Editor (`lavish-axi@0.1.99` frontend) so the user operates seamlessly in the browser after a single initial terminal prompt.
 
-## 1. Playbook Gate Rule (Before Writing HTML)
+## 1. Playbook Gate and Visual Standard Lock
 
-Run `lavish-axi design` and every matching `lavish-axi playbook <id>` before authoring an artifact.
-Whenever an artifact involves option selection, architecture decisions, plan approval, scope confirmation, triage tables, or multi-section review, you MUST open `lavish-axi playbook input` in addition to `plan`, `comparison`, `diagram`, or `table`.
-Build every decision/plan artifact with:
-- Leading `<!doctype html>` and zero root-prefixed (`/`) local asset paths.
-- `data-lavish-annotate="off"` on `<html>` for decision/form pages (leave `"on"` for visual/UI layout reviews).
-- Each decision wrapped in `<form data-lavish-question="<stable-id>">` using native controls (`radio`, `checkbox`, `select`, `textarea`) that update local state only, paired with one submit button calling `window.lavish.queuePrompt(...)`.
-- A compact native `<button type="button">` ("Queue: Elaborate this section") on each major section calling `window.lavish.queuePrompt("Elaborate section <id> (<title>): ...", { tag: "elaborate", queueKey: "elab-<id>", text: "Elaborate: <title>", element: this.closest("section") })`.
+Before writing or revising HTML, run `lavish-axi design` and every matching `lavish-axi playbook <id>`.
+For every grilling, planning, comparison, triage, or pipeline-design artifact, you MUST open `lavish-axi playbook input` alongside `plan`, `comparison`, `diagram`, or `table`.
+Preserve Lavish visual quality on every round:
+- Leading `<!doctype html>`, `<html data-theme="luxury" data-lavish-annotate="off">` (leave annotate `"on"` only on visual/UI layout mockups), Tailwind v4 + DaisyUI v5 CDN fallback (or subject project design system), and `layout_safety_snippet` (`min-width: 0`, `overflow-wrap: anywhere`).
+- Show, do not tell: render system architecture, decision trees, or CRISP-DM pipelines as clean inline SVG figures paired with compact cards and tables.
+- Zero root-prefixed (`/`) local asset paths.
 
-## 2. Pre-Serve Contract Lint
+## 2. Canonical 3-Zone Layout and Outcome-First Options
 
-Before opening or reloading any artifact in the browser, run the offline contract linter:
-- First draft (`r1`): `lavish-lint --mode decision --require-elaborate .lavish/<artifact>.html` (or `--mode visual` for pure non-decision mockups).
-- Revisions (`r2+`): `lavish-lint --mode decision --revision .lavish/<artifact>.html`.
-Fix every exit-2 violation before invoking `lavish-axi <html-file>`.
+Every Grilling-on-Lavish artifact under `.lavish/` (for example `.lavish/w2-grilling.html`) uses this exact 3-zone structure:
+1. **Top Zone (Intent Brief & Live Design Tree):** Concise problem brief, round progress (`Round N | Settled: X | Open Frontier: Y`), and visual inline SVG showing settled vs open branches.
+2. **Middle Zone (Living Architecture / Plan / Pipeline):** The synthesized, authoritative proposal translating the user's settled outcomes into concrete system/pipeline design.
+Every major `<section>` in the Middle Zone MUST carry a compact native `<button type="button">` ("Queue: Elaborate this section") invoking `window.lavish.queuePrompt("Elaborate section <id> (<title>): ...", { tag: "elaborate", queueKey: "elab-<id>", text: "Elaborate: <title>", element: this.closest("section") })`.
+3. **Bottom Zone (`<section id="grilling-frontier">`, ALWAYS last before `</main>`):** Presents ONLY the currently unblocked frontier questions as selectable native option cards (`<form data-lavish-question="<stable-id>">` with `radio`/`checkbox` choices, 1 clearly marked **Recommended** option, optional short note textarea) plus a single 1-click **"Queue All Frontier Answers"** button calling `window.lavish.queuePrompt(...)` once with the full selected batch.
 
-## 3. Single-Session Lifecycle and Revision Policy
+**Outcome-First Question Rule:**
+Ask questions strictly in terms of **outcomes, target users, urgency, acceptable trade-offs, risk tolerance, and success criteria** - NEVER ask raw implementation/component questions (database engines, frameworks, libraries) before intent is settled.
+Translate settled user outcomes into technical architecture in the Middle Zone so the user validates visually rather than designing components from scratch.
 
-Maintain **1 living HTML artifact per workflow stage** under `.lavish/` (for example `.lavish/w2-design-review.html` or `.lavish/w3-architecture-plan.html`).
-When applying reviewer feedback within the same stage, update that exact HTML file in-place so the session URL, `sessionStorage` state, and scroll position remain preserved.
-On `r2+` revisions, embed `<script type="application/json" data-lavish-revisions>` (array of `{ id, label, timestamp, summary }`, max 6 entries) and mark edited or added blocks with `data-lavish-revision="<id>"`.
-Create a separate HTML file only when starting an independent workflow stage or after the user explicitly ended the previous session via **Send & End**.
-Keep `.lavish/` in `.gitignore` and use `lavish-axi export` when persisting a standalone copy into `docs/`.
+## 3. Refinement, Never Sequential Addition (Anti-Bloat Contract)
 
-## 4. Feedback Delivery Contract (`poll` vs `reply`)
+Maintain **1 living HTML file per workflow stage** under `.lavish/`.
+On every feedback round (`r2+`), **refine the existing artifact in-place**:
+- Integrate settled answers directly into the relevant Middle Zone sections and inline SVG diagrams with sharper specificity.
+- **Remove** every resolved question from `#grilling-frontier` (never leave answered questions or append "Round 2 Notes" / sequential changelog walls).
+- Append one entry to `<script type="application/json" data-lavish-revisions>` (`{ id, label, timestamp, summary }`, max 6 entries) and mark only edited/added DOM blocks with `data-lavish-revision="<id>"`.
+- When Open Frontier reaches `0`, replace `#grilling-frontier` choices with an **Approval Gate** ("All Decisions Settled - Approve Plan & Start Build") so the user clicks **Send & End**.
 
-Never leave reviewer queues stranded in the Lavish server:
+## 4. Pre-Serve Lint and Feedback Delivery (`poll` vs `reply`)
+
+Before opening or reloading any artifact, run the offline contract linter:
+- First draft (`r1`): `lavish-lint --mode grilling .lavish/<artifact>.html`.
+- Revisions (`r2+`): `lavish-lint --mode grilling --revision .lavish/<artifact>.html`.
+Fix every exit-2 violation before calling `lavish-axi <html-file>`.
+
+Never leave browser queues stranded:
 - **Awaiting input (default):** Immediately after `lavish-axi <html-file>`, run `lavish-axi poll <html-file> --owner "<harness>-<session>"`.
-- **After applying feedback and revising the HTML:** Run `lavish-axi poll <html-file> --owner "<harness>-<session>" --agent-reply "<concise summary>"` so the reply is posted and waiting resumes atomically.
-- **Harness transport:** In Antigravity (`agy`), run `poll` via `run_command` with `BypassSandbox: true` and `WaitMsBeforeAsync: 500` (completion-aware background task; never use `nohup`, shell `&`, or `disown`). In Codex (`codex`), run `poll` attached in the foreground.
-- **Terminal hand-back only:** Use `lavish-axi reply <html-file> --agent-reply "..."` ONLY when handing back a final non-interactive result without waiting for further browser feedback, followed by `lavish-axi end <html-file>` when concluding the review.
-- **Session etiquette:** On `browser_disconnected`, ask the user whether to reopen or end and do neither uninvited. On `Send & End`, process the final feedback batch once, stop polling, and never pass `--reopen` uninvited.
+- **After revising the artifact:** Run `lavish-axi poll <html-file> --owner "<harness>-<session>" --agent-reply "<concise summary of refined sections and remaining frontier count>"`.
+- **Harness transport:** In Antigravity (`agy`), run `poll` via `run_command` with `BypassSandbox: true` and `WaitMsBeforeAsync: 500` (tracked completion-aware background task; never `nohup`, shell `&`, or `disown`). In Codex (`codex`), run `poll` attached in the foreground.
+- **Terminal hand-back only:** Use `lavish-axi reply` ONLY when returning a final non-interactive reply without further polling, followed by `lavish-axi end <html-file>`.
+- On `browser_disconnected`, ask the user whether to reopen or end. On `Send & End`, consume the final batch once, stop polling, and never reopen uninvited.
 
-## 5. Sandbox and Security Discipline
+## 5. Sandbox and Hygiene Discipline
 
-Read-only subcommands (`--help`, `design`, `playbook <id>`, `export`, `lavish-lint`) run offline inside the sandbox via `.agent-env/bin/lavish-axi` backed by `.agent-env/pkg/`.
-Use `BypassSandbox: true` strictly for single localhost server commands (`lavish-axi <file>`, `poll`, `reply`, `end`, `stop`).
-Keep `LAVISH_AXI_HOST=127.0.0.1` by default and never execute `lavish-axi share` without explicit user approval.
+Run read-only commands (`--help`, `design`, `playbook <id>`, `export`, `lavish-lint`) offline inside the sandbox via `.agent-env/bin/lavish-axi`.
+Reserve `BypassSandbox: true` strictly for localhost server commands (`lavish-axi <file>`, `poll`, `reply`, `end`, `stop`).
+Keep `.lavish/` in `.gitignore`, keep `LAVISH_AXI_HOST=127.0.0.1` by default, and never run `lavish-axi share` without explicit user approval.

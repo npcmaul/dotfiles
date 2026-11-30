@@ -5,6 +5,7 @@
   "skill_priority": [
     "lavish",
     "lavish-workflow",
+    "swe-intent-intake",
     "swe-e2e-quality",
     "improve-codebase-architecture",
     "writing-plans",
@@ -26,6 +27,12 @@
     {
       "name": "lavish-workflow",
       "source_rel": "profiles/swe/skills/lavish-workflow",
+      "repo": "npcmaul/dotfiles",
+      "license": "MIT"
+    },
+    {
+      "name": "swe-intent-intake",
+      "source_rel": "profiles/swe/skills/swe-intent-intake",
       "repo": "npcmaul/dotfiles",
       "license": "MIT"
     },

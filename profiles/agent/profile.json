@@ -5,6 +5,7 @@
   "skill_priority": [
     "lavish",
     "lavish-workflow",
+    "agent-intent-intake",
     "axi-tool-design",
     "domain-modeling",
     "writing-skills"
@@ -23,6 +24,12 @@
     {
       "name": "lavish-workflow",
       "source_rel": "profiles/swe/skills/lavish-workflow",
+      "repo": "npcmaul/dotfiles",
+      "license": "MIT"
+    },
+    {
+      "name": "agent-intent-intake",
+      "source_rel": "profiles/agent/skills/agent-intent-intake",
       "repo": "npcmaul/dotfiles",
       "license": "MIT"
     },

@@ -1,14 +1,37 @@
 {
   "domain": "ds",
-  "description": "Agentic Data Science Pipeline environment (CRISP-DM) using local-first DuckDB + Polars lazy execution, semantic lineage cards, and anti-leakage contracts. Explicitly excludes lavish-axi and frontend/UI tooling.",
-  "mandatory_tools": ["python3", "duckdb", "sqlite3", "pytest", "ruff"],
-  "optional_tools": {},
-  "mandatory_skills": [],
-  "optional_skills": ["domain-modeling"],
-  "forbidden_tools": ["lavish-axi", "agent-browser"],
-  "forbidden_skills": [
+  "description": "Agentic Data Science Pipeline environment (CRISP-DM) using local-first DuckDB + Polars lazy execution, semantic lineage cards, anti-leakage contracts, and Layer 2 Lavish Editor visual CRISP-DM planning. Explicitly excludes agent-browser and frontend/UI framework tooling.",
+  "default_visual_artifact_editor": "lavish-axi",
+  "skill_priority": [
     "lavish",
     "lavish-workflow",
+    "ds-intent-intake"
+  ],
+  "mandatory_tools": ["lavish-axi", "python3", "duckdb", "sqlite3", "pytest", "ruff"],
+  "optional_tools": {},
+  "mandatory_skills": [
+    {
+      "name": "lavish",
+      "source_rel": "vendor/lavish-axi/skills/lavish",
+      "repo": "kunchenguid/lavish-axi",
+      "license": "MIT"
+    },
+    {
+      "name": "lavish-workflow",
+      "source_rel": "profiles/swe/skills/lavish-workflow",
+      "repo": "npcmaul/dotfiles",
+      "license": "MIT"
+    },
+    {
+      "name": "ds-intent-intake",
+      "source_rel": "profiles/ds/skills/ds-intent-intake",
+      "repo": "npcmaul/dotfiles",
+      "license": "MIT"
+    }
+  ],
+  "optional_skills": ["domain-modeling"],
+  "forbidden_tools": ["agent-browser"],
+  "forbidden_skills": [
     "find-skills",
     "caveman-compress",
     "vercel-react-best-practices",

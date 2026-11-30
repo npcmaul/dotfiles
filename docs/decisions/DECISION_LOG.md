@@ -324,3 +324,19 @@ Meanwhile, Layer 1 must remain strictly lean (`5` global skills, `home/AGENTS.md
 - **Alternatives Considered:** Exposing `~/.npm` read-only inside `run-bwrap.sh` (rejected: weakens `$HOME` masking and still fails inside harness sandboxes that scope strictly to `$WORKSPACE`); disabling `lavish-axi` in `agent` (rejected per explicit owner decision keeping `lavish-axi` enabled in both `swe` and `agent`).
 - **Consequences:** Read-only Lavish CLI queries execute offline inside sandboxes without network hangs, HTML decision artifacts are deterministically linted before serving, browser queues are delivered reliably via `poll`, Layer 1 remains zero-`lavish`, and accidental public `ht-ml.app` uploads or committed `.lavish/` files are blocked.
 - **Provenance:** Read-only `lavish-axi` incident audit, live `run-bwrap.sh` offline probe (`1138 ms`), and verified `tests/test_lavish_workflow.py` BM-1..BM-6 suite (`2026-11-30`).
+
+---
+
+### D-022 - Unify Outcome-First Grilling-on-Lavish Across All Three Layer 2 Domains (`swe`, `agent`, `ds`) with Refinement-In-Place Enforcement
+
+- **Date:** 2026-11-30
+- **Status:** ACCEPTED (Supersedes `D-014` `ds` exclusion for `lavish-axi` only; retains Layer 1 global exclusion and `ds`/`agent` `agent-browser` + frontend UI exclusions)
+- **Context:** Operators reviewing complex CRISP-DM data pipelines (`ds`), agent harnesses (`agent`), and deployment software (`swe`) benefit from a single seamless visual workflow where terminal interaction happens once (initial prompt) and all subsequent `grilling` rounds happen visually inside Lavish Editor with outcome-first selectable options pinned at the bottom (`#grilling-frontier`) and in-place architectural refinement rather than sequential append bloat.
+- **Decision:**
+  1. Enable Layer 2 `lavish-axi`, `lavish`, `lavish-workflow`, and `lavish-lint` across all three domains (`swe`, `agent`, and `ds`) while keeping `lavish` strictly absent from Layer 1 (`home.nix` / `~/.agents/skills/`) and keeping `agent-browser` plus all frontend/UI framework skills strictly forbidden (`exit 2`) in `ds` and `agent`.
+  2. Add three domain-specific outcome-first Round 0 intake skills (`swe-intent-intake`, `agent-intent-intake`, `ds-intent-intake`) so each domain starts with problem, target user/decision, urgency, and risk-tolerance choices rather than premature technical component questions.
+  3. Upgrade `profiles/swe/skills/lavish-workflow/SKILL.md` and `home/ops/lavish_lint.py --mode grilling` to deterministically enforce the 3-zone layout, styling lock, bottom-pinned `<section id="grilling-frontier">` selectable options, per-section elaboration buttons, and in-place refinement (`data-lavish-revisions`, removing resolved questions).
+  4. Add BM-7 (`test_bm7_grilling_on_lavish_bottom_frontier_and_refinement_contract`) and update `H5` in `benchmarks/run_benchmarks.py`.
+- **Alternatives Considered:** Keeping `ds` terminal-only for `grilling` (rejected: forces terminal-only planning for complex multi-stage CRISP-DM pipelines); allowing append-only HTML updates across rounds (rejected: causes progressive visual bloat and stale open questions).
+- **Consequences:** All three Layer 2 domains share one deterministic, offline-safe, browser-driven Grilling-on-Lavish workflow with domain-tailored outcome-first intake, zero Layer 1 pollution, and measurable KPI improvements validated by BM-1..BM-7 and `H1`..`H5`.
+- **Provenance:** Owner architecture directive (`2026-11-30`), `tests/test_lavish_workflow.py` BM-1..BM-7, and `benchmarks/run_benchmarks.py` `H1`..`H5`.

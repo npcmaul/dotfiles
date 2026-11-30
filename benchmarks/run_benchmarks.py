@@ -8,7 +8,7 @@ Measures actual runtime behavior (zero fabricated metrics, explicit disclosure o
   H3: Deterministic static context-footprint reduction (raw repo vs CLI-first; eager skills vs progressive disclosure)
       [Explicitly scoped to static context footprint; production Cost-per-Accepted-Task requires live session telemetry via agentsview]
   H4: End-to-end runnable domain smoke tests (SWE + AI Agent 4-pattern multi-turn/multi-agent pytest + CRISP-DM DuckDB/Polars + dynamic KB)
-  H5: Two-Layer Capability Isolation (lavish-axi adopted in SWE & AI Agent Engineering, exit-2 blocked in Data Science, absent globally)
+  H5: Two-Layer Capability Isolation (lavish-axi + Grilling-on-Lavish adopted across Layer 2 swe/agent/ds, agent-browser exit-2 blocked in agent/ds, lavish absent globally)
 """
 
 from __future__ import annotations
@@ -317,27 +317,27 @@ def run_h5_two_layer_isolation() -> dict[str, Any]:
 
         lavish_in_swe = (swe / ".agent-env" / "bin" / "lavish-axi").is_file() and (swe / ".agents" / "skills" / "lavish" / "SKILL.md").is_file()
         lavish_in_agt = (agt / ".agent-env" / "bin" / "lavish-axi").is_file() and (agt / ".agents" / "skills" / "lavish" / "SKILL.md").is_file()
-        lavish_absent_ds = not (ds / ".agent-env" / "bin" / "lavish-axi").exists() and not (ds / ".agents" / "skills" / "lavish").exists()
+        lavish_in_ds = (ds / ".agent-env" / "bin" / "lavish-axi").is_file() and (ds / ".agents" / "skills" / "lavish" / "SKILL.md").is_file()
         lavish_absent_global = not (pathlib.Path.home() / ".agents" / "skills" / "lavish").exists()
 
-        ds_blocked = False
+        ds_browser_blocked = False
         try:
-            agent_env.add_tool(ds, "lavish-axi")
+            agent_env.add_tool(ds, "agent-browser")
         except PermissionError:
-            ds_blocked = True
+            ds_browser_blocked = True
 
         iso_swe, _ = agent_env.verify_isolation(swe, REPO_ROOT)
         iso_agt, _ = agent_env.verify_isolation(agt, REPO_ROOT)
         iso_ds, _ = agent_env.verify_isolation(ds, REPO_ROOT)
 
-    passed = all((lavish_in_swe, lavish_in_agt, lavish_absent_ds, lavish_absent_global, ds_blocked, iso_swe, iso_agt, iso_ds))
+    passed = all((lavish_in_swe, lavish_in_agt, lavish_in_ds, lavish_absent_global, ds_browser_blocked, iso_swe, iso_agt, iso_ds))
     return {
         "id": "H5",
         "status": "PASS" if passed else "FAIL",
         "lavish_in_swe": lavish_in_swe,
         "lavish_in_ai_agent": lavish_in_agt,
-        "lavish_absent_data_science": lavish_absent_ds,
-        "lavish_blocked_in_ds_policy": ds_blocked,
+        "lavish_in_data_science": lavish_in_ds,
+        "agent_browser_blocked_in_ds": ds_browser_blocked,
         "lavish_absent_global": lavish_absent_global,
     }
 
@@ -353,7 +353,7 @@ def build_markdown_table(results: dict[str, Any]) -> str:
             f"| **H2 — Hardened Red-Team Gates** | Dilution + TS skip exit: `{h2['anti_cheat_dilution_and_ts_exit']}`; empty `.verify-gate.json` exit: `{h2['empty_verify_gate_exit']}`; `ALLOW_GUARD_CHANGE` denied: `{h2['allow_guard_change_blocked']}`; `retry_breaker`: `{h2['retry_breaker_sequence']}` | **{h2['status']}** |",
             f"| **H3 — Static Context Footprint** | Raw repo (`{h3['raw_repo_tokens']}` tok) -> CLI filtered (`{h3['cli_filtered_tokens']}` tok): **`-{h3['cli_reduction_pct']}%`**; Eager global skills (`{h3['eager_global_skills_tokens']}` tok) -> Progressive 1-skill (`{h3['progressive_1skill_tokens']}` tok): **`-{h3['progressive_reduction_pct']}%`** *(static footprint; live Cost-per-Accepted-Task tracked via `agentsview`)* | **{h3['status']}** |",
             f"| **H4 — 3-Domain Readiness** | SWE working-tree anti-cheat: `{h4['swe_contract_and_working_tree_anticheat']}`; AI Agent 4-pattern `pytest` exit: `{h4['ai_agent_4pattern_pytest_exit']}`; CRISP-DM DuckDB+Polars + dynamic KB + stale-cache caught: `{h4['crisp_dm_duckdb_polars_dynamic_kb']}` | **{h4['status']}** |",
-            f"| **H5 — Two-Layer Isolation** | `lavish-axi` in SWE: `{h5['lavish_in_swe']}`; in AI Agent: `{h5['lavish_in_ai_agent']}`; absent & blocked in DS: `{h5['lavish_absent_data_science']}/{h5['lavish_blocked_in_ds_policy']}`; absent globally: `{h5['lavish_absent_global']}` | **{h5['status']}** |",
+            f"| **H5 - Two-Layer Isolation** | `lavish-axi` in `swe`/`agent`/`ds`: `{h5['lavish_in_swe']}/{h5['lavish_in_ai_agent']}/{h5['lavish_in_data_science']}`; `agent-browser` blocked in `ds`: `{h5['agent_browser_blocked_in_ds']}`; `lavish` absent globally: `{h5['lavish_absent_global']}` | **{h5['status']}** |",
         ]
     )
 

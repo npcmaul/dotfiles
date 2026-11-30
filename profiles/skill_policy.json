@@ -25,7 +25,7 @@
     "agentsview": { "decision": "global_profile", "repo": "kenn-io/agentsview", "version": "0.48.0" },
     "obra/superpowers": { "decision": "global_profile_migrated", "repo": "obra/superpowers", "replaced": "6 legacy built-in skills" },
     "mattpocock/skills": { "decision": "split_global_and_project_migrated", "repo": "mattpocock/skills" },
-    "lavish-axi": { "decision": "project_mandatory", "repo": "kunchenguid/lavish-axi", "allowed_domains": ["swe", "agent"], "forbidden_domains": ["ds"] },
+    "lavish-axi": { "decision": "project_mandatory", "repo": "kunchenguid/lavish-axi", "allowed_domains": ["swe", "agent", "ds"], "forbidden_domains": [] },
     "no-mistakes": { "decision": "rolled_back_empirical_overhead", "repo": "kunchenguid/no-mistakes", "version": "1.111.0", "reason": "Phase 2 live benchmark measured +289% wall-time (67.05s vs 17.22s) and +408% input / +447% output token overhead vs codex exec -s read-only, breaching the <=30% guardrail and exhausting Codex quota without raising first-pass acceptance." },
     "agent-browser": { "decision": "project_optional", "repo": "vercel-labs/agent-browser", "allowed_domains": ["swe"] },
     "trailofbits/skills": { "decision": "project_optional", "repo": "trailofbits/skills", "allowed_domains": ["swe", "agent"] },
