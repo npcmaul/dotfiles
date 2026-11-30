@@ -4,6 +4,7 @@
   "default_visual_artifact_editor": "lavish-axi",
   "skill_priority": [
     "lavish",
+    "swe-e2e-quality",
     "improve-codebase-architecture",
     "writing-plans",
     "executing-plans",
@@ -19,6 +20,12 @@
       "name": "lavish",
       "source_rel": "vendor/lavish-axi/skills/lavish",
       "repo": "kunchenguid/lavish-axi",
+      "license": "MIT"
+    },
+    {
+      "name": "swe-e2e-quality",
+      "source_rel": "profiles/swe/skills/swe-e2e-quality",
+      "repo": "npcmaul/dotfiles",
       "license": "MIT"
     },
     {

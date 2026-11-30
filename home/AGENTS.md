@@ -28,4 +28,12 @@ Static user-profile defaults across active coding harnesses (append-only prefix:
 - **Freeze to 2 Active Roles:** (1) **Primary Builder** (`agy`) in assigned worktree; (2) **Independent Fresh-Context Validator** (`codex exec -s read-only`) for adversarial review.
 - **Two-Layer Isolation:** Layer 1 global skills (`obra/superpowers` + `mattpocock` `grilling`/`handoff`) stay lean; domain-specific tools/skills (`lavish-axi`, `agent-browser`, frontend/security skills) live strictly in Layer 2 project environments (`agent_env.py`), never leaking across `swe`, `agent`, and `ds`.
 - **Hardware Ceiling (15 GiB RAM):** Keep <= 2 concurrent agent/LSP sessions; execute untrusted commands inside `run-bwrap.sh` (`MemoryMax=4G`, `TasksMax=256`, `--unshare-net`, `--clearenv`).
-- **CLI-First & Telemetry:** Filter outputs (`rg`, `fd`, `jq`, `git diff --stat`), offload context to `STATE_OFFLOAD.md` before `150k–200k` tokens, and inspect real session token/cost usage via `agentsview`.
+- **CLI-First & Telemetry:** Filter outputs (`rg`, `fd`, `jq`, `git diff --stat`), offload context to `STATE_OFFLOAD.md` before `150k-200k` tokens, and inspect real session token/cost usage via `agentsview`.
+
+## 5. Writing, Commits & Engineering Standards
+
+- **Plain Dashes & Semantic Markdown:** Never use the em dash; use plain dash `-` instead, and put each full sentence on its own line when writing or substantially editing long Markdown files.
+- **Clean Commits:** Never auto-add agent names or `Co-Authored-By` trailers to commit messages.
+- **Generated Files:** Never manually modify files marked as auto-generated.
+- **Technical Decisions:** Prioritize quality, simplicity, robustness, scalability, and long-term maintainability over short-term development cost.
+- **Engineering Hygiene:** Never ignore or work around lint errors, test failures, or flaky tests; fix them when in-scope or explicitly flag pre-existing failures.

@@ -47,6 +47,9 @@ class TwoLayerProjectIsolationTests(unittest.TestCase):
 
             # 2. Verify lavish-axi + lavish skill ARE adopted & prioritized #1 in SWE & AI Agent Engineering,
             #    and rolled-back no-mistakes layer is cleanly absent across all domains
+            self.assertTrue((swe_dir / ".agents" / "skills" / "swe-e2e-quality" / "SKILL.md").is_file())
+            self.assertFalse((agt_dir / ".agents" / "skills" / "swe-e2e-quality").exists())
+            self.assertFalse((ds_dir / ".agents" / "skills" / "swe-e2e-quality").exists())
             for proj in (swe_dir, agt_dir):
                 self.assertTrue((proj / ".agent-env" / "bin" / "lavish-axi").is_file())
                 self.assertTrue((proj / ".agents" / "skills" / "lavish" / "SKILL.md").is_file())
