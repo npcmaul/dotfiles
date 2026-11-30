@@ -52,8 +52,12 @@ Never leave browser queues stranded:
 - **Terminal hand-back only:** Use `lavish-axi reply` ONLY when returning a final non-interactive reply without further polling, followed by `lavish-axi end <html-file>`.
 - On `browser_disconnected`, ask the user whether to reopen or end. On `Send & End`, consume the final batch once, stop polling, and never reopen uninvited.
 
-## 5. Sandbox and Hygiene Discipline
+## 5. Project-Layer Ownership, Sandbox, and Hygiene Discipline
 
-Run read-only commands (`--help`, `design`, `playbook <id>`, `export`, `lavish-lint`) offline inside the sandbox via `.agent-env/bin/lavish-axi`.
-Reserve `BypassSandbox: true` strictly for localhost server commands (`lavish-axi <file>`, `poll`, `reply`, `end`, `stop`).
-Keep `.lavish/` in `.gitignore`, keep `LAVISH_AXI_HOST=127.0.0.1` by default, and never run `lavish-axi share` without explicit user approval.
+`lavish-axi` is strictly isolated per Layer 2 project subrepo (never executed as a general profile-layer grilling loop):
+- Only the Project-Layer agent running inside the owning subrepo's directory and dedicated tmux session (such as `tc-software` or `tc-agent`) may open, revise, or poll `.lavish/*.html`.
+- Profile/coordinator agents outside a Layer 2 subrepo are blocked deterministically by `PreToolUse` (`agent_policy_guard.py`) and by the `.agent-env/bin/lavish-axi` CWD lock (`exit 2`), and cross-subrepo artifact paths (`../<sibling>/.lavish/...`) are denied.
+- When `lavish-axi poll` is called without `--owner`, the shim automatically tags the listener with the active tmux session name (or project directory basename).
+- Run read-only commands (`--help`, `design`, `playbook <id>`, `export`, `lavish-lint`) offline inside the sandbox via `.agent-env/bin/lavish-axi`.
+- Reserve `BypassSandbox: true` strictly for localhost server commands (`lavish-axi <file>`, `poll`, `reply`, `end`, `stop`).
+- Keep `.lavish/` in `.gitignore`, keep `LAVISH_AXI_HOST=127.0.0.1` by default, and never run `lavish-axi share` without explicit user approval.

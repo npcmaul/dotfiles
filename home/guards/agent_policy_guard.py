@@ -452,6 +452,12 @@ def check_shell_segment(raw_tokens: list[str]) -> str | None:
 
 def _find_project_env_policy(cwd: str | None) -> tuple[str, set[str]]:
     """Locate nearest .agent-env.json from cwd up to git root and return (domain, forbidden_tools)."""
+    _, domain, forb = _find_project_env_context(cwd)
+    return domain, forb
+
+
+def _find_project_env_context(cwd: str | None) -> tuple[Path | None, str, set[str]]:
+    """Locate nearest .agent-env.json from cwd up to git root and return (project_root, domain, forbidden_tools)."""
     start = Path(cwd).expanduser().resolve() if cwd else Path.cwd().resolve()
     for directory in (start, *start.parents):
         env_file = directory / ".agent-env.json"
@@ -465,12 +471,12 @@ def _find_project_env_policy(cwd: str | None) -> tuple[str, set[str]]:
                         for t in data.get("forbidden_tools", [])
                         if isinstance(t, str) and t.strip()
                     }
-                    return domain, forb
+                    return directory, domain, forb
             except (OSError, json.JSONDecodeError):
-                return "", set()
+                return directory, "", set()
         if (directory / ".git").exists():
             break
-    return "", set()
+    return None, "", set()
 
 
 def _check_domain_forbidden_tools(tokens: list[str], domain: str, forbidden_tools: set[str]) -> str | None:
@@ -564,11 +570,60 @@ def _check_unauthorized_lavish_share(tokens: list[str]) -> str | None:
     return None
 
 
+LAVISH_READONLY_SUBCMDS = {"--help", "-h", "--version", "-v", "design", "playbook", "libraries", "stop"}
+
+
+def _check_lavish_project_ownership(tokens: list[str], cwd: str | None, project_root: Path | None) -> str | None:
+    """Enforce that lavish-axi session commands run ONLY from inside the owning Layer 2 project subrepo."""
+    if not tokens:
+        return None
+    lavish_idx = -1
+    for i, raw in enumerate(tokens):
+        tok = raw.strip().lower()
+        base = posixpath.basename(tok).split("@", 1)[0]
+        if base == "lavish-axi" or "/lavish-axi/" in tok or "\\lavish-axi\\" in tok:
+            lavish_idx = i
+            break
+    if lavish_idx < 0:
+        return None
+
+    rest = [t.strip() for t in tokens[lavish_idx + 1 :] if t.strip()]
+    if not rest:
+        return None
+    first_pos = next((a for a in rest if not a.startswith("-")), rest[0])
+    if first_pos.lower() in LAVISH_READONLY_SUBCMDS:
+        return None
+
+    # Session/artifact command (open <file.html>, poll, reply, end, export)
+    if project_root is None:
+        return (
+            "Blocked: `lavish-axi` session commands may only run inside an initialized Layer 2 project "
+            "subrepo (for example inside its dedicated tmux session like `tc-software` or `tc-agent`), "
+            "never from a parent or profile-layer workspace."
+        )
+
+    cwd_path = Path(cwd).expanduser().resolve() if cwd else Path.cwd().resolve()
+    for arg in rest:
+        if arg.startswith("-"):
+            continue
+        if arg.lower() in {"poll", "reply", "end", "export", "open"}:
+            continue
+        if arg.endswith(".html") or ".lavish" in arg or "/" in arg or "\\" in arg:
+            candidate = Path(arg).expanduser()
+            resolved = candidate.resolve() if candidate.is_absolute() else (cwd_path / candidate).resolve()
+            if not resolved.is_relative_to(project_root):
+                return (
+                    f"Blocked: cross-subrepo `lavish-axi` hijack (`{arg}` resolves outside active Layer 2 "
+                    f"project `{project_root}`). Execute `lavish-axi` inside that subrepo's own tmux session."
+                )
+    return None
+
+
 def evaluate_command(command: str, cwd: str | None = None) -> str | None:
     """Evaluate full shell command string across all segments and domain policies."""
     if not command or not command.strip():
         return None
-    domain, forbidden_tools = _find_project_env_policy(cwd)
+    project_root, domain, forbidden_tools = _find_project_env_context(cwd)
 
     # Detect command substitution patterns hiding destructive commands or forbidden tools
     for sub_match in re.findall(r"\$\(([^)]+)\)|`([^`]+)`", command):
@@ -584,6 +639,9 @@ def evaluate_command(command: str, cwd: str | None = None) -> str | None:
             domain_reason = _check_domain_forbidden_tools(unwrapped, domain, forbidden_tools)
             if domain_reason:
                 return domain_reason
+            owner_reason = _check_lavish_project_ownership(unwrapped, cwd, project_root)
+            if owner_reason:
+                return owner_reason
 
     for seg in _split_shell_segments(command):
         reason = check_shell_segment(seg)
@@ -596,6 +654,9 @@ def evaluate_command(command: str, cwd: str | None = None) -> str | None:
         domain_reason = _check_domain_forbidden_tools(unwrapped, domain, forbidden_tools)
         if domain_reason:
             return domain_reason
+        owner_reason = _check_lavish_project_ownership(unwrapped, cwd, project_root)
+        if owner_reason:
+            return owner_reason
     return None
 
 

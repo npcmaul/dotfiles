@@ -340,3 +340,18 @@ Meanwhile, Layer 1 must remain strictly lean (`5` global skills, `home/AGENTS.md
 - **Alternatives Considered:** Keeping `ds` terminal-only for `grilling` (rejected: forces terminal-only planning for complex multi-stage CRISP-DM pipelines); allowing append-only HTML updates across rounds (rejected: causes progressive visual bloat and stale open questions).
 - **Consequences:** All three Layer 2 domains share one deterministic, offline-safe, browser-driven Grilling-on-Lavish workflow with domain-tailored outcome-first intake, zero Layer 1 pollution, and measurable KPI improvements validated by BM-1..BM-7 and `H1`..`H5`.
 - **Provenance:** Owner architecture directive (`2026-11-30`), `tests/test_lavish_workflow.py` BM-1..BM-7, and `benchmarks/run_benchmarks.py` `H1`..`H5`.
+
+---
+
+### D-023 - Enforce Project-Layer Ownership Lock & Tmux Session Scoping for `lavish-axi`
+
+- **Date:** 2026-11-30
+- **Status:** ACCEPTED
+- **Context:** In multi-subrepo products (e.g. `thesis-companion/software/` and `thesis-companion/agent/`), a Profile/Coordinator agent sitting at the parent workspace could accidentally invoke a child subrepo's `.agent-env/bin/lavish-axi poll` directly, hijacking the review loop that belongs strictly to the Project-Layer agent running inside the subrepo's dedicated tmux session (`tc-software`, `tc-agent`).
+- **Decision:**
+  1. Extend `home/guards/agent_policy_guard.py` (`_check_lavish_project_ownership`) to deterministically block (`deny` / exit `2`) any `lavish-axi` session/artifact command executed from a `cwd` lacking `.agent-env.json` (parent/profile workspace) or targeting a path outside the active Layer 2 project root (cross-subrepo hijack).
+  2. Extend `.agent-env/bin/lavish-axi` in `home/ops/agent_env.py` with a runtime `$PWD`-inside-`$PROJECT_ROOT` lock (`exit 2` on mismatch for session commands, preserving read-only `--help`/`design`/`playbook` inspection) and automatic `--owner <tmux-session>` injection on `poll` when `--owner` is omitted.
+  3. Update `lavish-workflow/SKILL.md` and `OP-03` to separate Profile/Coordinator handoff from Project-Layer Lavish execution, and add BM-8 (`test_bm8_project_layer_ownership_and_tmux_auto_owner`) in `tests/test_lavish_workflow.py`.
+- **Alternatives Considered:** Relying on prose instructions alone telling profile agents not to poll child subrepos (rejected: already violated in live multi-subrepo operation; deterministic enforcement is mandatory per `home/AGENTS.md` Section 2).
+- **Consequences:** Profile/parent agents cannot hijack child Lavish sessions, sibling subrepos cannot hijack each other's `.lavish/` artifacts, and every active `poll` listener clearly displays its owning tmux session (`tc-software`, `tc-agent`).
+- **Provenance:** Live multi-subrepo ownership incident (`2026-11-30`) and `tests/test_lavish_workflow.py` BM-8 regression suite.

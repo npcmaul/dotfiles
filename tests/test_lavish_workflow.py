@@ -198,9 +198,10 @@ class LavishWorkflowBenchmarkTests(unittest.TestCase):
             )
             poll_proc: subprocess.Popen[str] | None = None
             try:
-                # 1. Open session on r1
+                # 1. Open session on r1 (executed from inside owning project CWD)
                 open_r1 = subprocess.run(
                     [str(shim), str(artifact)],
+                    cwd=str(proj),
                     env=env,
                     capture_output=True,
                     text=True,
@@ -216,6 +217,7 @@ class LavishWorkflowBenchmarkTests(unittest.TestCase):
                 artifact.write_text(DECISION_FIXTURE_R2, encoding="utf-8")
                 open_r2 = subprocess.run(
                     [str(shim), str(artifact)],
+                    cwd=str(proj),
                     env=env,
                     capture_output=True,
                     text=True,
@@ -230,6 +232,7 @@ class LavishWorkflowBenchmarkTests(unittest.TestCase):
                 # 3. Start poll listener and submit a queued prompt to the live local server
                 poll_proc = subprocess.Popen(
                     [str(shim), "poll", str(artifact), "--owner", "bm3-smoke"],
+                    cwd=str(proj),
                     env=env,
                     stdout=subprocess.PIPE,
                     stderr=subprocess.PIPE,
@@ -268,6 +271,7 @@ class LavishWorkflowBenchmarkTests(unittest.TestCase):
                 # 4. End session & stop isolated server cleanly
                 end_proc = subprocess.run(
                     [str(shim), "end", str(artifact)],
+                    cwd=str(proj),
                     env=env,
                     capture_output=True,
                     text=True,
@@ -281,6 +285,7 @@ class LavishWorkflowBenchmarkTests(unittest.TestCase):
                     poll_proc.wait(timeout=5)
                 subprocess.run(
                     [str(shim), "stop"],
+                    cwd=str(proj),
                     env=env,
                     capture_output=True,
                     text=True,
@@ -445,6 +450,72 @@ class LavishWorkflowBenchmarkTests(unittest.TestCase):
             res_bad = lavish_lint.lint_artifact(p_bad, mode="grilling")
             self.assertFalse(res_bad["passed"])
             self.assertTrue(any("LAST `<section>`" in e for e in res_bad["errors"]))
+
+    def test_bm8_project_layer_ownership_and_tmux_auto_owner(self) -> None:
+        """BM-8: Block profile/parent and cross-subrepo lavish-axi session hijacks; auto-inject --owner on poll."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            parent_dir = root / "product"
+            swe_dir = parent_dir / "software"
+            agt_dir = parent_dir / "agent"
+            parent_dir.mkdir()
+            agent_env.init_project(swe_dir, "swe", REPO_ROOT)
+            agent_env.init_project(agt_dir, "agent", REPO_ROOT)
+
+            # 1. PreToolUse blocks parent/profile workspace from opening or polling a child subrepo's Lavish session
+            for cmd in (
+                f"{swe_dir}/.agent-env/bin/lavish-axi poll {swe_dir}/.lavish/w2-grilling.html",
+                "lavish-axi software/.lavish/w2-grilling.html",
+                "lavish-axi reply software/.lavish/w2-grilling.html --agent-reply ok",
+            ):
+                blocked = agent_policy_guard.evaluate_command(cmd, cwd=str(parent_dir))
+                self.assertIsNotNone(blocked, f"Expected parent/profile block for: {cmd}")
+                self.assertIn("Layer 2 project", blocked or "")
+
+            # 2. PreToolUse blocks cross-subrepo hijack (software agent polling ../agent/.lavish/...)
+            hijack = agent_policy_guard.evaluate_command(
+                "lavish-axi poll ../agent/.lavish/w2-grilling.html",
+                cwd=str(swe_dir),
+            )
+            self.assertIsNotNone(hijack)
+            self.assertIn("cross-subrepo", hijack or "")
+
+            # 3. PreToolUse allows owning Layer 2 project agent to poll its own artifact
+            own_ok = agent_policy_guard.evaluate_command(
+                "lavish-axi poll .lavish/w2-grilling.html",
+                cwd=str(swe_dir),
+            )
+            self.assertIsNone(own_ok)
+
+            # 4. Runtime shim blocks session commands executed from outside owning PROJECT_ROOT (exit 2)
+            shim = swe_dir / ".agent-env" / "bin" / "lavish-axi"
+            outside = subprocess.run(
+                [str(shim), "poll", str(swe_dir / ".lavish" / "w2-grilling.html")],
+                cwd=str(parent_dir),
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(outside.returncode, 2)
+            self.assertIn("AGENT_ENV_BLOCKED", outside.stderr)
+
+            # 5. Runtime shim auto-injects --owner when called inside owning PROJECT_ROOT without --owner
+            stub_cli = swe_dir / ".agent-env" / "pkg" / "node_modules" / "lavish-axi" / "dist" / "cli.mjs"
+            stub_cli.parent.mkdir(parents=True, exist_ok=True)
+            stub_cli.write_text('console.log(JSON.stringify(process.argv.slice(2)));\n', encoding="utf-8")
+            clean_env = {"PATH": "/usr/bin:/bin", "HOME": str(root)}
+            inside = subprocess.run(
+                [str(shim), "poll", ".lavish/w2-grilling.html"],
+                cwd=str(swe_dir),
+                env=clean_env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(inside.returncode, 0, inside.stderr + inside.stdout)
+            argv_passed = json.loads(inside.stdout.strip())
+            self.assertIn("--owner", argv_passed)
+            self.assertEqual(argv_passed[argv_passed.index("--owner") + 1], "software")
 
 
 if __name__ == "__main__":

@@ -131,15 +131,46 @@ def _write_lavish_shim(bin_dir: pathlib.Path, dotfiles_root: pathlib.Path | None
         "#!/usr/bin/env bash\n"
         "set -euo pipefail\n"
         'SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"\n'
+        'PROJECT_ROOT="$(cd -- "${SCRIPT_DIR}/../.." && pwd -P)"\n'
+        'CUR_PWD="$(pwd -P)"\n'
+        'FIRST_ARG="${1:-}"\n'
+        'case "$FIRST_ARG" in\n'
+        '  ""|--help|-h|--version|-v|design|playbook|libraries|stop)\n'
+        "    ;;\n"
+        "  *)\n"
+        '    if [[ "$CUR_PWD" != "$PROJECT_ROOT" && "$CUR_PWD" != "$PROJECT_ROOT/"* ]]; then\n'
+        '      echo "AGENT_ENV_BLOCKED: lavish-axi session commands must run inside owning Layer 2 project ($PROJECT_ROOT, e.g. its dedicated tmux session), not from $CUR_PWD" >&2\n'
+        "      exit 2\n"
+        "    fi\n"
+        "    ;;\n"
+        "esac\n"
+        'ARGS=("$@")\n'
+        'if [[ "$FIRST_ARG" == "poll" ]]; then\n'
+        "  HAS_OWNER=0\n"
+        '  for a in "${ARGS[@]}"; do\n'
+        '    if [[ "$a" == "--owner" || "$a" == --owner=* ]]; then\n'
+        "      HAS_OWNER=1\n"
+        "      break\n"
+        "    fi\n"
+        "  done\n"
+        '  if [[ "$HAS_OWNER" -eq 0 ]]; then\n'
+        '    AUTO_OWNER="$(basename "$PROJECT_ROOT")"\n'
+        '    if [[ -n "${TMUX:-}" ]] && command -v tmux >/dev/null 2>&1; then\n'
+        '      TMUX_SESS="$(tmux display-message -p "#S" 2>/dev/null || true)"\n'
+        '      [[ -n "$TMUX_SESS" ]] && AUTO_OWNER="$TMUX_SESS"\n'
+        "    fi\n"
+        '    ARGS+=(--owner "$AUTO_OWNER")\n'
+        "  fi\n"
+        "fi\n"
         'LOCAL_CLI="${SCRIPT_DIR}/../pkg/node_modules/lavish-axi/dist/cli.mjs"\n'
         'NODE_BIN="$(command -v node 2>/dev/null || true)"\n'
         'if [[ -z "$NODE_BIN" && -x /usr/bin/node ]]; then\n'
         '  NODE_BIN="/usr/bin/node"\n'
         "fi\n"
         'if [[ -n "$NODE_BIN" && -f "$LOCAL_CLI" ]]; then\n'
-        '  exec "$NODE_BIN" "$LOCAL_CLI" "$@"\n'
+        '  exec "$NODE_BIN" "$LOCAL_CLI" "${ARGS[@]}"\n'
         "fi\n"
-        f'exec npx -y "lavish-axi@{LAVISH_PINNED_VERSION}" "$@"\n',
+        f'exec npx -y "lavish-axi@{LAVISH_PINNED_VERSION}" "${{ARGS[@]}}"\n',
         encoding="utf-8",
     )
     shim.chmod(0o755)
