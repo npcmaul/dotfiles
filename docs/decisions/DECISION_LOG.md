@@ -355,3 +355,18 @@ Meanwhile, Layer 1 must remain strictly lean (`5` global skills, `home/AGENTS.md
 - **Alternatives Considered:** Relying on prose instructions alone telling profile agents not to poll child subrepos (rejected: already violated in live multi-subrepo operation; deterministic enforcement is mandatory per `home/AGENTS.md` Section 2).
 - **Consequences:** Profile/parent agents cannot hijack child Lavish sessions, sibling subrepos cannot hijack each other's `.lavish/` artifacts, and every active `poll` listener clearly displays its owning tmux session (`tc-software`, `tc-agent`).
 - **Provenance:** Live multi-subrepo ownership incident (`2026-11-30`) and `tests/test_lavish_workflow.py` BM-8 regression suite.
+
+---
+
+### D-024 - Defer Lavish Visual/Theme Rules to Official `lavish-axi` CLI and Enforce Masterplan Approval Gate for Skill & Dotfiles Changes
+
+- **Date:** 2026-11-30
+- **Status:** ACCEPTED
+- **Context:** `profiles/swe/skills/lavish-workflow/SKILL.md` previously duplicated visual instructions and hardcoded `<html data-theme="luxury">`, overriding the official `lavish-axi design` priority rule and forcing a yellow/dark aesthetic unrequested by the owner.
+At the same time, creating or modifying skills and dotfiles defaults on agent initiative without prior review risks injecting unwanted conventions across every project.
+- **Decision:**
+  1. Simplify `profiles/swe/skills/lavish-workflow/SKILL.md` Section 1 so all visual, theme, light/dark, layout, and component rules defer strictly to the official `lavish-axi design` and `lavish-axi playbook <id>` CLI (following its 3-step `DESIGN_PRIORITY_RULE` with zero hardcoded default theme), keeping dotfiles focused strictly on `grilling` bottom-frontier refinement (`#grilling-frontier`), pre-serve lint, `poll`/`reply` etiquette, and Layer 2 ownership/safety isolation.
+  2. Add an explicit **Skill & Dotfiles Approval Gate** rule in `home/AGENTS.md` Section 3 (`41/60` lines) prohibiting creating or modifying skills, profile rules, or dotfiles configurations without presenting a concrete masterplan and receiving explicit user confirmation first.
+- **Alternatives Considered:** Maintaining custom theme/styling defaults in `lavish-workflow/SKILL.md` (rejected: duplicates and diverges from upstream `lavish-axi`, forces one theme onto unrelated projects, and violates owner simplicity directive).
+- **Consequences:** Lavish visual quality and light/dark adaptation track official upstream `lavish-axi` automatically per project, and future skill or dotfiles updates always pass through explicit user masterplan review before editing or pushing.
+- **Provenance:** Explicit owner review and masterplan approval (`2026-11-30`).

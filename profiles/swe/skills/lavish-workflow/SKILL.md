@@ -8,14 +8,15 @@ license: MIT
 
 This companion contract unifies Matt Pocock's Design-Tree Frontier (`grilling` backend) with Kun Chen's Lavish Editor (`lavish-axi@0.1.99` frontend) so the user operates seamlessly in the browser after a single initial terminal prompt.
 
-## 1. Playbook Gate and Visual Standard Lock
+## 1. Upstream Lavish AXI Source of Truth (Visuals, Theme, Playbooks)
 
-Before writing or revising HTML, run `lavish-axi design` and every matching `lavish-axi playbook <id>`.
-For every grilling, planning, comparison, triage, or pipeline-design artifact, you MUST open `lavish-axi playbook input` alongside `plan`, `comparison`, `diagram`, or `table`.
-Preserve Lavish visual quality on every round:
-- Leading `<!doctype html>`, `<html data-theme="luxury" data-lavish-annotate="off">` (leave annotate `"on"` only on visual/UI layout mockups), Tailwind v4 + DaisyUI v5 CDN fallback (or subject project design system), and `layout_safety_snippet` (`min-width: 0`, `overflow-wrap: anywhere`).
-- Show, do not tell: render system architecture, decision trees, or CRISP-DM pipelines as clean inline SVG figures paired with compact cards and tables.
-- Zero root-prefixed (`/`) local asset paths.
+Follow the official `lavish-axi` CLI directly for all visual, styling, layout, light/dark, and component guidance - never hardcode or override a default theme in dotfiles or project skills.
+Before writing or revising HTML, run `lavish-axi design` and every matching `lavish-axi playbook <id>` (always include `lavish-axi playbook input` for grilling, planning, comparison, triage, or pipeline artifacts).
+Apply the official `lavish-axi design` priority order strictly:
+1. If the user asks for a specific visual direction, light/dark mode, or design system, use that.
+2. Otherwise inspect the subject project first and match its existing design system, tokens, or visual style.
+3. Only when both are absent, use the official `lavish-axi design` fallback and select a light/dark theme that fits the project's purpose and content (never lock one theme as a universal standard).
+Keep artifacts self-contained and portable per `lavish-axi` rules (leading `<!doctype html>`, zero root-prefixed `/` local asset paths, `data-lavish-annotate="off"` on structured forms/decision pages and `"on"` on visual/UI mockups).
 
 ## 2. Canonical 3-Zone Layout and Outcome-First Options
 

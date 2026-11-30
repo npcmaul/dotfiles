@@ -7,7 +7,7 @@ Static user-profile defaults across active coding harnesses (append-only prefix:
 1. **Security & Authority (Highest):** Harness `deny` rules, local OS/cgroup sandbox, active human decisions, and `SECURITY.md`.
 2. **Workspace / Runtime:** Assigned Git worktree, Layer 2 `.agent-env.json` domain environment, sandbox wrappers (`run-bwrap.sh` with `--clearenv` + `MemoryMax=4G`), and wired hooks (`PreToolUse`, `Stop` exit-code-2 `verify_gate.py`, `anti_cheat_hook.py`).
 3. **Project:** Repository `AGENTS.md`, `ARCHITECTURE.md`, `DECISION_LOG.md`, contracts, strict linters (`ruff`), type checks (`mypy`), and test suites (`pytest`, `hypothesis`).
-4. **User Profile (Lowest — this file):** Portable defaults (`home/AGENTS.md` + Layer 1 global skills in `~/.agents/skills/`). Technical permission does not equal task authorization.
+4. **User Profile (Lowest - this file):** Portable defaults (`home/AGENTS.md` + Layer 1 global skills in `~/.agents/skills/`). Technical permission does not equal task authorization.
 
 ## 2. Deterministic Verification, Circuit Breakers & Anti-Cheating
 
@@ -19,6 +19,7 @@ Static user-profile defaults across active coding harnesses (append-only prefix:
 ## 3. Authority, Secrets & Omarchy Workstation Rules (Non-Inferable)
 
 - **Restrictions:** Never read/print/commit credentials, `.env` secrets, private keys, or session DBs; never run `git reset --hard`, `git clean -f`, force-push, history rewrites, or unauthorized publication (`~/.config/agent-workflow/guards/audit_repo_hygiene.sh`).
+- **Skill & Dotfiles Gate:** Never create/edit skills, profile rules, or dotfiles unprompted; present a concrete masterplan (files, rules, defaults) and wait for explicit approval before editing, committing, or pushing.
 - **Omarchy Host:** Arch-based Omarchy (not stock Arch or NixOS); prefer declarative user-space config under `~` and Nix Home Manager.
 - Never modify `/usr/share/omarchy`, `/etc/mise`, `/etc/systemd`, `/boot`, kernel, GPU drivers, display manager, or desktop environment without explicit approval.
 - Never run bare `pacman -Sy` (without `-u`) or `pacman -Rdd`.
@@ -32,9 +33,9 @@ Static user-profile defaults across active coding harnesses (append-only prefix:
 
 ## 5. Writing, Commits & Engineering Standards
 
-- **Plain Dashes & Semantic Markdown:** Never use the em dash; use plain dash `-` instead, and put each full sentence on its own line when writing or substantially editing long Markdown files.
+- **Plain Dashes & Markdown:** Never use em dashes (use plain `-`); put one sentence per line when writing/editing long Markdown files.
 - **Clean Commits:** Never auto-add agent names or `Co-Authored-By` trailers to commit messages.
-- **Git Branching & Naming:** Name commits and branches strictly after the actual changes made (never reuse stale feature branch names); push directly to `master`/`main` only in single-owner profile/config repos after all gates pass, and always use feature branches or worktrees in project repos.
-- **Generated Files:** Never manually modify files marked as auto-generated.
-- **Technical Decisions:** Prioritize quality, simplicity, robustness, scalability, and long-term maintainability over short-term development cost.
-- **Engineering Hygiene:** Never ignore or work around lint errors, test failures, or flaky tests; fix them when in-scope or explicitly flag pre-existing failures.
+- **Git Branches:** Name commits/branches after actual changes; push directly to `master`/`main` only in single-owner profile/config repos after gates pass, else use feature branches/worktrees.
+- **Generated Files:** Never manually edit auto-generated files.
+- **Technical Decisions:** Prioritize quality, simplicity, robustness, scalability, and maintainability over short-term dev cost.
+- **Engineering Hygiene:** Never ignore or work around lint, test, or flaky failures; fix in-scope or explicitly flag pre-existing failures.
