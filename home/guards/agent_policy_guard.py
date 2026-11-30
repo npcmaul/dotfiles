@@ -484,11 +484,27 @@ def _check_domain_forbidden_tools(tokens: list[str], domain: str, forbidden_tool
         base = candidate.strip().lower().split("@", 1)[0]
         if base in forbidden_tools:
             return f"Blocked: tool `{base}` is strictly forbidden in Layer 2 domain `{domain}` (.agent-env.json)."
+        if base == "lavish-lint" and "lavish-axi" in forbidden_tools:
+            return f"Blocked: tool `lavish-lint` is strictly forbidden in Layer 2 domain `{domain}` (.agent-env.json)."
         return None
 
     direct = _matches_forbidden(exe)
     if direct:
         return direct
+
+    # Block direct Node/Bun/Deno execution of bundled forbidden package paths (e.g. node .../lavish-axi/dist/cli.mjs)
+    if exe in {"node", "nodejs", "bun", "deno"}:
+        for a in args:
+            if a.startswith("-"):
+                continue
+            parts = {p.lower() for p in re.split(r"[/\\]", a) if p}
+            for ftool in sorted(forbidden_tools):
+                if ftool in parts:
+                    return (
+                        f"Blocked: direct runtime invocation of `{ftool}` (`{a}`) is strictly forbidden "
+                        f"in Layer 2 domain `{domain}` (.agent-env.json)."
+                    )
+            break
 
     runner_args: list[str] | None = None
     if exe in {"npx", "pnpx", "bunx", "uvx"}:
@@ -521,6 +537,33 @@ def _check_domain_forbidden_tools(tokens: list[str], domain: str, forbidden_tool
     return None
 
 
+def _check_unauthorized_lavish_share(tokens: list[str]) -> str | None:
+    """Block unauthorized third-party publication via `lavish-axi share` (publishes to ht-ml.app)."""
+    if not tokens:
+        return None
+    lowered = [t.strip().lower() for t in tokens if t.strip()]
+    is_lavish = False
+    lavish_idx = -1
+    for i, tok in enumerate(lowered):
+        base = posixpath.basename(tok).split("@", 1)[0]
+        if base == "lavish-axi" or "/lavish-axi/" in tok or "\\lavish-axi\\" in tok:
+            is_lavish = True
+            lavish_idx = i
+            break
+    if not is_lavish:
+        return None
+    for arg in lowered[lavish_idx + 1 :]:
+        if arg == "--" or arg.startswith("-"):
+            continue
+        if arg == "share":
+            return (
+                "Blocked: `lavish-axi share` publishes local artifacts to third-party ht-ml.app "
+                "(public by default). Require explicit human publication approval."
+            )
+        break
+    return None
+
+
 def evaluate_command(command: str, cwd: str | None = None) -> str | None:
     """Evaluate full shell command string across all segments and domain policies."""
     if not command or not command.strip():
@@ -534,7 +577,11 @@ def evaluate_command(command: str, cwd: str | None = None) -> str | None:
             reason = check_shell_segment(seg)
             if reason:
                 return reason
-            domain_reason = _check_domain_forbidden_tools(_unwrap_cmd_tokens(seg), domain, forbidden_tools)
+            unwrapped = _unwrap_cmd_tokens(seg)
+            share_reason = _check_unauthorized_lavish_share(unwrapped)
+            if share_reason:
+                return share_reason
+            domain_reason = _check_domain_forbidden_tools(unwrapped, domain, forbidden_tools)
             if domain_reason:
                 return domain_reason
 
@@ -542,7 +589,11 @@ def evaluate_command(command: str, cwd: str | None = None) -> str | None:
         reason = check_shell_segment(seg)
         if reason:
             return reason
-        domain_reason = _check_domain_forbidden_tools(_unwrap_cmd_tokens(seg), domain, forbidden_tools)
+        unwrapped = _unwrap_cmd_tokens(seg)
+        share_reason = _check_unauthorized_lavish_share(unwrapped)
+        if share_reason:
+            return share_reason
+        domain_reason = _check_domain_forbidden_tools(unwrapped, domain, forbidden_tools)
         if domain_reason:
             return domain_reason
     return None

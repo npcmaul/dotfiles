@@ -37,7 +37,7 @@ Every procedure uses observable commands and measurable exit criteria.
   2. (Optional, `swe` only) Pass `--with-web --ui-skill frontend-design` (or `design-taste-frontend`, never both).
   3. Verify isolation: `agent_env.py verify-isolation --project <DIR>`.
   4. Activate the project shell: `source <DIR>/.agent-env/activate.sh`. When launching a multi-pane `tmux` / `tdl` session per subrepo, source `<DIR>/.agent-env/activate.sh` inside each spawned agent and test/terminal pane (child `tmux split-window` shells do not inherit non-session shell exports).
-  5. Confirm `.agent-env/` and `.agents/` are listed in `<DIR>/.gitignore` so local shims stay untracked.
+  5. Confirm `.agent-env/`, `.agents/`, and `.lavish/` are listed in `<DIR>/.gitignore` so local shims and ephemeral review artifacts stay untracked.
   6. For multi-subrepo products, create product-level `<PRODUCT>/AGENTS.md` (Shared Product Memory: topology, subrepo boundaries, cross-subrepo contracts) and `<DIR>/AGENTS.md` with an explicit pointer to read `../AGENTS.md` so fresh sessions across separate `.git` boundaries inherit shared product context without sharing raw chat transcripts.
   7. On a brand-new repository with default `.verify-gate.json` (`python3 -m pytest -q`), seed at least one baseline smoke/environment test under `<DIR>/tests/` so `pytest` exits `0` instead of exit `5` (`no tests collected`) on the `Stop` hook.
 - **Expected Output:** `.agent-env.json`, `.agent-env/skill-lock.json`, `.agent-env/activate.sh`, `.agents/skills/`, `.verify-gate.json`, and `.codex/hooks.json` exist; `verify-isolation` prints `PASS`.
@@ -60,7 +60,7 @@ Every procedure uses observable commands and measurable exit criteria.
   3. Write failing automated tests covering new behavior and edge cases.
   4. Implement minimal production code changes.
   5. For untrusted scripts or `ds` pipelines, execute inside OS sandbox: `~/.config/agent-workflow/sandbox/run-bwrap.sh --workspace "$PWD" --mem-max 4G -- python3 <script.py>`.
-  6. For `swe` or `agent` visual reviews, render HTML artifacts and open with `lavish-axi <artifact.html>`.
+  6. For `swe` or `agent` visual reviews, follow the Layer 2 `lavish-workflow` skill: run `lavish-axi design` and every matching `lavish-axi playbook <id>` (mandatory `playbook input` for decisions/plans with `<form data-lavish-question>` and `window.lavish.queuePrompt`), validate via `lavish-lint --mode decision .lavish/<artifact>.html` (add `--revision` on `r2+` in-place updates with `data-lavish-revisions`), open with `lavish-axi .lavish/<artifact>.html`, and run `lavish-axi poll .lavish/<artifact>.html --owner "<harness>-<session>"` (use `lavish-axi reply` only for terminal hand-back without further waiting). Keep `LAVISH_AXI_HOST=127.0.0.1` by default and never call `lavish-axi share` without explicit approval.
 - **Expected Output:** Minimal, scoped working-tree diff passing tests with zero `PreToolUse` denials.
 - **Validation Criteria:** `git diff --stat` matches planned files; sandboxed commands exit `0` without touching host secrets.
 - **Failure Conditions:** `PreToolUse` deny decision, test failure, or sandbox OOM (`SIGKILL` at `4 GiB`).

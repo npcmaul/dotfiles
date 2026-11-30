@@ -18,14 +18,14 @@ echo "[1/4] Checking unstaged and staged Git diff whitespace & conflict markers.
 git diff --check
 git diff --cached --check
 
-echo "[2/4] Checking for common sensitive untracked or tracked file patterns..."
-SENSITIVE_MATCHES=$(git ls-files --cached --others --exclude-standard | grep -E '(^|/)\.env($|\.)|\.pem$|\.key$|\.sqlite$|\.db$|secrets/' || true)
+echo "[2/4] Checking for common sensitive or ephemeral untracked/tracked file patterns..."
+SENSITIVE_MATCHES=$(git ls-files --cached --others --exclude-standard | grep -E '(^|/)\.env($|\.)|\.pem$|\.key$|\.sqlite$|\.db$|secrets/|(^|/)\.lavish/' || true)
 if [[ -n "$SENSITIVE_MATCHES" ]]; then
-  echo "WARNING: Potentially sensitive filenames detected:"
+  echo "WARNING: Potentially sensitive or ephemeral (.lavish/) filenames detected:"
   echo "$SENSITIVE_MATCHES"
   exit 1
 fi
-echo "OK: No sensitive filename patterns found in tracked or unignored files."
+echo "OK: No sensitive or unignored .lavish/ filename patterns found in tracked or unignored files."
 
 echo "[3/4] Checking for raw credential or private key patterns in repository files..."
 if command -v rg >/dev/null 2>&1; then

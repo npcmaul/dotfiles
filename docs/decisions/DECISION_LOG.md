@@ -308,3 +308,19 @@ Meanwhile, Layer 1 must remain strictly lean (`5` global skills, `home/AGENTS.md
 - **Alternatives Considered:** Adopting the entire AXI tool suite globally in Layer 1 (rejected: violates Two-Layer isolation, adds Chromium/npm surface, and introduces redundant tools); replacing JSON output in `verify_gate.py` and `agent_env.py` with TOON (rejected: breaks existing deterministic JSON contracts and unit tests).
 - **Consequences:** All `agent` domain projects automatically receive SHA256-locked AXI tool-design guidance at zero runtime overhead, Layer 1 remains unchanged, and heavy runtime wrappers remain benchmark-gated before adoption.
 - **Provenance:** Structured `axi.md` architectural evaluation against `D-014` through `D-017` and `tests/test_two_layer_isolation.py` (`2026-11-30`).
+
+---
+
+### D-021 - Harden Layer 2 `lavish-axi` Workflow (Offline Bundle Shim, Contract Linter, `lavish-workflow` Skill, `share` Guard, and BM-1..BM-6 Benchmarks)
+
+- **Date:** 2026-11-30
+- **Status:** ACCEPTED
+- **Context:** A live `W2`/`W3` session in a Layer 2 `swe` subrepo exposed five operational failures: (1) decision/plan HTML artifacts omitted `playbook input` (`data-lavish-question` / `window.lavish.queuePrompt`) controls; (2) consecutive reviews spawned fragmented HTML files instead of revising 1 living artifact in-place with `data-lavish-revisions`; (3) `lavish-axi reply` was called without `lavish-axi poll`, stranding browser queues; (4) `.agent-env/bin/lavish-axi` ran `npx -y lavish-axi@0.1.99`, hanging (`EXIT=124`, `5003 ms`) inside `run-bwrap.sh --unshare-net`; and (5) `lavish-axi share` (public third-party upload to `ht-ml.app`) and unignored `.lavish/` files lacked guard coverage.
+- **Decision:**
+  1. Update `home/ops/agent_env.py` to materialize the pinned `lavish-axi@0.1.99` package into `<project>/.agent-env/pkg/`, execute it directly via `/usr/bin/node` (offline in `~1.1s` inside `run-bwrap.sh --unshare-net`), copy `home/ops/lavish_lint.py` to `.agent-env/bin/lavish-lint`, and default `LAVISH_AXI_HOST=127.0.0.1` in `activate.sh`.
+  2. Add Layer 2 skill `profiles/swe/skills/lavish-workflow/SKILL.md` (enabled in both `swe` and `agent`, strictly forbidden in `ds` and Layer 1) codifying mandatory `playbook input`, pre-serve `lavish-lint`, 1-living-session revision rules (`data-lavish-revisions`), and `poll` vs `reply` transport etiquette.
+  3. Extend `home/guards/agent_policy_guard.py` to block direct `node .../lavish-axi/...` / `lavish-lint` invocations in forbidden domains and block unauthorized `lavish-axi share` globally; extend `home/guards/audit_repo_hygiene.sh` to flag unignored `.lavish/` artifacts.
+  4. Add deterministic smoke-test and benchmark suite `tests/test_lavish_workflow.py` covering BM-1 (offline sandbox CLI latency `< 2.0s`), BM-2 (static HTML contract lint), BM-3 (single-session revision + live localhost `poll` round-trip + clean shutdown), BM-4 (two-layer isolation), BM-5 (operator UX click-count assertions), and BM-6 (`share` + `.lavish/` hygiene gates).
+- **Alternatives Considered:** Exposing `~/.npm` read-only inside `run-bwrap.sh` (rejected: weakens `$HOME` masking and still fails inside harness sandboxes that scope strictly to `$WORKSPACE`); disabling `lavish-axi` in `agent` (rejected per explicit owner decision keeping `lavish-axi` enabled in both `swe` and `agent`).
+- **Consequences:** Read-only Lavish CLI queries execute offline inside sandboxes without network hangs, HTML decision artifacts are deterministically linted before serving, browser queues are delivered reliably via `poll`, Layer 1 remains zero-`lavish`, and accidental public `ht-ml.app` uploads or committed `.lavish/` files are blocked.
+- **Provenance:** Read-only `lavish-axi` incident audit, live `run-bwrap.sh` offline probe (`1138 ms`), and verified `tests/test_lavish_workflow.py` BM-1..BM-6 suite (`2026-11-30`).

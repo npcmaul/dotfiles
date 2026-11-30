@@ -8,6 +8,7 @@
   "forbidden_tools": ["lavish-axi", "agent-browser"],
   "forbidden_skills": [
     "lavish",
+    "lavish-workflow",
     "find-skills",
     "caveman-compress",
     "vercel-react-best-practices",

@@ -74,16 +74,82 @@ def audit_skill_directory(skill_dir: pathlib.Path, policy: dict[str, Any]) -> li
     return errors
 
 
-def _write_lavish_shim(bin_dir: pathlib.Path) -> pathlib.Path:
+def _find_cached_lavish_node_modules() -> pathlib.Path | None:
+    """Locate a verified host npm cache containing pinned lavish-axi@LAVISH_PINNED_VERSION."""
+    home = pathlib.Path.home()
+    candidates: list[pathlib.Path] = []
+    npx_root = home / ".npm" / "_npx"
+    if npx_root.is_dir():
+        candidates.extend(sorted(npx_root.glob("*/node_modules")))
+    mise_node = home / ".local" / "share" / "mise" / "installs" / "node"
+    if mise_node.is_dir():
+        candidates.extend(sorted(mise_node.glob("*/lib/node_modules")))
+    for nm_dir in candidates:
+        pkg_json = nm_dir / "lavish-axi" / "package.json"
+        cli_mjs = nm_dir / "lavish-axi" / "dist" / "cli.mjs"
+        if not pkg_json.is_file() or not cli_mjs.is_file():
+            continue
+        try:
+            meta = json.loads(pkg_json.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if meta.get("name") == "lavish-axi" and meta.get("version") == LAVISH_PINNED_VERSION:
+            return nm_dir
+    return None
+
+
+def _materialize_lavish_pkg(env_dir: pathlib.Path) -> pathlib.Path | None:
+    """Copy pinned lavish-axi runtime bundle into <project>/.agent-env/pkg/ for offline sandbox use."""
+    dst_nm = env_dir / "pkg" / "node_modules"
+    dst_pkg_json = dst_nm / "lavish-axi" / "package.json"
+    dst_cli = dst_nm / "lavish-axi" / "dist" / "cli.mjs"
+    if dst_pkg_json.is_file() and dst_cli.is_file():
+        try:
+            meta = json.loads(dst_pkg_json.read_text(encoding="utf-8"))
+            if meta.get("version") == LAVISH_PINNED_VERSION:
+                return dst_cli
+        except (OSError, json.JSONDecodeError):
+            pass
+
+    src_nm = _find_cached_lavish_node_modules()
+    if src_nm is None:
+        return None
+    if dst_nm.exists():
+        shutil.rmtree(dst_nm)
+    dst_nm.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(src_nm, dst_nm, symlinks=True, ignore=shutil.ignore_patterns(".bin"))
+    return dst_cli if dst_cli.is_file() else None
+
+
+def _write_lavish_shim(bin_dir: pathlib.Path, dotfiles_root: pathlib.Path | None = None) -> pathlib.Path:
     bin_dir.mkdir(parents=True, exist_ok=True)
+    env_dir = bin_dir.parent
+    _materialize_lavish_pkg(env_dir)
+
     shim = bin_dir / "lavish-axi"
     shim.write_text(
         "#!/usr/bin/env bash\n"
         "set -euo pipefail\n"
+        'SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"\n'
+        'LOCAL_CLI="${SCRIPT_DIR}/../pkg/node_modules/lavish-axi/dist/cli.mjs"\n'
+        'NODE_BIN="$(command -v node 2>/dev/null || true)"\n'
+        'if [[ -z "$NODE_BIN" && -x /usr/bin/node ]]; then\n'
+        '  NODE_BIN="/usr/bin/node"\n'
+        "fi\n"
+        'if [[ -n "$NODE_BIN" && -f "$LOCAL_CLI" ]]; then\n'
+        '  exec "$NODE_BIN" "$LOCAL_CLI" "$@"\n'
+        "fi\n"
         f'exec npx -y "lavish-axi@{LAVISH_PINNED_VERSION}" "$@"\n',
         encoding="utf-8",
     )
     shim.chmod(0o755)
+
+    if dotfiles_root is not None:
+        lint_src = dotfiles_root / "home" / "ops" / "lavish_lint.py"
+        if lint_src.is_file():
+            lint_dst = bin_dir / "lavish-lint"
+            shutil.copy2(lint_src, lint_dst)
+            lint_dst.chmod(0o755)
     return shim
 
 
@@ -115,7 +181,12 @@ def _write_activate_script(
         for t in forb
     )
     unset_funcs = "\n".join(f"  unset -f {t} 2>/dev/null || true" for t in forb)
-    editor_export = f'export AGENT_VISUAL_EDITOR="{visual_editor}"\n' if visual_editor else ""
+    editor_export = (
+        f'export AGENT_VISUAL_EDITOR="{visual_editor}"\n'
+        'export LAVISH_AXI_HOST="${LAVISH_AXI_HOST:-127.0.0.1}"\n'
+        if visual_editor == "lavish-axi"
+        else (f'export AGENT_VISUAL_EDITOR="{visual_editor}"\n' if visual_editor else "")
+    )
     script.write_text(
         "#!/usr/bin/env bash\n"
         "# Source this file to activate isolated Layer 2 agent capabilities for this project:\n"
@@ -185,8 +256,10 @@ def init_project(
     # Install project-scoped CLI shims ONLY when permitted by domain profile
     shims: list[str] = []
     if "lavish-axi" in installed_tools:
-        _write_lavish_shim(bin_dir)
+        _write_lavish_shim(bin_dir, dotfiles_root=dotfiles_root)
         shims.append("lavish-axi")
+        if (bin_dir / "lavish-lint").is_file():
+            shims.append("lavish-lint")
     if "agent-browser" in installed_tools:
         _write_agent_browser_shim(bin_dir)
         shims.append("agent-browser")
@@ -359,10 +432,15 @@ def verify_isolation(project_dir: pathlib.Path, dotfiles_root: pathlib.Path) -> 
     skills_dir = project_dir / ".agents" / "skills"
     bin_dir = project_dir / ".agent-env" / "bin"
 
-    # 1. Check forbidden tools & shims
+    # 1. Check forbidden tools, shims & offline bundles
+    pkg_dir = project_dir / ".agent-env" / "pkg"
     for ftool in env.get("forbidden_tools", []):
         if ftool in env.get("installed_tools", []) or (bin_dir / ftool).exists():
             errors.append(f"Forbidden tool `{ftool}` leaked into domain `{env['domain']}`")
+        if ftool == "lavish-axi" and (
+            (pkg_dir / "node_modules" / "lavish-axi").exists() or (bin_dir / "lavish-lint").exists()
+        ):
+            errors.append(f"Forbidden lavish offline bundle/linter leaked into domain `{env['domain']}`")
 
     # 2. Check forbidden skills & global duplicates
     present_skills = {p.name for p in skills_dir.iterdir() if p.is_dir()} if skills_dir.is_dir() else set()
@@ -390,8 +468,9 @@ def verify_isolation(project_dir: pathlib.Path, dotfiles_root: pathlib.Path) -> 
 
     # 5. Confirm lavish is NEVER in Layer 1 global profile
     global_skills_root = pathlib.Path.home() / ".agents" / "skills"
-    if (global_skills_root / "lavish").exists():
-        errors.append("Global pollution detected: `lavish` must NOT exist in ~/.agents/skills/")
+    for gname in ("lavish", "lavish-workflow"):
+        if (global_skills_root / gname).exists():
+            errors.append(f"Global pollution detected: `{gname}` must NOT exist in ~/.agents/skills/")
 
     return (len(errors) == 0), errors
 
