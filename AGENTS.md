@@ -12,6 +12,7 @@ This repository is the **Two-Layer Agentic Engineering Platform** (Nix Flakes + 
 - **Zero Legacy Built-In Skills:** All 6 legacy `skills/*` have been migrated to `vendor/` and `home/guards/audit_repo_hygiene.sh`. Never re-introduce duplicate built-in skills.
 - **Two-Layer Isolation:** Never expose `lavish-axi`, `agent-browser`, or frontend/UI skills in `home.nix` (Layer 1 global). Keep domain-specific capabilities strictly inside `profiles/` and `agent_env.py` (Layer 2).
 - **Direct Hook Wiring:** Both `~/.gemini/config/hooks.json` and `~/.codex/hooks.json` must remain wired directly in `home.nix`.
+- **Trunk-Based Profile Workflow:** Commit and push verified incremental profile/platform updates directly on `master` with commit messages accurately naming the actual change; create a temporary descriptive branch only for high-risk architectural overhauls.
 
 ## 3. Mandatory Pre-Completion Verification
 

@@ -34,6 +34,7 @@ Static user-profile defaults across active coding harnesses (append-only prefix:
 
 - **Plain Dashes & Semantic Markdown:** Never use the em dash; use plain dash `-` instead, and put each full sentence on its own line when writing or substantially editing long Markdown files.
 - **Clean Commits:** Never auto-add agent names or `Co-Authored-By` trailers to commit messages.
+- **Git Branching & Naming:** Name commits and branches strictly after the actual changes made (never reuse stale feature branch names); push directly to `master`/`main` only in single-owner profile/config repos after all gates pass, and always use feature branches or worktrees in project repos.
 - **Generated Files:** Never manually modify files marked as auto-generated.
 - **Technical Decisions:** Prioritize quality, simplicity, robustness, scalability, and long-term maintainability over short-term development cost.
 - **Engineering Hygiene:** Never ignore or work around lint errors, test failures, or flaky tests; fix them when in-scope or explicitly flag pre-existing failures.
