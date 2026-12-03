@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/hero-foundation-pipeline-dark.svg" alt="Omarchy Linux and Nix foundation, the gated W0-W8 pipeline, all 14 vendored skills, and the platform toolchain" width="100%">
+<img src="docs/assets/hero-enforcement-pipeline.svg" alt="Enforcement pipeline: human intent, agy (Antigravity) builds, fail-closed guards, codex (OpenAI) validates, sandbox and telemetry, on the Omarchy and Nix bedrock with the real toolchain logos" width="100%">
 
 # Agentic Engineering Workflow Platform
 
@@ -52,10 +52,7 @@ It replaces prose-only agent instructions with executable policy guards, operati
 5. **Append-Only Static Prefix:** Global instructions (`home/AGENTS.md`, `31` lines) contain zero timestamps or volatile state so prompt caches stay warm.
 6. **Evidence Before Completion:** Every capability claim carries an explicit status (`VERIFIED`, `PARTIALLY VERIFIED`, `PROPOSED`, `UNVALIDATED`, or `REJECTED`).
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/two-role-workflow-dark.svg">
-  <img alt="Two active roles: Primary Builder (agy) and Independent Validator (codex read-only)" src="docs/assets/two-role-workflow-light.svg" width="100%">
-</picture>
+<img alt="Two active roles: Primary Builder (agy) and Independent Validator (codex read-only)" src="docs/assets/two-role-workflow.svg" width="100%">
 
 ---
 
@@ -71,10 +68,7 @@ It replaces prose-only agent instructions with executable policy guards, operati
 
 ## 4. High-Level System Architecture and Execution Lifecycle
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/system-architecture-dark.svg">
-  <img alt="Two-layer platform architecture and W0-W8 execution lifecycle" src="docs/assets/system-architecture-light.svg" width="100%">
-</picture>
+<img alt="Two-layer platform architecture and W0-W8 execution lifecycle" src="docs/assets/system-architecture.svg" width="100%">
 
 ### Major Architectural Responsibilities
 
@@ -112,10 +106,7 @@ It replaces prose-only agent instructions with executable policy guards, operati
 | **H5 — Two-Layer Isolation** | `lavish-axi` in SWE: `True`; in AI Agent: `True`; absent & blocked in DS: `True/True`; absent globally: `True` | **PASS** |
 <!-- BENCHMARK_TABLE_END -->
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/benchmark-scoreboard-dark.svg">
-  <img alt="Benchmark scoreboard H1-H5: all hypotheses PASS on the live host" src="docs/assets/benchmark-scoreboard-light.svg" width="100%">
-</picture>
+<img alt="Benchmark scoreboard H1-H5: all hypotheses PASS on the live host" src="docs/assets/benchmark-scoreboard.svg" width="100%">
 
 ### 6.2 Live 3-Domain End-to-End Smoke Benchmark — `VERIFIED`
 

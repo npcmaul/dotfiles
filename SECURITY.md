@@ -11,10 +11,7 @@ This repository manages **declarative user-space dotfiles, isolated Layer 2 proj
 
 ## Sandbox Threat Model
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/sandbox-threat-model-dark.svg">
-  <img alt="Sandbox threat model for run-bwrap.sh" src="docs/assets/sandbox-threat-model-light.svg" width="100%">
-</picture>
+<img alt="Sandbox threat model for run-bwrap.sh" src="docs/assets/sandbox-threat-model.svg" width="100%">
 
 ## Secret Scanning & Publication Gate
 

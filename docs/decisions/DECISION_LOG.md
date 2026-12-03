@@ -370,3 +370,18 @@ At the same time, creating or modifying skills and dotfiles defaults on agent in
 - **Alternatives Considered:** Maintaining custom theme/styling defaults in `lavish-workflow/SKILL.md` (rejected: duplicates and diverges from upstream `lavish-axi`, forces one theme onto unrelated projects, and violates owner simplicity directive).
 - **Consequences:** Lavish visual quality and light/dark adaptation track official upstream `lavish-axi` automatically per project, and future skill or dotfiles updates always pass through explicit user masterplan review before editing or pushing.
 - **Provenance:** Explicit owner review and masterplan approval (`2026-11-30`).
+
+---
+
+### D-025 - Replace Theme-Aware Figure Pairs with Single-Version Visual Explainer Set (Real Logos, Updated Platform Facts)
+
+- **Date:** 2026-12-03
+- **Status:** ACCEPTED
+- **Context:** The `D-019` figure set (transparent light/dark SVG pairs) predated the domain rename to `swe`/`agent`/`ds`, the current per-domain skill sets, Grilling-on-Lavish (`D-022`), the project-layer ownership lock (`D-023`), the masterplan gate (`D-024`), and the `BM-1..BM-8` lavish benchmark suite, so several figures no longer matched executable behavior. The owner also mandated a single visual system across repositories (Visual Explainer: 1920x1080 solid-black canvas) and required real brand logos in official colours for every technology depicted — hand-drawn substitute symbols are not acceptable; components without a logo (own guards, domains, roles) are rendered as typography.
+- **Decision:**
+  1. Replace all 15 files in `docs/assets/` (7 light/dark pairs + foundation hero) with 8 single-version figures: `hero-enforcement-pipeline.svg`, `system-architecture.svg`, `enforcement-lifecycle.svg`, `two-role-workflow.svg`, `design-principles.svg`, `sandbox-threat-model.svg`, `token-economics.svg`, `benchmark-scoreboard.svg`.
+  2. Embed the figures as plain `<img>` elements (no `<picture>` theme switching) in `README.md`, `ARCHITECTURE.md`, `SECURITY.md`, `docs/01-CONCEPTS-AND-FOUNDATIONS.md`, and `docs/02-END-TO-END-WORKFLOW.md`; update Appendix C accordingly.
+  3. Correct figure content to current facts: domain names `swe`/`agent`/`ds`, per-domain skills (`lavish-workflow`, `swe-e2e-quality`, intent-intake skills, `axi-tool-design`), `W0–W8` stage names from `docs/02-END-TO-END-WORKFLOW.md`, and benchmark suites `H1–H5` plus `BM-1..BM-8`.
+- **Alternatives Considered:** Keeping light/dark pairs and only patching the stale labels (rejected: violates the owner's single-system mandate and leaves the symbol/logo issue unfixed); redrawing logos by hand (rejected: logo paths are never redrawn — Simple Icons paths and official marks are used verbatim).
+- **Consequences:** Figures render identically in GitHub light and dark modes (solid-black artwork by design); future platform changes must update the single-version figures and this log together.
+- **Provenance:** Explicit owner directive and figure-by-figure approval in review (2026-12-03).

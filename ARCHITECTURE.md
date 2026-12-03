@@ -89,17 +89,11 @@ Every architectural unit below owns a narrow responsibility with explicit inputs
 
 ### 2.1 Guarded Tool Execution and Stop Verification Sequence
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/enforcement-lifecycle-dark.svg">
-  <img alt="Guarded tool execution and stop verification sequence" src="docs/assets/enforcement-lifecycle-light.svg" width="100%">
-</picture>
+<img alt="Guarded tool execution and stop verification sequence" src="docs/assets/enforcement-lifecycle.svg" width="100%">
 
 ### 2.2 Retry Breaker and Escalation State Machine
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/enforcement-lifecycle-dark.svg">
-  <img alt="Retry breaker and escalation state machine (Circuit Breaker band of the enforcement lifecycle figure)" src="docs/assets/enforcement-lifecycle-light.svg" width="100%">
-</picture>
+<img alt="Retry breaker and escalation state machine (Circuit Breaker band of the enforcement lifecycle figure)" src="docs/assets/enforcement-lifecycle.svg" width="100%">
 
 ### 2.3 Parallelism, Delegation, and Context Transfer Rules
 

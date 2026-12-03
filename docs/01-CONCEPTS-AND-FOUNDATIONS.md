@@ -4,10 +4,7 @@ This document defines the nine foundational concepts that govern the workflow sy
 Concepts appear in order from simple primitives to composite system guarantees.
 Each concept uses one canonical term defined in [Appendix B](appendices/APPENDICES.md#appendix-b--engineering-terminology).
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/design-principles-dark.svg">
-  <img alt="Six core engineering principles" src="assets/design-principles-light.svg" width="100%">
-</picture>
+<img alt="Six core engineering principles" src="assets/design-principles.svg" width="100%">
 
 ---
 

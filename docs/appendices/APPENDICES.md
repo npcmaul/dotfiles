@@ -71,9 +71,9 @@ Every document in this repository uses one term for one concept:
 
 ## Appendix C — Architecture and Workflow Diagrams Index
 
-All diagrams are authored as theme-aware SVG figures (transparent background, light and dark variants in [`docs/assets/`](../assets/)) and match verified executable behavior:
+All diagrams are authored as single-version SVG figures in the Visual Explainer system (1920x1080, solid black canvas, real brand logos in official colours, typography for components without a logo) in [`docs/assets/`](../assets/) and match verified executable behavior:
 
-0. **README Hero (dark artwork, theme-independent):** foundation mega-card, gated `W0–W8` pipeline, all 14 vendored skills and the platform toolchain — `docs/assets/hero-foundation-pipeline-dark.svg`, placed in the `README.md` header above the title.
+0. **README Hero (dark artwork, theme-independent):** the enforcement pipeline — human intent, `agy` building, fail-closed guards, `codex` validation, sandbox, telemetry — over the Omarchy/Nix bedrock with the platform toolchain — `docs/assets/hero-enforcement-pipeline.svg`, placed in the `README.md` header above the title.
 1. **System Architecture & Execution Lifecycle (`W0–W8`):** [README.md — Section 4](../../README.md#4-high-level-system-architecture-and-execution-lifecycle), [docs/02-END-TO-END-WORKFLOW.md](../02-END-TO-END-WORKFLOW.md)
 2. **Two Active Roles (Builder & Validator):** [README.md — Section 2](../../README.md#2-core-engineering-principles)
 3. **Design Principles:** [docs/01-CONCEPTS-AND-FOUNDATIONS.md](../01-CONCEPTS-AND-FOUNDATIONS.md)
@@ -81,7 +81,7 @@ All diagrams are authored as theme-aware SVG figures (transparent background, li
 5. **Retry Breaker & Escalation (Circuit Breaker band):** [ARCHITECTURE.md — Section 2.2](../../ARCHITECTURE.md#22-retry-breaker-and-escalation-state-machine)
 6. **Sandbox Threat Model:** [SECURITY.md](../../SECURITY.md#sandbox-threat-model)
 7. **Token Economics & Telemetry:** [docs/02-END-TO-END-WORKFLOW.md — Stage W7](../02-END-TO-END-WORKFLOW.md)
-8. **Benchmark Scoreboard (`H1–H5`):** [README.md — Section 6.1](../../README.md#61-automated-host-benchmarks-h1h5--verified)
+8. **Benchmark Scoreboard (`H1–H5` + `BM-1..BM-8`):** [README.md — Section 6.1](../../README.md#61-automated-host-benchmarks-h1h5--verified)
 
 ---
 

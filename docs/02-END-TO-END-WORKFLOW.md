@@ -4,10 +4,7 @@ This document specifies the complete engineering workflow in chronological order
 The workflow contains nine sequential stages (`W0` through `W8`).
 Each stage has distinct entry conditions, inputs, responsible actors, validation methods, and failure recovery paths.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/system-architecture-dark.svg">
-  <img alt="Two-layer platform architecture and W0-W8 execution lifecycle" src="assets/system-architecture-light.svg" width="100%">
-</picture>
+<img alt="Two-layer platform architecture and W0-W8 execution lifecycle" src="assets/system-architecture.svg" width="100%">
 
 ---
 
@@ -167,10 +164,7 @@ Each stage has distinct entry conditions, inputs, responsible actors, validation
 
 ## Stage W7 — Telemetry Audit and Context Handoff
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/token-economics-dark.svg">
-  <img alt="Token economics: cost-per-accepted-task metric and honest SQLite telemetry" src="assets/token-economics-light.svg" width="100%">
-</picture>
+<img alt="Token economics: cost-per-accepted-task metric and honest SQLite telemetry" src="assets/token-economics.svg" width="100%">
 
 1. **Stage Identifier and Name:** `W7` — Telemetry Audit and Context Handoff.
 2. **Objective:** Prevent context rot (`> 150k` tokens), preserve durable state across session resets, and record honest empirical cost telemetry.
